@@ -216,7 +216,13 @@ BUGS = [
  ("living room: the wall thermostat humidity tier is dropped", "sensor", "Climate humidity living room",
   lambda t: t.replace("{% elif w >= 0 %}{{ w | round(1) }}", "")),
  ("source order: the room meter is dropped", "sensor", "Climate humidity office",
-  lambda t: t.replace("{% if b >= 0 %}{{ b | round(1) }}{% elif f >= 0 %}", "{% if f >= 0 %}")),
+  lambda t: t.replace("{% elif b >= 0 %}{{ b | round(1) }}", "")),
+ # 2026-11-29: the meter's humidity reads ~10 points low; the desk sensor leads.
+ ("office humidity: the meter outranks the desk sensor again", "sensor", "Climate humidity office",
+  lambda t: t.replace("{% if d >= 0 %}{{ d | round(1) }}{% elif b >= 0 %}{{ b | round(1) }}",
+                      "{% if b >= 0 %}{{ b | round(1) }}{% elif d >= 0 %}{{ d | round(1) }}")),
+ ("office humidity: the desk sensor tier is dropped", "sensor", "Climate humidity office",
+  lambda t: t.replace("{% if d >= 0 %}{{ d | round(1) }}{% elif b >= 0 %}", "{% if b >= 0 %}")),
  # A real meter in a kid's room. The offset traps are the point: the meter is correctly
  # placed, so a correction applied to it injects the very error the correction removes.
  ("kid1: the TRV outranks the room meter again", "sensor", KID1_T,
