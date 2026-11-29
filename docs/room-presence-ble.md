@@ -25,7 +25,8 @@ A kitchen proxy is the fix for the kitchen; there is no setting that replaces it
 ## Settling and the shortcut
 
 `automation.room_shortcut_settle_each_phone_s_room` (`automations/room-shortcut-settle.json`)
-copies a phone's area into `input_text.room_<person>` once it has held 30 s, and clears it when the
+copies a phone's room (the fingerprint matcher since 29.11, Bermuda's area before) into
+`input_text.room_<person>` once it has held 30 s, and clears it when the
 phone is unknown, unavailable or away. Home's header shows one badge per room page; each badge is
 visible only to its user, and only while that person's settled room is that area. Tapping it opens
 the room's page. Lint C49 keeps every badge on a real page, limited to one user, and tied to a real
@@ -75,6 +76,10 @@ evidence, 20 m against 25 m is not.
 
 **Backtest** against the recorder, every 5 s reading inside the walk windows: 88 % on the spots that
 were measured, Bermuda 39 %. Leaving each spot out and matching it against the rest: about 25 %. The
-matcher recognises the spots it was shown and does not yet generalise to the rest of a room. It runs in
-shadow, next to Bermuda, and feeds nothing (not the badges, not Magic Areas) until more spots per room
-and a few days of side-by-side readings say it should. Cases: `tests/climate/cases.py` "fingerprint:".
+matcher recognises the spots it was shown and does not yet generalise to the rest of a room.
+
+**Promoted 2026-11-29 (operator).** In bed the shortcut showed Closet while the matcher said Bedroom,
+and the operator switched the settle automation to the matcher, accepting that rooms it was shown
+poorly (the kitchen above all) will be guessed more often until more spots are walked. So the room
+badges and the two keep-only Magic Areas sources now follow the matcher. To go back, point the
+automation's trigger and `phones` entry at `sensor.<phone>_area` again. Cases: `tests/climate/cases.py` "fingerprint:".

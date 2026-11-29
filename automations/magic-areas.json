@@ -55,7 +55,9 @@
     },
     "ignore_diagnostic_entities": true,
     "include_entities": [],
-    "keep_only_entities": [],
+    "keep_only_entities": [
+     "binary_sensor.phone_presence_living_room"
+    ],
     "presence_device_platforms": [
      "media_player",
      "binary_sensor"
@@ -201,7 +203,9 @@
     },
     "ignore_diagnostic_entities": true,
     "include_entities": [],
-    "keep_only_entities": [],
+    "keep_only_entities": [
+     "binary_sensor.phone_presence_office"
+    ],
     "presence_device_platforms": [
      "binary_sensor"
     ],
