@@ -65,7 +65,8 @@ What it showed:
 - the kitchen and the sofa read the living-room proxy the same; only the office's two proxies separate
   them;
 - the stairs read inside the downstairs bathroom's range and are left out: nobody stays 30 s there;
-- the kitchen sample overlapped the corridor run and was discarded; it needs a repeat.
+- the kitchen sample overlapped the corridor run and was discarded. Retaken 29.11 (the matcher had
+  said Shower there): every proxy but the closet's reads 2-4 m farther than from the sofa.
 
 **The rule.** `sensor.presence_room_fingerprint_vadim` (template, title "Presence room fingerprint
 vadim"): a proxy that belongs to a room and reads within 2 m names that room, the nearest such proxy

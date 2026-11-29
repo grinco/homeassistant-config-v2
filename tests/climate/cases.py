@@ -4005,3 +4005,5 @@ A(fpc("two proxies hearing the phone is a room", "Corridor", [None, None, 5.7, N
       finding="the heard count from above"))
 A(fpc("a far proxy reading double is noise, not another room", _RM["kid2"]["area_name"],
       [8.6, 16.0, 5.4, 8.2, 2.9, 7.4], finding="log distance: 8 m against 16 m weighs as 2 m against 4 m"))
+A(fpc("the kitchen is the kitchen, not the sofa or the shower", "Kitchen", [7.9, 21.9, 6.4, 8.6, 8.7, 8.0],
+      finding="29.11 walk: the matcher said Shower in the kitchen; it had no kitchen print"))
