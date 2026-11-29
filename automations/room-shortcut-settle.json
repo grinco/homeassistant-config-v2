@@ -35,13 +35,13 @@
  ],
  "alias": "Room shortcut: settle each phone's room",
  "conditions": [],
- "description": "2026-11-28 (operator): POC. Bermuda's per-phone area flickers while walking (a 6 s Corridor between Living room and Office). A room is copied to the person's input_text.room_<name> only after it has held 30 s; the Home header's room badges read that helper. Unknown/unavailable/away clears it. Add a person by adding a trigger and a phones entry.",
+ "description": "2026-11-28 (operator): POC. Bermuda's per-phone area flickers while walking (a 6 s Corridor between Living room and Office). A room is copied to the person's input_text.room_<name> only after it has held 30 s; the Home header's room badges read that helper. Unknown/unavailable/away clears it. Add a person by adding a trigger and a phones entry. 2026-11-29 (operator): reads the fingerprint matcher (sensor.presence_room_fingerprint_<name>), not Bermuda's area, which names the bedroom 'Closet' and both bathrooms 'Corridor'.",
  "id": "1792400000020",
  "mode": "queued",
  "triggers": [
   {
    "entity_id": [
-    "sensor.vadim_s_iphone_area"
+    "sensor.presence_room_fingerprint_vadim"
    ],
    "for": {
     "seconds": 30
@@ -56,7 +56,7 @@
  "variables": {
   "phones": [
    [
-    "sensor.vadim_s_iphone_area",
+    "sensor.presence_room_fingerprint_vadim",
     "input_text.room_vadim"
    ]
   ]
