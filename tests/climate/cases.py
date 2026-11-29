@@ -560,6 +560,7 @@ OF_T_BLE = "states('sensor.meter_pro_co2_5fe9_temperature')"
 OF_T_AC = "states('sensor.office_ac_temperature')"
 OF_H_BLE = "states('sensor.meter_pro_co2_5fe9_humidity')"
 OF_H_AC = "states('sensor.office_ac_humidity')"
+OF_H_DESK = "states('sensor.janka_s_desk_humidity')"
 
 # Every tier carries a DIFFERENT value in these cases, so the expected output
 # names exactly one tier.  Giving two tiers the same reading would let a wrong
@@ -614,14 +615,25 @@ A(sensor_case(
     {LR_H_BLE: "'unavailable'", LR_H_WALL: "'unavailable'", LR_H_AC: "'unavailable'"},
     sensor=LR_H, finding="R7-9: the skip sentinel, never a fabricated number"))
 
+# 2026-11-29: side by side on the desk the meter read 21.0 C / 28 % (5.1 g/m3) against the
+# desk sensor's 19.9 C / 37.4 % (6.4 g/m3), the rest of the house at 6.4-7.3. Absolute humidity
+# cannot differ inside one room, so the meter's humidity reads low; the desk sensor leads.
 A(sensor_case(
-    "office humidity reads its BLE meter", "44.0",
-    {OF_H_BLE: "'44'", OF_H_AC: "'60'"},
-    sensor=OF_H, finding="the meter is the instrument in the room's air"))
+    "office humidity reads the desk sensor before the meter", "37.4",
+    {OF_H_DESK: "'37.43'", OF_H_BLE: "'28'", OF_H_AC: "'60'"},
+    sensor=OF_H, finding="2026-11-29: the meter's humidity read ~10 points low side by side"))
 A(sensor_case(
-    "a dead office humidity meter falls to the AC probe", "60.0",
-    {OF_H_BLE: "'unavailable'", OF_H_AC: "'60'"},
+    "a dead desk sensor falls to the meter", "44.0",
+    {OF_H_DESK: "'unavailable'", OF_H_BLE: "'44'", OF_H_AC: "'60'"},
+    sensor=OF_H, finding="the meter is still in the room's air"))
+A(sensor_case(
+    "desk sensor and meter down fall to the AC probe", "60.0",
+    {OF_H_DESK: "'unavailable'", OF_H_BLE: "'unavailable'", OF_H_AC: "'60'"},
     sensor=OF_H, finding="humidity carries no calibration offset"))
+A(sensor_case(
+    "every office humidity source down yields nothing", "",
+    {OF_H_DESK: "'unavailable'", OF_H_BLE: "'unavailable'", OF_H_AC: "'unavailable'"},
+    sensor=OF_H, finding="R7-9: the skip sentinel, never a fabricated number"))
 
 
 # ---------------------------------------------------------------- a real meter in a kid's room

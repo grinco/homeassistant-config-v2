@@ -2846,3 +2846,21 @@ off can itself make a sound; that is the operator's call when switching the togg
 Tests: `cases.py` *someone sleeping: …* (each comfort case has a twin with nobody sleeping, added after
 review #71 found only one did) and *sleeping clear: …*; `mutate.py` *sleeping: …* (ignored, outranks
 safety, outranks a person's hold, only heating stops, never read) and *sleeping clear: …*.
+
+## v6.3 — office humidity reads the desk sensor (2026-11-29)
+
+The Home health line flagged the office as dry (27–28 %). The Zigbee sensor on the side of the
+office desk read 38 % in the same air. Absolute humidity cannot differ inside one room, so one of
+them was wrong. The operator put the meter next to the desk sensor, and an hour later they still
+disagreed: meter 21.0 °C / 28 % (5.1 g/m³), desk sensor 19.9 °C / 37.4 % (6.4 g/m³). The rest of
+the house read 6.4–7.3 g/m³ and the outdoor air 3.8, so the desk sensor agrees with the house and
+the meter's humidity reads about 10 points low. The meter also reads about 1 °C warm next to the
+desk sensor, which is consistent with self-heating from its CO2 cell (*inferred*, not measured).
+
+`Climate humidity office` therefore reads the desk sensor first, then the meter, then the AC
+probe; none of them takes an offset. **Temperature is unchanged**: the office still reads the
+meter's temperature. Whether that should also move is open until a third thermometer settles it.
+
+Tests: `cases.py` *office humidity reads the desk sensor before the meter* and its fallbacks;
+`mutate.py` *office humidity: the meter outranks the desk sensor again* and *the desk sensor
+tier is dropped*.
