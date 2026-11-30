@@ -19,7 +19,7 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 | Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
 | Stairs | Stairs Motion (IKEA, at the foot of the stairs) + Hallway Presence (the top) | Stairs Light | `lighting_hallway_bright`, like the hallway | **on** (2026-10-25) |
 | Office / guest room | Office FP2 (mmWave), since 2026-11-24 — the Bebecam is no longer in the area, and media players no longer count as presence here | Office Main (overhead, day); Hugo (accent, day and night) | `lighting_office_bright` — the office FP2 against the household indoor slider | **on** (2026-11-24) |
-| Kids room 1 | SwitchBot Presence Sensor (mmWave, BLE), since 2026-11-30 | Bookshelves, desk, lamp (accent: occupied, extended, sleep; acts on entry only) | `lighting_daylight` (outdoor) until the sensor's own light level is calibrated | **on by day, off at night** (2026-11-30) |
+| Kids room 1 | SwitchBot Presence Sensor (mmWave, BLE), since 2026-11-30 | Bookshelves, desk, lamp (accent: occupied, extended, sleep; acts on entry only). Main ceiling light and the desk as task light have no states: presence never switches them on | `lighting_daylight` (outdoor) until the sensor's own light level is calibrated | **on by day, off at night** (2026-11-30) |
 
 **The symptom of a room that is not set up:** Magic Areas switches its lights OFF when the room
 clears but never ON. "On" needs the room's lights in *overhead_lights* with state *occupied*; an
@@ -529,15 +529,18 @@ because a child lying still in bed can read as an empty room.
   room's Magic Areas *Light control* off when `binary_sensor.lighting_night` goes on and on when it
   goes off. Its triggers name only `to:`, so an edge through `unavailable` (a restart) is not missed.
 - **Switching control on by hand at night is respected** until morning, and gives full control:
-  the accent group includes the *sleep* state, so lamps come on when someone enters and go off when
-  the room clears.
+  the accent group includes the *sleep* state, which matters only then (control is otherwise off
+  at night), so lamps come on when someone enters and go off when the room clears. Overhead and
+  task groups have no states; in Magic Areas' `light.py` a group with no states is a no-op, so
+  presence never switches the ceiling light on.
 - **The accent group acts on entry only** (`act_on: occupancy`, not `state`). Magic Areas tracks
-  the sleep entity with its own listener and reacts in the same instant as the automation, before
-  it. Acting on state changes would light the lamps over a sleeping child at the start or end of
-  night, before control is off. The cost: no automatic lamps at dusk for someone already in the room.
+  the sleep entity with its own state listener (`binary_sensor/presence.py`), on the same state
+  change that triggers this automation, so which one acts first is not guaranteed. With `state`
+  in `act_on`, a sleep edge on an occupied room can switch the lamps on before control is off.
+  Acting on entry only removes the race rather than relying on its order. The cost: no automatic lamps at dusk for someone already in the room.
 - **Dark gate** is the outdoor `lighting_daylight` for now. The sensor reports a unitless light
   level, which did not move with a lamp at full brightness on the first evening. It replaces the
   outdoor gate only after a day of readings has been compared with daylight and the lamps.
-- Clear timeout 5 min (was 1).
+- Clear timeout 5 min (was 1): a child lying still can read as an empty room for a minute.
 - The room's *Sleeping here* toggle still pauses light control as in every other room
   (`sleeping-pause-presence-lighting.json`); the two work side by side.
