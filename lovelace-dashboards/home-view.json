@@ -610,7 +610,7 @@
         "columns": 12,
         "rows": 1
        },
-       "icon": "mdi:water-off",
+       "icon": "mdi:water-alert",
        "name": "Water meter readings rejected",
        "tap_action": {
         "action": "more-info"
