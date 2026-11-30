@@ -15,6 +15,8 @@ recorded. A rejected frame keeps the previous state.
 The frames are real captures with the meter id and the counter replaced (the id
 here is 12345678), so the layout is the meter's but no real serial is published.
 Each case gives the frame (`data`) and the sensor's previous state (`prev`).
+"review 2026-11-30 #n" names a finding of the first companion architectural review of
+PR #81; the as-built section of docs/utilities-tracking-design.md records each one.
 """
 
 ID = "78563412"  # 12345678, little-endian as on air

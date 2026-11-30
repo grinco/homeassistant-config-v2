@@ -91,13 +91,19 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   Away (grace for the last flush and the cistern refill), not while the dishwasher runs. One note,
   then an hour of quiet. Vadim only.
 - **Litres per shower and bath:** `automation.water_measure_a_shower_or_bath` treats one run of
-  water as "the counter moves after >= 5 min of rest, until it rests for 6 min". The volume and the
-  humidity rise in the downstairs shower room (shower) and the upstairs bathroom (bath) go through
-  `water_session_kind`: shower >= 8 points and >= 10 L, bath >= 4 points and >= 40 L, shower first
-  (two days of 5-min maxima: showers rise 10-35 points, the bath about 6). Event `water_session`
-  feeds `sensor.water_last_shower` and `sensor.water_last_bath` (litres; minutes and start as
-  attributes). Known limits: water used elsewhere during a shower is counted in it, and a pause of
-  6 min or more splits one session in two.
+  water as "the counter moves after >= 5 min of rest, until it rests for 6 min". Meanwhile it
+  logs how far the humidity rose in the downstairs shower room (shower) and the upstairs bathroom
+  (bath). `water_session_kind` classifies: shower >= 8 points and >= 10 L, bath >= 4 points and
+  >= 40 L, shower first. The thresholds come from two days of 5-min humidity maxima: showers rise
+  10-35 points, the bath about 6. Event `water_session` feeds `sensor.water_last_shower` and
+  `sensor.water_last_bath` (litres; minutes and start as attributes).
+  Known limits: water used elsewhere during a shower is counted in it; a pause of 6 min or more
+  splits a session; a session whose total goes unknown mid-run (restart) reads as 0 L, "other".
+- **Gas on the Energy dashboard:** `sensor.gas_total` is its gas source (m³). It moves only when a
+  reading is entered, so a week's gas lands on the entry day. No price yet.
+- **Decided (review round 2):** the Away alert's dishwasher guard lets an `unknown` dishwasher
+  through, so the alert fires. For a leak alert a false alarm is the safe direction. The meter id
+  is checked by the MQTT topic, not the macro (comment in `water_meter.jinja`).
 - **Display check (step 3):** the first comparison did not match exactly. The radio said
   525.025 m³ where the operator read 524.89 on the display. Still open, see below.
 

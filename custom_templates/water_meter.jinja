@@ -12,6 +12,9 @@
       more than 10 m3 above prev    -> keep prev (implausible jump)
       prev not a number             -> accept (first reading, or after a restart), if above 0
     Returns m3 with 3 decimals, or 'unknown' when nothing is decodable yet.
+    The meter id is NOT checked here: six neighbouring meters share this layout. Only
+    the house's meter reaches the sensor because its MQTT topic ends in the meter id
+    (rtl_433 output devices=...[/model][/id]). Keep it that way.
     Cases: tests/water/. -#}
 {#- The counter with NO checks: '' when the frame has none. Compared with the
     sensor's state, it shows a run of rejected readings (layout drift, a swapped
