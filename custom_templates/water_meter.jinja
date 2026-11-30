@@ -79,3 +79,26 @@ unknown
 {%- else -%}other
 {%- endif -%}
 {%- endmacro -%}
+
+{#- Is a run of water over? `still` = minutes since the meter last moved. The meter is
+    heard every ~110 s by day but only every 7 min 43 s in the evening (seen from 19:01
+    on 2026-11-30), so "over" needs more than two slow gaps: 16 minutes. A pause with
+    one unchanged reading (15.4 min) stays one session. No number = not over. -#}
+{%- macro water_session_over(still) -%}
+{{- 'true' if still | is_number and still | float >= 16 else 'false' -}}
+{%- endmacro -%}
+
+{#- How far a wet room's humidity rose over a run of water, in points: the highest of
+    `peaks` (the 45-min maximum and the live reading at the end) minus the lowest of
+    `lows` (the 20-min minimum and the live reading at the start). The first meter
+    reading can come 7 minutes into a shower, by when the room is already steamy, so the
+    reading at that moment alone is no baseline; the live readings are there because a
+    statistics helper is empty after a restart until its source changes. Non-numbers are
+    skipped; nothing left on either side, or a fall, is 0. -#}
+{%- macro water_session_rise(peaks, lows) -%}
+{%- set hi = peaks | select('is_number') | map('float') | list -%}
+{%- set lo = lows | select('is_number') | map('float') | list -%}
+{%- if hi and lo -%}
+{{- [((hi | max) - (lo | min)) | round(1), 0] | max -}}
+{%- else -%}0{%- endif -%}
+{%- endmacro -%}

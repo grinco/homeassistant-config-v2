@@ -138,3 +138,35 @@ CASES += [
     dict(name="kind: unknown humidity is other", expr="water_session_kind(80, 'unknown', 'unavailable')",
          expect="other", finding="a dead sensor must not invent a shower"),
 ]
+
+# 2026-11-30: a 20:34-21:00 shower (~53 L, shower-room humidity 60 -> 98 %) was not
+# recorded. From 19:01 the meter was heard every 7 min 43 s instead of every ~110 s,
+# so the 6-minute "still = over" rule closed four sessions (29/9/8/7 L), and the
+# humidity baseline was read at the first meter change (96 %, the shower already
+# running), giving a rise of 0. The end rule and the rise are now macros.
+CASES += [
+    dict(name="over: one slow-rhythm gap is not the end", expr="water_session_over(7.8)",
+         expect="false", finding="2026-11-30 shower: readings 7m43s apart split one shower in four"),
+    dict(name="over: two slow-rhythm gaps (15.4 min) are not the end",
+         expr="water_session_over(15.4)", expect="false",
+         finding="one reading with no change mid-session (a pause) must not split it"),
+    dict(name="over: 16 min still is the end", expr="water_session_over(16)", expect="true",
+         finding="threshold straddle"),
+    dict(name="over: unknown stillness is not the end", expr="water_session_over('unknown')",
+         expect="false", finding="no number must not end a session early"),
+    dict(name="rise: peak minus the low before the start",
+         expr="water_session_rise([98.54, 76.1], [59.79, 95.94])", expect="38.8",
+         finding="2026-11-30 shower: the baseline is the low before the water, not the value at the first reading"),
+    dict(name="rise: a fall is no rise", expr="water_session_rise([55], [60])", expect="0",
+         finding="humidity falling (window open) is not negative steam"),
+    dict(name="rise: empty statistics fall back to the live reading",
+         expr="water_session_rise(['unavailable', 47.6], ['unavailable', 41.6])", expect="6.0",
+         finding="a statistics helper is empty after a restart until its source changes (bathroom: 2 h)"),
+    dict(name="rise: no peak at all gives 0", expr="water_session_rise(['unavailable', 'unknown'], [59.8])",
+         expect="0", finding="a dead sensor must not invent a shower"),
+    dict(name="rise: no low at all gives 0", expr="water_session_rise([98.5], ['unknown', none])",
+         expect="0", finding="a dead sensor must not invent a shower"),
+    dict(name="kind: the 2026-11-30 shower as one session is a shower",
+         expr="water_session_kind(53, water_session_rise([98.54, 76.1], [59.79, 95.94]), water_session_rise([41.61, 41.61], [40.51, 40.51]))",
+         expect="shower", finding="2026-11-30: end-to-end with the evening's real numbers"),
+]

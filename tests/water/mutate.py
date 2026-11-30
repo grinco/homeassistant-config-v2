@@ -14,6 +14,14 @@ from run import CASES  # noqa: E402
 LIVE = os.environ.get("HA_CONFIG", "/usr/share/hassio/homeassistant") + "/custom_templates/water_meter.jinja"
 
 MUTATIONS = [
+    ("over: back to 6 minutes", "still | float >= 16", "still | float >= 6"),
+    ("over: threshold exclusive", "still | float >= 16", "still | float > 16"),
+    ("over: no number ends the session", "and still | float >= 16 else 'false'", "and still | float >= 16 else 'true'"),
+    ("rise: a fall counts as negative", "[((hi | max) - (lo | min)) | round(1), 0] | max", "((hi | max) - (lo | min)) | round(1)"),
+    ("rise: baseline is the start reading, not the low", "(lo | min)) | round(1), 0]", "(lo | last)) | round(1), 0]"),
+    ("rise: peak is the end reading, not the max", "((hi | max) - (lo", "((hi | last) - (lo"),
+    ("rise: live fallback dropped", "{%- set lo = lows | select('is_number') | map('float') | list -%}", "{%- set lo = lows[:1] | select('is_number') | map('float') | list -%}"),
+    ("rise: dead sensor invents a rise", "{%- else -%}0{%- endif -%}\n{%- endmacro -%}", "{%- else -%}99{%- endif -%}\n{%- endmacro -%}"),
     ("big-endian digits", "format((h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2]) | int / 1000) -}}{%- endif -%}", "format(h | int / 1000) -}}{%- endif -%}"),
     ("litres not m3", "h[0:2]) | int / 1000) -}}{%- endif -%}", "h[0:2]) | int) -}}{%- endif -%}"),
     ("hex digits accepted", "c113ffff)([0-9]{8})", "c113ffff)([0-9a-f]{8})"),
