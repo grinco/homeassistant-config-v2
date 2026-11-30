@@ -1256,6 +1256,10 @@ def _now_playing(doc):
 
 def m_media_twin_unhidden(d):
     """2026-11-30: a child of the universal TV is visible again - two TV cards for one box."""
+    # Without configuration.yaml C50 cannot see the children, so this mutant would pass
+    # for no reason; report it as skipped instead (FileNotFoundError is the skip path).
+    if not os.path.exists(os.path.join(d, "configuration.yaml")):
+        raise FileNotFoundError("configuration.yaml")
     doc = _cfg(d, "core.entity_registry")
     [e] = [e for e in doc["data"]["entities"] if e["entity_id"] == "media_player.living_room_living_room_tv"]
     e["hidden_by"] = None

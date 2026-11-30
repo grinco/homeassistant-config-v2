@@ -217,12 +217,20 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   - **TV** is a core `universal` player in `configuration.yaml` (`media_player.tv`,
     area Living Room). Cast says what is on and does play/pause, Android TV Remote does
     power, and the Denon does volume and the input (TV Audio / Shield / Game …), so the
-    Shield is an input, not a card. Its children must stay hidden; C50 reads them out of
+    Shield is an input, not a card. Entity ids it binds: children `living_room_tv_2` (Cast)
+    and `living_room_living_room_tv` (Android TV Remote); volume, mute and input go to
+    `home_theater_2` (denonavr). Its children must stay hidden; C50 reads them out of
     `configuration.yaml`. Because it has the area, the Away floor-wide `media_player.turn_off`
     still reaches the TV.
+  - Power off is the TV's only. The Denon follows over HDMI-CEC: in the week before the
+    change, every TV-off was followed by Denon-off within a second. If that ever stops,
+    add `home_theater_2` to the universal `turn_off`, but not unconditionally, because
+    that would also stop HEOS music.
   - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
     Assistant is installed but unused, so all its players are hidden.
-- *Now playing* lists players that are `playing` (not paused) **with a title** and an area.
+- *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
+  `buffering` were dropped on purpose: a player paused for hours is not "now", and a
+  second of buffering is not worth a card that jumps in and out.
   Alexa Media reports title-less "playing" for an idle Echo, which used to put the office
   Echo on Home while the TV, whose Cast twin carried the label, was left out.
 

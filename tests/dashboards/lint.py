@@ -1938,7 +1938,10 @@ def main():
                 if not area_:
                     continue
                 # Every integration registers its own device for the same box, so a twin
-                # shares the device's NAME and area, not its device id.
+                # shares the device's NAME and area, not its device id. Accepted risk
+                # (2026-11-30 review): a twin under a different device name, or with no
+                # device at all, slips past. Pinning the exact list of players per room
+                # would catch it, but would go red on every legitimate new speaker.
                 key = (area_, (dv.get("name_by_user") or dv.get("name") or "").strip().lower())
                 per_dev.setdefault(key, []).append(eid)
             for (area_, name_), eids in sorted(per_dev.items()):
@@ -1946,7 +1949,8 @@ def main():
                     twins.append("%s / %s: %s" % (area_, name_, ", ".join(sorted(eids))))
             # A `universal` player stands in for its children; a visible child is the same
             # box twice. Only configuration.yaml knows the children (next to .storage, or in
-            # it for mutate's copies); the committed fixtures have none, so CI skips this.
+            # it for mutate's copies). Without the file this part checks nothing, and mutate
+            # reports its mutant as skipped rather than caught.
             reg_ = {e["entity_id"]: e for e in _store("core.entity_registry", "entities")}
             for kid in universal_children():
                 e = reg_.get(kid)
