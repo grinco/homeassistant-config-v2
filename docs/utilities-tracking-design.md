@@ -74,6 +74,30 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   `sensor.water_meter_signal` (RSSI, expires after 6 h), `binary_sensor.water_meter_silent`
   (problem: no frame for 6 h), `utility_meter` helpers `sensor.water_daily` and
   `sensor.water_monthly`. The total is the Energy dashboard's water source.
+- **Rejected readings are visible** (review 2026-11-30 #1): `sensor.water_meter_raw` is the
+  counter with no checks; `binary_sensor.water_meter_rejecting` turns on when it differs from the
+  total for 30 min, so a frozen total (layout drift, a swapped meter) no longer hides behind
+  healthy radio. A first reading of 0 is not accepted (#2).
+- **The meter's own memory** (short frame only): the counter at the year's due date (31.12) and
+  at the last month end, with their M-Bus type G dates (`qundis_history`). `sensor.water_this_year`
+  and `sensor.water_this_month` are the total minus those, so a Home Assistant outage loses
+  nothing. They replace the monthly `utility_meter` (removed the day it was made); the daily one
+  stays for "today".
+- **Price:** 141.32 CZK/m³ (operator, last year's bill), a fixed price on the Energy water source.
+- **Leak, continuous flow:** `binary_sensor.water_used_last_hour` (counter moved within the hour);
+  on for 24 h = water never rested -> `automation.water_running_for_24_hours`, Vadim only.
+  A restart resets the 24 h, which delays detection rather than inventing one.
+- **Water while Away:** `automation.water_used_while_away` - the counter rises after 30 min armed
+  Away (grace for the last flush and the cistern refill), not while the dishwasher runs. One note,
+  then an hour of quiet. Vadim only.
+- **Litres per shower and bath:** `automation.water_measure_a_shower_or_bath` treats one run of
+  water as "the counter moves after >= 5 min of rest, until it rests for 6 min". The volume and the
+  humidity rise in the downstairs shower room (shower) and the upstairs bathroom (bath) go through
+  `water_session_kind`: shower >= 8 points and >= 10 L, bath >= 4 points and >= 40 L, shower first
+  (two days of 5-min maxima: showers rise 10-35 points, the bath about 6). Event `water_session`
+  feeds `sensor.water_last_shower` and `sensor.water_last_bath` (litres; minutes and start as
+  attributes). Known limits: water used elsewhere during a shower is counted in it, and a pause of
+  6 min or more splits one session in two.
 - **Display check (step 3):** the first comparison did not match exactly. The radio said
   525.025 m³ where the operator read 524.89 on the display. Still open, see below.
 
@@ -84,7 +108,8 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
 - One sensor for the total in m³: `device_class: water`, `state_class: total_increasing`,
   unit `m³`. `total_increasing` lets the recorder compute consumption across gaps, provided the
   value never decreases. If the meter can reset, that is handled in the decoder, not here.
-- `utility_meter` for daily and monthly water consumption from that total.
+- `utility_meter` for daily and monthly water consumption from that total. *(As built: daily
+  only; the month and year come from the meter's own memory.)*
 - Freshness: a binary sensor flags when no reading has arrived for 6 hours. A stalled SDR must
   not look like a dry house.
 

@@ -14,18 +14,33 @@ from run import CASES  # noqa: E402
 LIVE = os.environ.get("HA_CONFIG", "/usr/share/hassio/homeassistant") + "/custom_templates/water_meter.jinja"
 
 MUTATIONS = [
-    ("big-endian digits", "(h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2])", "h"),
-    ("litres not m3", "| int / 1000", "| int"),
-    ("hex digits accepted", "([0-9]{8})", "([0-9a-f]{8})"),
+    ("big-endian digits", "format((h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2]) | int / 1000) -}}{%- endif -%}", "format(h | int / 1000) -}}{%- endif -%}"),
+    ("litres not m3", "h[0:2]) | int / 1000) -}}{%- endif -%}", "h[0:2]) | int) -}}{%- endif -%}"),
+    ("hex digits accepted", "c113ffff)([0-9]{8})", "c113ffff)([0-9a-f]{8})"),
     ("long frame not decoded", "|5344.{62}c113ffff", ""),
     ("short frame not decoded", "3c44.{42}0c13|", ""),
     ("short offset unanchored", "^(?:3c44.{42}0c13", "(?:0c13"),
     ("backwards accepted", "v >= p and ", ""),
     ("no jump limit", " and v - p <= 10", ""),
     ("jump limit exclusive at 5", "v - p <= 10", "v - p <= 5"),
+    ("raw filters nothing out: total skips checks", "{%- set v = qundis_raw(data) | float(none) -%}", "{%- set v = qundis_raw(data) | float(none) -%}{%- set p = none -%}"),
     ("rejected frame becomes 0", "{{- '%.3f' | format(p) -}}", "0"),
     ("unknown becomes 0", "\nunknown\n", "\n0\n"),
-    ("unknown prev rejects", "(p is none or (", "(false or ("),
+    ("unknown prev rejects", "((p is none and v > 0)", "((false"),
+    ("zero accepted as first reading", "(p is none and v > 0)", "(p is none)"),
+    ("long offset drift", "5344.{62}c113ffff", "5344.{61}c113ffff"),
+    ("uppercase not folded", "(data or '') | lower | regex_findall('^(?:3c44", "(data or '') | regex_findall('^(?:3c44"),
+    ("history: year and month swapped", "{%- set y = g[0] -%}{%- set mo = g[2] -%}", "{%- set y = g[2] -%}{%- set mo = g[0] -%}"),
+    ("history: date year without high bits", "(b1 // 16) * 8", "0"),
+    ("history: month not masked", "{%- set month = b1 % 16 -%}", "{%- set month = b1 -%}"),
+    ("history: impossible date accepted", "{%- if day < 1 or month < 1 or month > 12 -%}", "{%- if false -%}"),
+    ("kind: shower threshold 10", "(d_shower | float(0)) >= 8", "(d_shower | float(0)) >= 10"),
+    ("kind: shower threshold exclusive", "(d_shower | float(0)) >= 8", "(d_shower | float(0)) > 8"),
+    ("kind: shower without volume", "(d_shower | float(0)) >= 8 and l >= 10", "(d_shower | float(0)) >= 8"),
+    ("kind: bath threshold 3", "(d_bath | float(0)) >= 4", "(d_bath | float(0)) >= 3"),
+    ("kind: bath volume 30", "and l >= 40", "and l >= 30"),
+    ("kind: bath before shower", "{%- if (d_shower | float(0)) >= 8 and l >= 10 -%}shower\n{%- elif (d_bath | float(0)) >= 4 and l >= 40 -%}bath", "{%- if (d_bath | float(0)) >= 4 and l >= 40 -%}bath\n{%- elif (d_shower | float(0)) >= 8 and l >= 10 -%}shower"),
+    ("kind: dead sensor reads 100", "(d_shower | float(0))", "(d_shower | float(100))"),
 ]
 
 

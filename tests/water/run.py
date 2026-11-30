@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the qundis_total cases against the macro DEPLOYED in Home Assistant.
 
-    python3 tests/energy/run.py
+    python3 tests/water/run.py
 
 Each case calls the live macro with literal inputs, so this tests what runs, not a
 copy. Uses the climate suite's transport. Exit 0 = pass, 1 = failures, 2 = could not run.
@@ -20,11 +20,13 @@ def lit(v):
 from cases import CASES  # noqa: E402
 
 SEP = "\n@@@\n"
-IMPORT = "{% from 'water_meter.jinja' import qundis_total %}"
+IMPORT = "{% from 'water_meter.jinja' import qundis_total, qundis_raw, qundis_history, water_session_kind %}"
 
 
 def build(cases):
-    parts = ["{{ qundis_total(%s, %s) }}" % (lit(c["data"]), lit(c["prev"])) for c in cases]
+    parts = ["{{ %s }}" % (c["expr"] if "expr" in c else
+                           "qundis_total(%s, %s)" % (lit(c["data"]), lit(c["prev"])))
+             for c in cases]
     return IMPORT + SEP.join(parts)
 
 
