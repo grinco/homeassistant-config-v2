@@ -217,7 +217,7 @@ starts dark / not-dark. The hallway has no darkness check and no slider.
 ## Zigbee groups, the counter, and a Magic Areas bug (2026-10-14)
 
 - **Living Room Main and Gallery are Zigbee2MQTT groups** (ids 1 and 2; Kitchen Beams joined as 3 on
-  2026-10-24), not Home Assistant groups.
+  2026-10-24, Kitchen Main as 4 on 2026-11-30), not Home Assistant groups.
   A Home Assistant group sends one command per bulb, so the bulbs switched one after another; a
   Zigbee group is one broadcast, so they switch together. Each took over the old entity id
   (`light.living_room_main`, `light.gallery`), so Magic Areas, Adaptive Lighting, the dashboards and
@@ -328,6 +328,14 @@ so the workarea is the kitchen's one night light. The accent entity is cleared.
 group, state `sleep` only: they light with presence at night (alarm in Night) and never in the
 evening or by day. The workarea stays the task group (`occupied` + `sleep`). `kitchen_dark`
 (NOT `living_room_bright`) is read by nothing; deleting it was left to the operator.
+
+**Kitchen Main (2026-11-30, operator).** Five E14 candles above the kitchen table, KD1–KD5, are
+Zigbee2MQTT group 4, `light.kitchen_main`. The members are hidden, kept off the room page, and on the
+Kitchen exclude list, so Magic Areas sees only the group (operator: it controls the group, never a
+bulb). The group is in none of the category groups, so presence never turns it on. It comes on only
+by hand, from the Kitchen page or a voice assistant, and that cannot latch the other kitchen lights:
+no category group contains it. It is in the area's all-lights group, so it goes
+off when the kitchen clears. Presence at the table is planned as a separate change.
 
 **Bedroom mornings.** The operator sleeps in: at 06:00 the alarm leaves Night, the bedroom lost
 `sleep`, and turning over in bed (the bedroom is PIR-only) lit the lamps while it was still dark.
