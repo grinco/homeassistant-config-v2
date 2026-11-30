@@ -498,7 +498,10 @@
   {
    "options": {
     "clear_timeout": 1,
-    "exclude_entities": [],
+    "exclude_entities": [
+     "sensor.bathroom_humidity_low_20min",
+     "sensor.bathroom_humidity_peak_30min"
+    ],
     "features": {
      "aggregates": {
       "aggregates_binary_sensor_device_classes": [],
@@ -756,7 +759,10 @@
   {
    "options": {
     "clear_timeout": 1,
-    "exclude_entities": [],
+    "exclude_entities": [
+     "sensor.shower_humidity_low_20min",
+     "sensor.shower_humidity_peak_30min"
+    ],
     "features": {
      "aggregates": {
       "aggregates_binary_sensor_device_classes": [],
