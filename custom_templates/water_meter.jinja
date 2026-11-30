@@ -1,0 +1,81 @@
+{#- The water meter's total in m3, from one rtl_433 wM-Bus frame (protocol 104).
+
+    rtl_433 checks the CRC and publishes the frame as hex, but does not decode Qundis'
+    manufacturer-specific layout. The meter alternates two frames, both carrying its own
+    counter as 8 BCD digits in litres, least significant byte first:
+      CI 0x72 (61 bytes, starts 3c44): 0c13 at byte 23, counter bytes 25-28
+      CI 0x78 (84 bytes, starts 5344): c113ffff at byte 33, counter bytes 37-40
+
+    Checks from docs/utilities-tracking-design.md, a rejected frame keeps `prev`:
+      no counter / non-BCD digits   -> keep prev
+      lower than prev               -> keep prev (a counter never goes backwards)
+      more than 10 m3 above prev    -> keep prev (implausible jump)
+      prev not a number             -> accept (first reading, or after a restart), if above 0
+    Returns m3 with 3 decimals, or 'unknown' when nothing is decodable yet.
+    The meter id is NOT checked here: six neighbouring meters share this layout. Only
+    the house's meter reaches the sensor because its MQTT topic ends in the meter id
+    (rtl_433 output devices=...[/model][/id]). Do not add an id check here; the
+    topic already filters to the house's meter.
+    Cases: tests/water/. -#}
+{#- The counter with NO checks: '' when the frame has none. Compared with the
+    sensor's state, it shows a run of rejected readings (layout drift, a swapped
+    meter) that would otherwise freeze the total silently. -#}
+{%- macro qundis_raw(data) -%}
+{%- set m = (data or '') | lower | regex_findall('^(?:3c44.{42}0c13|5344.{62}c113ffff)([0-9]{8})') -%}
+{%- if m -%}{%- set h = m | first -%}{{- '%.3f' | format((h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2]) | int / 1000) -}}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro qundis_total(data, prev) -%}
+{%- set p = prev | float(none) -%}
+{%- set v = qundis_raw(data) | float(none) -%}
+{%- if v is not none and ((p is none and v > 0) or (p is not none and v >= p and v - p <= 10)) -%}
+{{- '%.3f' | format(v) -}}
+{%- elif p is not none -%}
+{{- '%.3f' | format(p) -}}
+{%- else -%}
+unknown
+{%- endif -%}
+{%- endmacro -%}
+
+
+{#- The meter's own stored readings, from the short frame only (the long one
+    carries none): 4c13 = the counter at the year's due date, with its date
+    after 426c; cc0813 = the counter at the last month end, date after c2086c.
+    Dates are M-Bus type G: day = b0 & 31, month = b1 & 15,
+    year = 2000 + (b0 >> 5) + (b1 >> 4) * 8.
+    Returns JSON {year_start, year_start_date, month_start, month_start_date},
+    or '' when the frame is not a short one or a date is not a date. -#}
+{%- macro qundis_history(data) -%}
+{%- set m = (data or '') | lower | regex_findall('^3c44.{42}0c13[0-9]{8}4c13([0-9]{8})426c([0-9a-f]{4})cc0813([0-9]{8})c2086c([0-9a-f]{4})') -%}
+{%- if m -%}
+  {%- set g = m | first -%}
+  {%- set ns = namespace(ok=true, d=[]) -%}
+  {%- for raw in [g[1], g[3]] -%}
+    {%- set b0 = raw[0:2] | int(base=16) -%}{%- set b1 = raw[2:4] | int(base=16) -%}
+    {%- set day = b0 % 32 -%}{%- set month = b1 % 16 -%}
+    {%- set year = 2000 + (b0 // 32) + (b1 // 16) * 8 -%}
+    {%- if day < 1 or month < 1 or month > 12 -%}{%- set ns.ok = false -%}{%- endif -%}
+    {%- set ns.d = ns.d + ['%04d-%02d-%02d' | format(year, month, day)] -%}
+  {%- endfor -%}
+  {%- if ns.ok -%}
+    {%- set y = g[0] -%}{%- set mo = g[2] -%}
+{{- {'year_start': '%.3f' | format((y[6:8] ~ y[4:6] ~ y[2:4] ~ y[0:2]) | int / 1000),
+     'year_start_date': ns.d[0],
+     'month_start': '%.3f' | format((mo[6:8] ~ mo[4:6] ~ mo[2:4] ~ mo[0:2]) | int / 1000),
+     'month_start_date': ns.d[1]} | to_json -}}
+  {%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- What one run of water was, from its volume (litres) and how far each wet room's
+    humidity rose (points) between the start of the flow and a few minutes after it.
+    Showers (downstairs shower room) rise 10-35 points; the bath (upstairs
+    bathroom) about 6, so the shower is checked first. Thresholds: shower >= 8
+    points and >= 10 L; bath >= 4 points and >= 40 L. A dead sensor counts as 0. -#}
+{%- macro water_session_kind(litres, d_shower, d_bath) -%}
+{%- set l = litres | float(0) -%}
+{%- if (d_shower | float(0)) >= 8 and l >= 10 -%}shower
+{%- elif (d_bath | float(0)) >= 4 and l >= 40 -%}bath
+{%- else -%}other
+{%- endif -%}
+{%- endmacro -%}

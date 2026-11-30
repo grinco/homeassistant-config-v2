@@ -794,6 +794,107 @@
   {
    "cards": [
     {
+     "heading": "Water",
+     "icon": "mdi:water",
+     "type": "heading"
+    },
+    {
+     "entity": "sensor.water_daily",
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
+     },
+     "icon": "mdi:water",
+     "name": "Today",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "template": "vg_stat",
+     "type": "custom:button-card"
+    },
+    {
+     "entity": "sensor.water_this_month",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "icon": "mdi:calendar-month",
+     "name": "This month",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "template": "vg_stat",
+     "type": "custom:button-card"
+    },
+    {
+     "entity": "sensor.water_this_year",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "icon": "mdi:calendar",
+     "name": "This year",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "template": "vg_stat",
+     "type": "custom:button-card"
+    },
+    {
+     "entity": "sensor.water_last_shower",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "icon": "mdi:shower-head",
+     "name": "Last shower",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "template": "vg_stat",
+     "type": "custom:button-card",
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.water_last_shower",
+       "state_not": [
+        "unknown",
+        "unavailable"
+       ]
+      }
+     ]
+    },
+    {
+     "entity": "sensor.water_last_bath",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "icon": "mdi:bathtub",
+     "name": "Last bath",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "template": "vg_stat",
+     "type": "custom:button-card",
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.water_last_bath",
+       "state_not": [
+        "unknown",
+        "unavailable"
+       ]
+      }
+     ]
+    }
+   ],
+   "column_span": 1,
+   "type": "grid"
+  },
+  {
+   "cards": [
+    {
      "heading": "Car",
      "icon": "mdi:car-electric",
      "tap_action": {
@@ -862,13 +963,7 @@
       "max": 3700,
       "tint": "amber"
      }
-    }
-   ],
-   "column_span": 1,
-   "type": "grid"
-  },
-  {
-   "cards": [
+    },
     {
      "heading": "Solix C2000 (office UPS)",
      "icon": "mdi:battery-charging",

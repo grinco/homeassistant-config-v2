@@ -1,0 +1,140 @@
+"""Cases for the `qundis_total` macro (custom_templates/water_meter.jinja).
+
+The water meter is a Qundis radio meter heard by rtl_433 (protocol 104, wM-Bus C1).
+rtl_433 checks the CRC and publishes the frame as hex, but does not understand
+Qundis' manufacturer-specific layout, so the macro pulls the meter's own counter
+(8 BCD digits, litres) out of the two frame types the meter alternates between:
+
+  short, CI 0x72: `3c44 ...` with the counter after DIF/VIF `0c13`
+  long,  CI 0x78: `5344 ...` with the counter after `c113ffff`
+
+docs/utilities-tracking-design.md asks for two checks before a reading reaches the
+recorder: a counter going backwards is rejected, and an implausible jump is not
+recorded. A rejected frame keeps the previous state.
+
+The frames are real captures with the meter id and the counter replaced (the id
+here is 12345678), so the layout is the meter's but no real serial is published.
+Each case gives the frame (`data`) and the sensor's previous state (`prev`).
+"review 2026-11-30 #n" names a finding of the first companion architectural review of
+PR #81; the as-built section of docs/utilities-tracking-design.md records each one.
+"""
+
+ID = "78563412"  # 12345678, little-endian as on air
+
+
+def short(bcd, mid=ID):
+    """CI 0x72 frame; `bcd` is the counter as on air (little-endian BCD)."""
+    return ("3c449344" + mid + "3537724304112393443507df0000200c13" + bcd
+            + "4c1344494200426c3f3ccc081376805100c2086c5f3a326cffff046d290f5e3b")
+
+
+def long(bcd):
+    """CI 0x78 frame."""
+    return ("53449344" + ID + "353778077943041123934435070dff5f350082df0000610107c113ffff"
+            + bcd + "3f3c444942005f3a768051009a07b80713069704a404f604ee04a6035700de00000354032f046d2b0f5e3b")
+
+
+CASES = [
+    dict(name="short frame decodes", data=short("25505200"), prev="524.9", expect="525.025",
+         finding="baseline: 0c13 25505200 is 00525025 litres"),
+    dict(name="long frame decodes", data=long("25505200"), prev="524.9", expect="525.025",
+         finding="baseline: the meter alternates frame types; both carry the counter"),
+    dict(name="digit order is little-endian", data=short("01020304"), prev="unknown",
+         expect="4030.201", finding="BCD bytes arrive least significant first"),
+    dict(name="counter read at its offset, not the first 0c13", data=short("25505200", "0c139999"),
+         prev="unknown", expect="525.025",
+         finding="an id or field holding 0c13 must not be read as the counter"),
+    dict(name="first reading is accepted", data=short("25505200"), prev="unknown",
+         expect="525.025", finding="a new sensor starts as 'unknown'"),
+    dict(name="unavailable previous is accepted", data=long("25505200"), prev="unavailable",
+         expect="525.025", finding="after expire or restart the state is not a number"),
+    dict(name="same reading is kept", data=short("25505200"), prev="525.025",
+         expect="525.025", finding="no flow: the counter repeats"),
+    dict(name="a backwards counter is rejected", data=short("24505200"), prev="525.025",
+         expect="525.025", finding="design: a decrease is rejected, not recorded"),
+    dict(name="one litre back is rejected", data=short("24505200"), prev="525.025",
+         expect="525.025", finding="design: straddles the >= check (525.024 < 525.025)"),
+    dict(name="one litre forward is accepted", data=short("26505200"), prev="525.025",
+         expect="525.026", finding="the >= check must not swallow small flow"),
+    dict(name="a jump under 10 m3 is accepted", data=short("25505200"), prev="515.1",
+         expect="525.025", finding="design: limit straddle, 9.925 m3 since the last state"),
+    dict(name="a jump over 10 m3 is rejected", data=short("25505200"), prev="515.0",
+         expect="515.000", finding="design: limit straddle, 10.025 m3 since the last state"),
+    dict(name="a jump of exactly 10 m3 is accepted", data=short("25505200"), prev="515.025",
+         expect="525.025", finding="review 2026-11-30 #3: the inclusive boundary itself"),
+    dict(name="a zero counter is not a first reading", data=short("00000000"), prev="unknown",
+         expect="unknown", finding="review 2026-11-30 #2: no state means no bound; 0 is garbage"),
+    dict(name="uppercase hex decodes", data=short("25505200").upper(), prev="524.9",
+         expect="525.025", finding="review 2026-11-30 #4b: rtl_433 casing must not freeze the sensor"),
+    dict(name="non-BCD counter is rejected", data=short("2550f200"), prev="525.0",
+         expect="525.000", finding="a hex digit is not a reading"),
+    dict(name="truncated frame is rejected", data=short("25505200")[:50], prev="525.0",
+         expect="525.000", finding="partial frame"),
+    dict(name="other frame type is rejected", data="2f446850" + "00" * 44, prev="525.0",
+         expect="525.000", finding="a frame without the counter keeps the state"),
+    dict(name="nothing decodable and no state", data="", prev="unknown", expect="unknown",
+         finding="the sensor must not invent a 0 for the recorder"),
+]
+
+
+# qundis_raw: the counter with NO checks, compared with the sensor to see rejections.
+CASES += [
+    dict(name="raw: short frame", expr="qundis_raw(%r)" % short("25505200"), expect="525.025",
+         finding="review 2026-11-30 #1: a reject streak must be observable"),
+    dict(name="raw: long frame", expr="qundis_raw(%r)" % long("26505200"), expect="525.026",
+         finding="review #1"),
+    dict(name="raw: a lower counter is still reported", expr="qundis_raw(%r)" % short("01000000"),
+         expect="0.001", finding="raw is unfiltered by design"),
+    dict(name="raw: no counter gives empty", expr="qundis_raw('2f4468')", expect="",
+         finding="nothing to compare"),
+]
+
+# qundis_history: the meter's own stored readings in the short frame (4c13 = 31.12,
+# cc0813 = last month end), with type G dates. Real frame: 424.944 at 2025-12-31,
+# 518.076 at 2026-10-31.
+CASES += [
+    dict(name="history: year start reading",
+         expr="(qundis_history(%r) | from_json).year_start" % short("25505200"), expect="424.944",
+         finding="4c13 44494200 is 00424944 litres"),
+    dict(name="history: year start date",
+         expr="(qundis_history(%r) | from_json).year_start_date" % short("25505200"),
+         expect="2025-12-31", finding="type G date 3f3c"),
+    dict(name="history: month start reading",
+         expr="(qundis_history(%r) | from_json).month_start" % short("25505200"), expect="518.076",
+         finding="cc0813 76805100 is 00518076 litres"),
+    dict(name="history: month start date",
+         expr="(qundis_history(%r) | from_json).month_start_date" % short("25505200"),
+         expect="2026-10-31", finding="type G date 5f3a"),
+    dict(name="history: long frame has none", expr="qundis_history(%r)" % long("25505200"),
+         expect="", finding="only the short frame carries the stored readings"),
+    dict(name="history: impossible date gives none",
+         expr="qundis_history(%r)" % short("25505200").replace("426c3f3c", "426c3f3f"),
+         expect="", finding="month 15 is not a date"),
+]
+
+# water_session_kind(litres, shower humidity rise, bath humidity rise). Thresholds
+# from 2 days of 5-min humidity maxima: showers rise 10-35 points, the bath ~6.
+CASES += [
+    dict(name="kind: a shower", expr="water_session_kind(45, 20, 1)", expect="shower",
+         finding="baseline"),
+    dict(name="kind: shower rise just under 8 is not a shower", expr="water_session_kind(45, 7.9, 0)",
+         expect="other", finding="threshold straddle"),
+    dict(name="kind: shower rise of 8 is a shower", expr="water_session_kind(45, 8, 0)",
+         expect="shower", finding="threshold straddle"),
+    dict(name="kind: under 10 L is not a shower", expr="water_session_kind(9, 30, 0)",
+         expect="other", finding="hand washing in a steamy room"),
+    dict(name="kind: 10 L is a shower", expr="water_session_kind(10, 30, 0)",
+         expect="shower", finding="volume straddle"),
+    dict(name="kind: a bath", expr="water_session_kind(120, 0, 6)", expect="bath",
+         finding="baseline"),
+    dict(name="kind: bath rise just under 4 is other", expr="water_session_kind(120, 0, 3.9)",
+         expect="other", finding="threshold straddle"),
+    dict(name="kind: under 40 L is not a bath", expr="water_session_kind(39, 0, 6)",
+         expect="other", finding="volume straddle: a sink in a warm bathroom"),
+    dict(name="kind: 40 L is a bath", expr="water_session_kind(40, 0, 6)", expect="bath",
+         finding="volume straddle"),
+    dict(name="kind: shower wins when both rise", expr="water_session_kind(80, 15, 5)",
+         expect="shower", finding="the shower's rise is the stronger signal"),
+    dict(name="kind: unknown humidity is other", expr="water_session_kind(80, 'unknown', 'unavailable')",
+         expect="other", finding="a dead sensor must not invent a shower"),
+]

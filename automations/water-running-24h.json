@@ -1,0 +1,29 @@
+{
+ "actions": [
+  {
+   "action": "notify.mobile_app_adult_phone_1",
+   "data": {
+    "data": {
+     "tag": "water-running-24h"
+    },
+    "message": "The water meter has not rested for a day ({{ states('sensor.water_daily') }} m³ so far today). Check the toilets and taps for a leak.",
+    "title": "Water: running for 24 hours"
+   }
+  }
+ ],
+ "alias": "Water — running for 24 hours",
+ "conditions": [],
+ "description": "Leak check: the meter's counter moved in every hour for a whole day, so water never rested (a running cistern, a dripping tap, a burst pipe). binary_sensor.water_used_last_hour is on while the counter moved within the last hour. Vadim only, via mobile_app so the push mirror keeps it in the bell. docs/utilities-tracking-design.md.",
+ "id": "1793000000001",
+ "mode": "single",
+ "triggers": [
+  {
+   "entity_id": "binary_sensor.water_used_last_hour",
+   "for": {
+    "hours": 24
+   },
+   "to": "on",
+   "trigger": "state"
+  }
+ ]
+}
