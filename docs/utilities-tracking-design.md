@@ -91,14 +91,37 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   Away (grace for the last flush and the cistern refill), not while the dishwasher runs. One note,
   then an hour of quiet. Vadim only.
 - **Litres per shower and bath:** `automation.water_measure_a_shower_or_bath` treats one run of
-  water as "the counter moves after >= 5 min of rest, until it rests for 6 min". Meanwhile it
-  logs how far the humidity rose in the downstairs shower room (shower) and the upstairs bathroom
-  (bath). `water_session_kind` classifies: shower >= 8 points and >= 10 L, bath >= 4 points and
+  water as "the counter moves after >= 5 min of rest, until `water_session_over`: still for 16
+  min". The humidity rise per wet room is `water_session_rise`: the highest of the 30-min peak
+  (`sensor.<room>_humidity_peak_30min`) and the live reading at the end, minus the lowest of the
+  20-min low (`sensor.<room>_humidity_low_20min`, read at the start) and the live reading at the
+  start. `water_session_kind` classifies: shower >= 8 points and >= 10 L, bath >= 4 points and
   >= 40 L, shower first. The thresholds come from two days of 5-min humidity maxima: showers rise
   10-35 points, the bath about 6. Event `water_session` feeds `sensor.water_last_shower` and
-  `sensor.water_last_bath` (litres; minutes and start as attributes).
-  Known limits: water used elsewhere during a shower is counted in it; a pause of 6 min or more
-  splits a session; a session whose total goes unknown mid-run (restart) reads as 0 L, "other".
+  `sensor.water_last_bath` (litres; minutes and start as attributes). `minutes` runs from the
+  first meter reading to the last change, without the 16-min tail.
+  - **Why 16 minutes and a pre-start low (2026-11-30).** By day the meter is heard every ~110 s,
+    but from 19:01 that evening only every 7 min 43 s. The old rule ("over after 6 min still")
+    closed a session before the next reading. A 20:34-21:00 shower (~53 L, humidity 60 -> 98 %)
+    became four sessions of 29/9/8/7 L. Its baseline was the humidity at the first meter change,
+    at 20:41, with the room already at 96 %, so the rise read 0. 16 minutes is just over two slow
+    gaps (15.4), so one unchanged reading mid-shower does not split it. Whether the slow rhythm
+    is the meter's evening schedule or the receiver missing the short frames is not yet known.
+  - The statistics helpers keep their last sample, but are empty after a restart until their
+    source changes (the bathroom can go 2 h unchanged); the live readings in the rise cover that.
+  - **The start gate and the end gate assume different rhythms.** "Moves after >= 5 min of rest"
+    filters the fast daytime rhythm; at 7 min 43 s every change passes it. That is harmless only
+    because the 16-min end keeps one shower in one session. Change one, check the other.
+  Known limits (review 2026-11-30):
+  - Water used within 16 min of a session's last change joins it. A bath run less than 16 min
+    after a shower is one session with both rooms' rises, classified as a shower (the shower is
+    checked first). Start triggers during that tail are dropped on purpose (`mode: single`):
+    their water is counted in the running session, not lost.
+  - The 30-min peak can still hold the end of an earlier shower if this session ends within 30
+    min of it. Its pre-start low is then high too, which shrinks the rise, but a short tap run
+    in a still-steamy shower room can read as a shower if it reaches 10 L.
+  - A pause of 16 min or more splits a session, and a session is recorded only 16 min after the
+    water stops; a session whose total goes unknown mid-run (restart) reads as 0 L, "other".
 - **Where it shows:** Admin -> Water & Outdoors (everything); Home -> Energy, a Water section
   (today, this month, this year, last shower and bath); Home -> Needs attention, only while on:
   `binary_sensor.water_never_rested` (24 h of flow, problem class, deliberately not moisture so

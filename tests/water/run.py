@@ -20,7 +20,7 @@ def lit(v):
 from cases import CASES  # noqa: E402
 
 SEP = "\n@@@\n"
-IMPORT = "{% from 'water_meter.jinja' import qundis_total, qundis_raw, qundis_history, water_session_kind %}"
+IMPORT = "{% from 'water_meter.jinja' import qundis_total, qundis_raw, qundis_history, water_session_kind, water_session_over, water_session_rise %}"
 
 
 def build(cases):
