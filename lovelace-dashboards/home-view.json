@@ -563,6 +563,69 @@
        ]
       },
       {
+       "entity": "binary_sensor.water_never_rested",
+       "grid_options": {
+        "columns": 12,
+        "rows": 1
+       },
+       "icon": "mdi:water-alert",
+       "name": "Water running for 24 h — check for a leak",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "template": "vg_stat",
+       "type": "custom:button-card",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.water_never_rested",
+         "state": "on"
+        }
+       ]
+      },
+      {
+       "entity": "binary_sensor.water_meter_silent",
+       "grid_options": {
+        "columns": 12,
+        "rows": 1
+       },
+       "icon": "mdi:access-point-off",
+       "name": "Water meter not reporting",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "template": "vg_stat",
+       "type": "custom:button-card",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.water_meter_silent",
+         "state": "on"
+        }
+       ]
+      },
+      {
+       "entity": "binary_sensor.water_meter_rejecting",
+       "grid_options": {
+        "columns": 12,
+        "rows": 1
+       },
+       "icon": "mdi:water-off",
+       "name": "Water meter readings rejected",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "template": "vg_stat",
+       "type": "custom:button-card",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.water_meter_rejecting",
+         "state": "on"
+        }
+       ]
+      },
+      {
        "card": {
         "columns": 1,
         "square": false,
@@ -681,6 +744,21 @@
        "below": 15,
        "condition": "numeric_state",
        "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining"
+      },
+      {
+       "condition": "state",
+       "entity": "binary_sensor.water_never_rested",
+       "state": "on"
+      },
+      {
+       "condition": "state",
+       "entity": "binary_sensor.water_meter_silent",
+       "state": "on"
+      },
+      {
+       "condition": "state",
+       "entity": "binary_sensor.water_meter_rejecting",
+       "state": "on"
       }
      ]
     }

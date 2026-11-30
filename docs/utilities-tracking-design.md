@@ -99,6 +99,11 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   `sensor.water_last_bath` (litres; minutes and start as attributes).
   Known limits: water used elsewhere during a shower is counted in it; a pause of 6 min or more
   splits a session; a session whose total goes unknown mid-run (restart) reads as 0 L, "other".
+- **Where it shows:** Admin -> Water & Outdoors (everything); Home -> Energy, a Water section
+  (today, this month, this year, last shower and bath); Home -> Needs attention, only while on:
+  `binary_sensor.water_never_rested` (24 h of flow, problem class, deliberately not moisture so
+  it is not listed as a room's leak sensor), meter silent, readings rejected. The two phone alerts
+  go through `notify.mobile_app_*`, so the push mirror keeps them in the bell.
 - **Gas on the Energy dashboard:** `sensor.gas_total` is its gas source (m³). It moves only when a
   reading is entered, so a week's gas lands on the entry day. No price yet.
 - **Decided (review round 2):** the Away alert's dishwasher guard lets an `unknown` dishwasher
