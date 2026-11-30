@@ -1271,6 +1271,23 @@ def m_media_twin_unhidden(d):
     return "C50"
 
 
+def m_echo_twin_unhidden(d):
+    """2026-11-30: a rooted Echo shows as two players (its ESPHome player and its Music Assistant
+    player). Found by the device model, not by name: the room is a child's."""
+    reg = _cfg(d, "core.entity_registry")
+    devs = {x["id"]: x for x in _cfg(d, "core.device_registry")["data"]["devices"]}
+    hit = 0
+    for e in reg["data"]["entities"]:
+        model = (devs.get(e.get("device_id")) or {}).get("model") or ""
+        if e["entity_id"].startswith("media_player.") and "biscuit" in model and e.get("hidden_by"):
+            e["hidden_by"] = None
+            hit += 1
+    if not hit:
+        raise FileNotFoundError("no hidden rooted-Echo player")
+    _save(d, "core.entity_registry", reg)
+    return "C50"
+
+
 def m_now_playing_phantom(d):
     """2026-11-30: Now playing stops requiring a title - the office Echo's phantom 'playing' is back."""
     doc = _cfg(d, LOV)
@@ -1300,6 +1317,7 @@ def m_now_playing_paused(d):
 
 MUTATIONS = [
     ("a media twin is visible again", m_media_twin_unhidden),
+    ("a rooted Echo shows as two players", m_echo_twin_unhidden),
     ("Now playing shows title-less phantoms", m_now_playing_phantom),
     ("Now playing lists paused players", m_now_playing_paused),
     ("Now playing takes room-less players", m_now_playing_no_area),
