@@ -168,6 +168,11 @@ def build_house():
     h.entity("binary_sensor.climate_health_risk", "Climate health risk", "off", platform="template")
     h.entity("sensor.any_low_battery", "Any low battery", "none", platform="template")
     h.entity("sensor.any_safety_sensor_silent", "Any safety sensor silent", "none", platform="template")
+    # the water meter's problems, listed in Needs attention only while on
+    for eid, name in [("binary_sensor.water_never_rested", "Water never rested"),
+                      ("binary_sensor.water_meter_silent", "Water meter silent"),
+                      ("binary_sensor.water_meter_rejecting", "Water meter rejecting readings")]:
+        h.entity(eid, name, "off", platform="template", device_class="problem")
     h.entity("sensor.climate_temp_outdoor", "Outdoor temperature", 14.2, {"state_class": "measurement"},
              platform="template", device_class="temperature", unit="°C")
     h.entity("sensor.outside_openweathermap_air_quality_index", "Air quality index", 1,
