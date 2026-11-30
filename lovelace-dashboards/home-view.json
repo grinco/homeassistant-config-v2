@@ -501,7 +501,7 @@
        },
        "card_param": "cards",
        "filter": {
-        "template": "\n{%- set word = {'moisture': 'Water leak', 'smoke': 'Smoke', 'gas': 'Gas', 'carbon_monoxide': 'Carbon monoxide', 'safety': 'Safety alarm'} -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in', word.keys() | list) | selectattr('state','eq','on') -%}\n{%- if s.entity_id != 'binary_sensor.any_safety_alarm' -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': s.entity_id, 'name': word[s.attributes.device_class] ~ ' — ' ~ (area_name(s.entity_id) if area_id(s.entity_id) else s.name), 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.l }}"
+        "template": "\n{%- set word = {'moisture': 'Water leak', 'smoke': 'Smoke', 'gas': 'Gas', 'carbon_monoxide': 'Carbon monoxide', 'safety': 'Safety alarm'} -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in', word.keys() | list) | selectattr('state','eq','on') -%}\n{%- if s.entity_id != 'binary_sensor.any_safety_alarm' -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': s.entity_id, 'name': word[s.attributes.device_class] ~ ' — ' ~ (area_name(s.entity_id) if area_id(s.entity_id) else s.name), 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{%- for e, label, icon in [('binary_sensor.water_never_rested', 'Water running for 24 h — check for a leak', 'mdi:water-alert'), ('binary_sensor.water_meter_silent', 'Water meter not reporting', 'mdi:access-point-off'), ('binary_sensor.water_meter_rejecting', 'Water meter readings rejected', 'mdi:water-alert')] if is_state(e, 'on') -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': label, 'icon': icon, 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endfor -%}\n{{ ns.l }}"
        },
        "grid_options": {
         "columns": "full"
@@ -559,69 +559,6 @@
          "condition": "state",
          "entity": "alarm_control_panel.home",
          "state": "triggered"
-        }
-       ]
-      },
-      {
-       "entity": "binary_sensor.water_never_rested",
-       "grid_options": {
-        "columns": 12,
-        "rows": 1
-       },
-       "icon": "mdi:water-alert",
-       "name": "Water running for 24 h — check for a leak",
-       "tap_action": {
-        "action": "more-info"
-       },
-       "template": "vg_stat",
-       "type": "custom:button-card",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "binary_sensor.water_never_rested",
-         "state": "on"
-        }
-       ]
-      },
-      {
-       "entity": "binary_sensor.water_meter_silent",
-       "grid_options": {
-        "columns": 12,
-        "rows": 1
-       },
-       "icon": "mdi:access-point-off",
-       "name": "Water meter not reporting",
-       "tap_action": {
-        "action": "more-info"
-       },
-       "template": "vg_stat",
-       "type": "custom:button-card",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "binary_sensor.water_meter_silent",
-         "state": "on"
-        }
-       ]
-      },
-      {
-       "entity": "binary_sensor.water_meter_rejecting",
-       "grid_options": {
-        "columns": 12,
-        "rows": 1
-       },
-       "icon": "mdi:water-alert",
-       "name": "Water meter readings rejected",
-       "tap_action": {
-        "action": "more-info"
-       },
-       "template": "vg_stat",
-       "type": "custom:button-card",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "binary_sensor.water_meter_rejecting",
-         "state": "on"
         }
        ]
       },
