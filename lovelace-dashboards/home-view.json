@@ -701,7 +701,7 @@
      "type": "custom:expander-card"
     }
    ],
-   "column_span": 3,
+   "column_span": 2,
    "type": "grid",
    "visibility": [
     {

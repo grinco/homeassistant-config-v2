@@ -963,13 +963,7 @@
       "max": 3700,
       "tint": "amber"
      }
-    }
-   ],
-   "column_span": 1,
-   "type": "grid"
-  },
-  {
-   "cards": [
+    },
     {
      "heading": "Solix C2000 (office UPS)",
      "icon": "mdi:battery-charging",
