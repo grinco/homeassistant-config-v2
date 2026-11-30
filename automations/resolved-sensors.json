@@ -207,7 +207,7 @@
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity office",
-    "state": "{% set b = states('sensor.meter_pro_co2_5fe9_humidity') | float(-1) %}{% set f = states('sensor.office_ac_humidity') | float(-1) %}{% if b >= 0 %}{{ b | round(1) }}{% elif f >= 0 %}{{ f | round(1) }}{% endif %}",
+    "state": "{% set d = states('sensor.janka_s_desk_humidity') | float(-1) %}{% set b = states('sensor.meter_pro_co2_5fe9_humidity') | float(-1) %}{% set f = states('sensor.office_ac_humidity') | float(-1) %}{% if d >= 0 %}{{ d | round(1) }}{% elif b >= 0 %}{{ b | round(1) }}{% elif f >= 0 %}{{ f | round(1) }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"

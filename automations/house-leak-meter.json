@@ -2,24 +2,47 @@
  "actions": [
   {
    "variables": {
+    "room_temps": {
+     "living_room": [
+      "sensor.meter_pro_co2_b5be_temperature",
+      "sensor.livingroom_thermostat_livingroom_thermostat_temperature"
+     ],
+     "office": [
+      "sensor.meter_pro_co2_5fe9_temperature",
+      "sensor.janka_s_desk_temperature"
+     ],
+     "kid1": [
+      "sensor.indoor_outdoor_meter_228b_temperature",
+      "sensor.kid1_air_quality_temperature"
+     ]
+    },
     "rooms_heat": {
-     "office": {
+     "bedroom": {
+      "ac": "sensor.bedroom_ac_energy",
       "add": [
-       "sensor.mini_rack_energy",
-       "sensor.solix_battery_out_energy",
-       "sensor.jankas_desk_energy",
-       "sensor.vadim_s_desk_energy",
-       "sensor.hugo_energy",
-       "sensor.office_main_energy",
-       "sensor.presence_sensor_fp2_5041_energy",
-       "sensor.guest_room_solix_c2000_gen_2_solix_solar_energy"
+       "sensor.torchere_energy",
+       "sensor.prague_hue_energy",
+       "sensor.bedroom_dual_switch_energy",
+       "sensor.innr_plug_energy",
+       "sensor.aladdin_energy"
       ],
-      "sub": [
-       "sensor.solix_battery_in_energy"
+      "sub": []
+     },
+     "corridor": {
+      "ac": "",
+      "add": [
+       "sensor.entrance_light_energy",
+       "sensor.corridor_light_energy"
       ],
-      "ac": "sensor.office_ac_energy"
+      "sub": []
+     },
+     "kid2": {
+      "ac": "sensor.kid2_room_ac_energy",
+      "add": [],
+      "sub": []
      },
      "living_room": {
+      "ac": "sensor.living_room_ac_energy",
       "add": [
        "sensor.unifi_poe_network_energy",
        "sensor.living_room_tv_socket_total_energy",
@@ -33,65 +56,42 @@
        "sensor.ktl_energy",
        "sensor.ktr_energy"
       ],
-      "sub": [],
-      "ac": "sensor.living_room_ac_energy"
+      "sub": []
      },
-     "bedroom": {
+     "office": {
+      "ac": "sensor.office_ac_energy",
       "add": [
-       "sensor.torchere_energy",
-       "sensor.prague_hue_energy",
-       "sensor.bedroom_dual_switch_energy",
-       "sensor.innr_plug_energy",
-       "sensor.aladdin_energy"
+       "sensor.mini_rack_energy",
+       "sensor.solix_battery_out_energy",
+       "sensor.jankas_desk_energy",
+       "sensor.vadim_s_desk_energy",
+       "sensor.hugo_energy",
+       "sensor.office_main_energy",
+       "sensor.presence_sensor_fp2_5041_energy",
+       "sensor.guest_room_solix_c2000_gen_2_solix_solar_energy"
       ],
-      "sub": [],
-      "ac": "sensor.bedroom_ac_energy"
+      "sub": [
+       "sensor.solix_battery_in_energy"
+      ]
      },
      "kid1": {
+      "ac": "sensor.kid1_room_ac_energy",
       "add": [
        "sensor.kid1_main_energy",
        "sensor.0x00178801091dac3e_energy",
        "sensor.0x00178801091dac48_energy",
        "sensor.kid1_desk_socket_energy"
       ],
-      "sub": [],
-      "ac": "sensor.kid1_room_ac_energy"
-     },
-     "kid2": {
-      "add": [],
-      "sub": [],
-      "ac": "sensor.kid2_room_ac_energy"
-     },
-     "corridor": {
-      "add": [
-       "sensor.entrance_light_energy",
-       "sensor.corridor_light_energy"
-      ],
-      "sub": [],
-      "ac": ""
+      "sub": []
      }
     },
     "ua": {
+     "bedroom": 22,
+     "corridor": 31,
+     "kid2": 9,
      "living_room": 61,
      "office": 23,
-     "bedroom": 22,
-     "kid1": 9,
-     "kid2": 9,
-     "corridor": 31
-    },
-    "room_temps": {
-     "office": [
-      "sensor.meter_pro_co2_5fe9_temperature",
-      "sensor.janka_s_desk_temperature"
-     ],
-     "living_room": [
-      "sensor.meter_pro_co2_b5be_temperature",
-      "sensor.livingroom_thermostat_livingroom_thermostat_temperature"
-     ],
-     "kid1": [
-      "sensor.indoor_outdoor_meter_228b_temperature",
-      "sensor.kid1_air_quality_temperature"
-     ]
+     "kid1": 9
     }
    }
   },
@@ -163,6 +163,17 @@
        ]
       },
       {
+       "else": [
+        {
+         "action": "input_text.set_value",
+         "data": {
+          "value": ""
+         },
+         "target": {
+          "entity_id": "input_text.leak_meter_heat"
+         }
+        }
+       ],
        "if": [
         {
          "condition": "template",
@@ -172,22 +183,11 @@
        "then": [
         {
          "action": "input_text.set_value",
-         "target": {
-          "entity_id": "input_text.leak_meter_heat"
-         },
          "data": {
           "value": "{{ heat_now | to_json }}"
-         }
-        }
-       ],
-       "else": [
-        {
-         "action": "input_text.set_value",
+         },
          "target": {
           "entity_id": "input_text.leak_meter_heat"
-         },
-         "data": {
-          "value": ""
          }
         }
        ]
@@ -208,8 +208,8 @@
      "sequence": [
       {
        "variables": {
-        "snap": "{{ states('input_text.leak_meter_snapshot') | from_json(none) }}",
-        "heat_snap": "{{ states('input_text.leak_meter_heat') | from_json(none) }}"
+        "heat_snap": "{{ states('input_text.leak_meter_heat') | from_json(none) }}",
+        "snap": "{{ states('input_text.leak_meter_snapshot') | from_json(none) }}"
        }
       },
       {
@@ -233,11 +233,11 @@
       },
       {
        "action": "input_text.set_value",
-       "target": {
-        "entity_id": "input_text.leak_meter_heat"
-       },
        "data": {
         "value": ""
+       },
+       "target": {
+        "entity_id": "input_text.leak_meter_heat"
        }
       },
       {
