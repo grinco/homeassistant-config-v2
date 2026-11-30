@@ -208,8 +208,23 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   filter) come next — they are what the climate automation reads, so changing the unit directly is
   left to its tile's more-info dialog; then fans, blinds & locks, media, labelled extras, and a
   low-key Automation row.
-- Duplicate media integrations of one device (Cast / HomeKit / HEOS twins) carry
-  `not_on_room_pages`, which also keeps them out of *Now playing*.
+- **One player per physical media box** (2026-11-30, lint C50). Every integration that
+  finds a box registers its own device, so the living room had six media cards for three
+  boxes: TV, Shield and Denon, each over Cast / Android TV Remote / HEOS / Music Assistant.
+  Now the twins are **hidden** in the registry, not just labelled. Hidden entities drop
+  out of room pages, *Now playing*, Assist and area/floor targets, but automations can
+  still name them.
+  - **TV** is a core `universal` player in `configuration.yaml` (`media_player.tv`,
+    area Living Room). Cast says what is on and does play/pause, Android TV Remote does
+    power, and the Denon does volume and the input (TV Audio / Shield / Game …), so the
+    Shield is an input, not a card. Its children must stay hidden; C50 reads them out of
+    `configuration.yaml`. Because it has the area, the Away floor-wide `media_player.turn_off`
+    still reaches the TV.
+  - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
+    Assistant is installed but unused, so all its players are hidden.
+- *Now playing* lists players that are `playing` (not paused) **with a title** and an area.
+  Alexa Media reports title-less "playing" for an idle Echo, which used to put the office
+  Echo on Home while the TV, whose Cast twin carried the label, was left out.
 
 ## Rendering
 

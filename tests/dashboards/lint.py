@@ -303,6 +303,16 @@ Checks, each one written because something it catches actually shipped:
                          existing page, shows only to its one user and only while that person's
                          settled room is a real area, and no person has two badges for one area.
                          Operator, 2026-11-28: a quick launch for the room the phone is in.
+  C50 one-player        a physical media device shows as ONE player. Among enabled media
+                         players with an area that are neither hidden nor labelled
+                         not_on_room_pages, no two share a device; and Home's Now playing
+                         lists only players that are playing WITH a title and not hidden.
+                         Twins are keyed by area + device name: each integration registers
+                         its own device for the same box, so they never share a device id.
+                         Operator, 2026-11-30: the living room showed six cards for TV,
+                         Shield and Denon (Cast, Android TV Remote, HEOS, Music Assistant
+                         twins), and Now playing showed the office Echo's title-less phantom
+                         "playing" while the TV twin that knew what was on was labelled out.
   C7 compact-layout      the vg_stat family is two lines tall, so it gets
                          `rows: 1` (56px), not `rows: 2` (120px) with half the
                          card empty; `columns` stays on the 6/12/full ladder so
@@ -468,6 +478,33 @@ def is_floor_page(view):
     """A floor page (2026-11-13, C44) lists one floor's room tiles; it is not a room page."""
     found = [c for _, c in cards(view) if c.get("type") == "custom:auto-entities" and "floor" in c and "rooms" in c]
     return bool(found) and view.get("path") != "home"
+
+
+def universal_children():
+    """media_player ids named under `children:` of a `platform: universal` block."""
+    for path in (os.path.join(STORAGE, "configuration.yaml"),
+                 os.path.join(STORAGE, os.pardir, "configuration.yaml")):
+        if os.path.exists(path):
+            break
+    else:
+        return []
+    out, in_uni, in_kids = [], False, False
+    with io.open(path, encoding="utf-8") as fh:
+        for line in fh:
+            t = line.strip()
+            if re.match(r"-?\s*platform:\s*universal\b", t):
+                in_uni, in_kids = True, False
+            elif re.match(r"-?\s*platform:", t) or re.match(r"^[a-z_]+:", line):
+                in_uni = in_kids = False
+            elif in_uni and t == "children:":
+                in_kids = True
+            elif in_kids:
+                m = re.match(r"-\s*(media_player\.[a-z0-9_]+)\s*$", t)
+                if m:
+                    out.append(m.group(1))
+                elif t and not t.startswith("#"):
+                    in_kids = False
+    return out
 
 
 def registry():
@@ -1885,6 +1922,50 @@ def main():
                         seen_.add(key)
             if bad:
                 fail("C49", "%s: a room shortcut badge is wrong" % label, bad)
+
+        # C50 - one player per physical media device; Now playing shows real playback only.
+        if label == "lovelace":
+            devs_ = {d["id"]: d for d in _store("core.device_registry", "devices")}
+            per_dev, twins = {}, []
+            for e in _store("core.entity_registry", "entities"):
+                eid = e["entity_id"]
+                if not eid.startswith("media_player.") or e.get("disabled_by") or e.get("hidden_by"):
+                    continue
+                if ROOM_HIDDEN_LABEL in (e.get("labels") or []) or not e.get("device_id"):
+                    continue
+                dv = devs_.get(e["device_id"]) or {}
+                area_ = e.get("area_id") or dv.get("area_id")
+                if not area_:
+                    continue
+                # Every integration registers its own device for the same box, so a twin
+                # shares the device's NAME and area, not its device id.
+                key = (area_, (dv.get("name_by_user") or dv.get("name") or "").strip().lower())
+                per_dev.setdefault(key, []).append(eid)
+            for (area_, name_), eids in sorted(per_dev.items()):
+                if len(eids) > 1:
+                    twins.append("%s / %s: %s" % (area_, name_, ", ".join(sorted(eids))))
+            # A `universal` player stands in for its children; a visible child is the same
+            # box twice. Only configuration.yaml knows the children (next to .storage, or in
+            # it for mutate's copies); the committed fixtures have none, so CI skips this.
+            reg_ = {e["entity_id"]: e for e in _store("core.entity_registry", "entities")}
+            for kid in universal_children():
+                e = reg_.get(kid)
+                if e and not e.get("disabled_by") and not e.get("hidden_by"):
+                    twins.append("%s is a child of a universal player but is not hidden" % kid)
+            for path, card in found:
+                t = ((card.get("filter") or {}).get("template")
+                     if card.get("type") == "custom:auto-entities" else None)
+                if not isinstance(t, str) or "Now playing" not in t:
+                    continue
+                for need, why in (("media_title", "does not require a title (phantom 'playing')"),
+                                  ("is_hidden_entity", "does not skip hidden twins"),
+                                  ("'playing'", "does not test for playing")):
+                    if need not in t:
+                        twins.append("%s: Now playing %s" % (path, why))
+                if "'paused'" in t:
+                    twins.append("%s: Now playing lists paused players" % path)
+            if twins:
+                fail("C50", "%s: a media device shows twice, or Now playing shows noise" % label, twins)
 
         # C32 - in-app links in markdown land on a view that exists.
         paths = {v.get("path") for v in views}

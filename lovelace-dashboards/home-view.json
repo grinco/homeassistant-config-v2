@@ -917,7 +917,7 @@
      },
      "card_param": "cards",
      "filter": {
-      "template": "{%- set ns = namespace(l=[]) -%}{%- for s in states.media_player | selectattr('state','in',['playing','paused','buffering']) | sort(attribute='name') -%}{%- if 'not_on_room_pages' not in labels(s.entity_id) and not is_hidden_entity(s.entity_id) -%}{%- set ns.l = ns.l + [{'type': 'custom:mushroom-media-player-card', 'entity': s.entity_id, 'use_media_info': true, 'use_media_artwork': true, 'show_volume_level': false, 'media_controls': ['previous', 'play_pause_stop', 'next'], 'volume_controls': ['volume_buttons'], 'fill_container': true}] -%}{%- endif -%}{%- endfor -%}{{ ([{'type': 'heading', 'heading': 'Now playing', 'icon': 'mdi:play-circle-outline'}] + ns.l) if ns.l else [] }}"
+      "template": "{%- set ns = namespace(l=[]) -%}{%- for s in states.media_player | selectattr('state','eq','playing') | sort(attribute='name') -%}{%- if s.attributes.get('media_title') and area_id(s.entity_id) and 'not_on_room_pages' not in labels(s.entity_id) and not is_hidden_entity(s.entity_id) -%}{%- set ns.l = ns.l + [{'type': 'custom:mushroom-media-player-card', 'entity': s.entity_id, 'use_media_info': true, 'use_media_artwork': true, 'show_volume_level': false, 'media_controls': ['previous', 'play_pause_stop', 'next'], 'volume_controls': ['volume_buttons'], 'fill_container': true}] -%}{%- endif -%}{%- endfor -%}{{ ([{'type': 'heading', 'heading': 'Now playing', 'icon': 'mdi:play-circle-outline'}] + ns.l) if ns.l else [] }}"
      },
      "grid_options": {
       "columns": "full"
