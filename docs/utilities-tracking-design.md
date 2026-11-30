@@ -115,8 +115,11 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
 - **Decided (review round 2):** the Away alert's dishwasher guard lets an `unknown` dishwasher
   through, so the alert fires. For a leak alert a false alarm is the safe direction. The meter id
   is checked by the MQTT topic, not the macro (comment in `water_meter.jinja`).
-- **Display check (step 3):** the first comparison did not match exactly. The radio said
-  525.025 m³ where the operator read 524.89 on the display. Still open, see below.
+- **Display check (step 3):** the radio runs a constant ~0.135 m³ ahead of the dial. Two
+  readings on 2026-11-30: 525.025 vs 524.89, then 525.059 vs 524.92; both moved ~0.03 m³, so
+  the decode is right and the gap is an offset in the radio module's counter. **Decided: kept
+  as is** (operator, 2026-11-30). Every derived figure (day, month, year, leak, shower/bath) is
+  a difference, so the offset cancels; the total matches what the radio reports for billing.
 
 ### Into Home Assistant (original plan)
 
@@ -211,8 +214,8 @@ window), each guarded so it does not fire while the hot water is off. They were 
 
 ## Open
 
-1. **Water display vs radio:** 525.025 m³ decoded vs 524.89 read on 2026-11-30. Re-read the
-   display next to `sensor.water_meter_total` to settle whether it is a misread or an offset.
+1. **Month-start rollover:** check after 2026-12-01 that the meter's stored month-end reading
+   (`sensor.water_meter_month_start`) moved to 2026-11-30 and "this month" restarted.
 2. **Bresser weather station (868.3 MHz):** a second dongle with its own template, or hopping
    this one between 868.95 and 868.3 MHz (losing some meter frames). Decide when it is mounted.
 3. **The calorific value** from the gas bill, if kWh is wanted on the Energy dashboard.
