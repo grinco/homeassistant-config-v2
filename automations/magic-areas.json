@@ -234,7 +234,12 @@
      "light.gallery_left",
      "light.gallery_right",
      "light.ktl",
-     "light.ktr"
+     "light.ktr",
+     "light.kd1",
+     "light.kd2",
+     "light.kd3",
+     "light.kd4",
+     "light.kd5"
     ],
     "features": {
      "light_groups": {
