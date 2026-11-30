@@ -625,31 +625,41 @@
   },
   {
    "options": {
-    "clear_timeout": 1,
+    "clear_timeout": 5,
     "exclude_entities": [],
     "features": {
      "light_groups": {
-      "accent_lights": [],
-      "accent_lights_act_on": [
-       "occupancy",
-       "state"
+      "accent_lights": [
+       "light.bookshelf_left",
+       "light.bookshelf_right",
+       "light.kid1_desk",
+       "light.kid1_lamp"
       ],
-      "accent_lights_states": [],
-      "overhead_lights": [],
+      "accent_lights_act_on": [
+       "occupancy"
+      ],
+      "accent_lights_states": [
+       "occupied",
+       "extended",
+       "sleep"
+      ],
+      "overhead_lights": [
+       "light.kid1_main"
+      ],
       "overhead_lights_act_on": [
        "occupancy",
        "state"
       ],
-      "overhead_lights_states": [
-       "occupied"
-      ],
+      "overhead_lights_states": [],
       "sleep_lights": [],
       "sleep_lights_act_on": [
        "occupancy",
        "state"
       ],
       "sleep_lights_states": [],
-      "task_lights": [],
+      "task_lights": [
+       "light.kid1_desk"
+      ],
       "task_lights_act_on": [
        "occupancy",
        "state"
@@ -672,10 +682,10 @@
     "reload_on_registry_change": true,
     "secondary_states": {
      "accent_entity": "",
-     "dark_entity": "",
+     "dark_entity": "binary_sensor.lighting_daylight",
      "extended_time": 5,
      "extended_timeout": 10,
-     "sleep_entity": "",
+     "sleep_entity": "binary_sensor.lighting_night",
      "sleep_timeout": 1
     },
     "type": "interior"

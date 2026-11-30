@@ -96,6 +96,7 @@ AUTOS = {
     "1792300000080": "house-hot-water-away.json",
     "1792400000010": "sleeping-clears-at-noon.json",
     "1792400000011": "sleeping-pause-presence-lighting.json",
+    "1796064864477": "kid1-presence-lighting-off-at-night.json",
     "1793000000001": "water-running-24h.json",
     "1793000000002": "water-used-while-away.json",
     "1793000000003": "water-measure-shower-bath.json",
