@@ -1,0 +1,31 @@
+{#- The water meter's total in m3, from one rtl_433 wM-Bus frame (protocol 104).
+
+    rtl_433 checks the CRC and publishes the frame as hex, but does not decode Qundis'
+    manufacturer-specific layout. The meter alternates two frames, both carrying its own
+    counter as 8 BCD digits in litres, least significant byte first:
+      CI 0x72 (61 bytes, starts 3c44): after DIF/VIF 0c13, at byte 23
+      CI 0x78 (84 bytes, starts 5344): after c113ffff, at byte 33
+
+    Checks from docs/utilities-tracking-design.md, a rejected frame keeps `prev`:
+      no counter / non-BCD digits   -> keep prev
+      lower than prev               -> keep prev (a counter never goes backwards)
+      more than 10 m3 above prev    -> keep prev (implausible jump)
+      prev not a number             -> accept (first reading, or after a restart)
+    Returns m3 with 3 decimals, or 'unknown' when nothing is decodable yet.
+    Cases: tests/water/. -#}
+{%- macro qundis_total(data, prev) -%}
+{%- set m = (data or '') | lower | regex_findall('^(?:3c44.{42}0c13|5344.{62}c113ffff)([0-9]{8})') -%}
+{%- set p = prev | float(none) -%}
+{%- set v = none -%}
+{%- if m -%}
+  {%- set h = m | first -%}
+  {%- set v = (h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2]) | int / 1000 -%}
+{%- endif -%}
+{%- if v is not none and (p is none or (v >= p and v - p <= 10)) -%}
+{{- '%.3f' | format(v) -}}
+{%- elif p is not none -%}
+{{- '%.3f' | format(p) -}}
+{%- else -%}
+unknown
+{%- endif -%}
+{%- endmacro -%}

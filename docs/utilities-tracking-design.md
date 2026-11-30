@@ -1,6 +1,6 @@
 # Gas and water tracking: design
 
-*2026-11-08. Decisions from the operator are recorded; the water protocol is confirmed at capture.*
+*2026-11-08. Decisions from the operator are recorded. Water capture and wiring: 2026-11-30 (see "As built").*
 
 ## Goal
 
@@ -49,7 +49,35 @@ configuration. Plan:
    unit (m³ or litres) before anything is wired into Home Assistant.
 4. Only then wire it into Home Assistant (below).
 
-### Into Home Assistant
+### As built (2026-11-30)
+
+The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on the HA box.
+
+- **Protocol confirmed:** wM-Bus at 868.95 MHz, mode C1, **unencrypted**. The meter sends about
+  every two minutes and alternates two frames, CI 0x72 (61 bytes) and CI 0x78 (84 bytes), both
+  carrying its counter as 8 BCD digits in litres. Six neighbouring meters (Qundis and Techem) are
+  heard too; only the house's meter id is wired in.
+- **Decoder:** the **rtl_433 app** (pbkhrv/rtl_433-hass-addons), not wmbusmeters. The operator
+  chose rtl_433 so the same radio also serves the Bresser weather station and later 868 MHz
+  devices. wmbusmeters was tried first and decoded nothing in ten minutes on the same dongle.
+  Config: `rtl_433/sdr868.conf.template` (the app reads it from `/config/rtl_433/` and fills the
+  MQTT credentials itself). Protocol 104 only, 1.2 Msps, dongle pinned by serial.
+- **The decode is in Home Assistant, not in the decoder.** rtl_433 checks the CRC and publishes
+  the frame as hex, but does not understand Qundis' layout. `custom_templates/water_meter.jinja`
+  (`qundis_total`) takes the counter from either frame and applies the checks: a lower reading
+  or a jump of more than 10 m³ over the last state keeps the last state. This moves the
+  "decrease is rejected before the publish" check from the decoder to the sensor's
+  `value_template`; the effect on the recorder is the same. Cases: `tests/water/`.
+  A rejected jump is kept out, not flagged; if the meter is ever swapped, the sensor stays frozen
+  at the old value until the state is reset by hand.
+- **Entities:** `sensor.water_meter_total` (MQTT, `water` / `total_increasing`, m³),
+  `sensor.water_meter_signal` (RSSI, expires after 6 h), `binary_sensor.water_meter_silent`
+  (problem: no frame for 6 h), `utility_meter` helpers `sensor.water_daily` and
+  `sensor.water_monthly`. The total is the Energy dashboard's water source.
+- **Display check (step 3):** the first comparison did not match exactly. The radio said
+  525.025 m³ where the operator read 524.89 on the display. Still open, see below.
+
+### Into Home Assistant (original plan)
 
 - Run the decoder as a small service on a host near the SDR, publishing each decoded reading to
   the existing Mosquitto broker over MQTT. Home Assistant already has the MQTT integration.
@@ -141,9 +169,10 @@ window), each guarded so it does not fire while the hot water is off. They were 
 
 ## Open
 
-1. **Water protocol:** confirmed at the first capture (wM-Bus is the working assumption).
-2. **Where the SDR decoder runs:** a host near the aerial, or the HA box if it has a free USB
-   port. Not yet decided.
+1. **Water display vs radio:** 525.025 m³ decoded vs 524.89 read on 2026-11-30. Re-read the
+   display next to `sensor.water_meter_total` to settle whether it is a misread or an offset.
+2. **Bresser weather station (868.3 MHz):** a second dongle with its own template, or hopping
+   this one between 868.95 and 868.3 MHz (losing some meter frames). Decide when it is mounted.
 3. **The calorific value** from the gas bill, if kWh is wanted on the Energy dashboard.
 4. **Gas maximum daily increase:** the limit used by the plausibility check, to be set from the
    first few real readings.
