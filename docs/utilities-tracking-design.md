@@ -104,8 +104,14 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   `binary_sensor.water_never_rested` (24 h of flow, problem class, deliberately not moisture so
   it is not listed as a room's leak sensor), meter silent, readings rejected. The two phone alerts
   go through `notify.mobile_app_*`, so the push mirror keeps them in the bell.
+- **One condition, two surfaces, by design:** the 24 h phone alert (its trigger's `for: 24 h`) and
+  `binary_sensor.water_never_rested` (`delay_on: 24 h`) watch the same thing. The phone is for
+  Vadim; the Home entry is for whoever looks. A restart resets both 24 h timers together, so they
+  cannot disagree; both report a leak that spans a restart a day late (accepted). The sensor is
+  defined in the live `configuration.yaml` (template, device_class problem) next to the other
+  water template sensors; the Needs attention section gate is one OR (lint C30 checks it).
 - **Gas on the Energy dashboard:** `sensor.gas_total` is its gas source (m³). It moves only when a
-  reading is entered, so a week's gas lands on the entry day. No price yet.
+  reading is entered, so a week's gas lands on the entry day; accepted, no smoothing. No price yet.
 - **Decided (review round 2):** the Away alert's dishwasher guard lets an `unknown` dishwasher
   through, so the alert fires. For a leak alert a false alarm is the safe direction. The meter id
   is checked by the MQTT topic, not the macro (comment in `water_meter.jinja`).
