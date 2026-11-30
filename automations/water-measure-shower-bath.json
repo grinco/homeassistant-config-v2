@@ -13,15 +13,15 @@
    "timeout": {
     "hours": 3
    },
-   "wait_template": "{% from 'water_meter.jinja' import water_session_over %}{{ water_session_over((now() - states.sensor.water_meter_total.last_changed).total_seconds() / 60) == 'true' }}"
+   "wait_template": "{% from 'water_meter.jinja' import water_session_over %}{{ states.sensor.water_meter_total is none or water_session_over((now() - states.sensor.water_meter_total.last_changed).total_seconds() / 60) == 'true' }}"
   },
   {
    "variables": {
-    "d_bath": "{% from 'water_meter.jinja' import water_session_rise %}{{ water_session_rise([states('sensor.bathroom_humidity_peak_45min'), states('sensor.bathroom_climate_humidity')], bath_lo) }}",
-    "d_shower": "{% from 'water_meter.jinja' import water_session_rise %}{{ water_session_rise([states('sensor.shower_humidity_peak_45min'), states('sensor.shower_climate_humidity')], shower_lo) }}",
+    "d_bath": "{% from 'water_meter.jinja' import water_session_rise %}{{ water_session_rise([states('sensor.bathroom_humidity_peak_30min'), states('sensor.bathroom_climate_humidity')], bath_lo) }}",
+    "d_shower": "{% from 'water_meter.jinja' import water_session_rise %}{{ water_session_rise([states('sensor.shower_humidity_peak_30min'), states('sensor.shower_climate_humidity')], shower_lo) }}",
     "kind": "{% from 'water_meter.jinja' import water_session_kind %}{{ water_session_kind(litres, d_shower, d_bath) }}",
     "litres": "{{ ((states('sensor.water_meter_total') | float(start) - start) * 1000) | round(0) | int }}",
-    "minutes": "{{ [((as_timestamp(states.sensor.water_meter_total.last_changed) - as_timestamp(started)) / 60) | round(0) | int, 0] | max }}"
+    "minutes": "{% set m = states.sensor.water_meter_total %}{{ [(((as_timestamp(m.last_changed) if m is not none else as_timestamp(started)) - as_timestamp(started)) / 60) | round(0) | int, 0] | max }}"
    }
   },
   {
@@ -43,7 +43,7 @@
    "value_template": "{{ trigger.from_state.state | is_number and trigger.to_state.state | is_number and trigger.to_state.state | float > trigger.from_state.state | float and (trigger.to_state.last_changed - trigger.from_state.last_changed) >= timedelta(minutes=5) }}"
   }
  ],
- "description": "One run of water = the meter moves after at least 5 min of rest, until water_session_over says it has been still long enough (16 min: the meter is heard every ~110 s by day but only every 7 min 43 s in the evening). Litres, and how far each wet room's humidity rose (water_session_rise: highest of the 45-min peak and the live reading at the end, minus the lowest of the 20-min low and the live reading at the start), are classified by water_session_kind (custom_templates/water_meter.jinja, tests/water/): shower = downstairs shower room, bath = upstairs bathroom. Fires event water_session, which sets sensor.water_last_shower / sensor.water_last_bath. 2026-11-30: a shower was split into four sessions and its baseline read mid-shower; fixed by the 16-min end and the pre-start low.",
+ "description": "One run of water = the meter moves after at least 5 min of rest, until water_session_over ends it at 16 min of stillness. The meter is heard every ~110 s by day but only every 7 min 43 s in the evening. Litres, and how far each wet room's humidity rose (water_session_rise: highest of the 30-min peak and the live reading at the end, minus the lowest of the 20-min low and the live reading at the start), are classified by water_session_kind (custom_templates/water_meter.jinja, tests/water/): shower = downstairs shower room, bath = upstairs bathroom. Fires event water_session, which sets sensor.water_last_shower / sensor.water_last_bath. minutes = from the first reading to the last meter change, without the 16-min tail. 2026-11-30: a shower was split into four sessions and its baseline read mid-shower; fixed by the 16-min end and the pre-start low.",
  "id": "1793000000003",
  "max_exceeded": "silent",
  "mode": "single",

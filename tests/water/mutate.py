@@ -20,6 +20,8 @@ MUTATIONS = [
     ("rise: a fall counts as negative", "[((hi | max) - (lo | min)) | round(1), 0] | max", "((hi | max) - (lo | min)) | round(1)"),
     ("rise: baseline is the start reading, not the low", "(lo | min)) | round(1), 0]", "(lo | last)) | round(1), 0]"),
     ("rise: peak is the end reading, not the max", "((hi | max) - (lo", "((hi | last) - (lo"),
+    ("rise: peak is the min", "((hi | max) - (lo", "((hi | min) - (lo"),
+    ("rise: low is the max", "(lo | min)) | round(1), 0]", "(lo | max)) | round(1), 0]"),
     ("rise: live fallback dropped", "{%- set lo = lows | select('is_number') | map('float') | list -%}", "{%- set lo = lows[:1] | select('is_number') | map('float') | list -%}"),
     ("rise: dead sensor invents a rise", "{%- else -%}0{%- endif -%}\n{%- endmacro -%}", "{%- else -%}99{%- endif -%}\n{%- endmacro -%}"),
     ("big-endian digits", "format((h[6:8] ~ h[4:6] ~ h[2:4] ~ h[0:2]) | int / 1000) -}}{%- endif -%}", "format(h | int / 1000) -}}{%- endif -%}"),
