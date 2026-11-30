@@ -1248,7 +1248,61 @@ def m_sleeping_back_in_climate(d):
     _save(d, LOV, doc)
     return "C48"
 
+def _now_playing(doc):
+    [c] = [c for c in _walk(_room(doc, "home")["sections"])
+           if "Now playing" in str((c.get("filter") or {}).get("template"))]
+    return c["filter"]
+
+
+def m_media_twin_unhidden(d):
+    """2026-11-30: a child of the universal TV is visible again - two TV cards for one box."""
+    # Without configuration.yaml C50 cannot see the children, so this mutant would pass
+    # for no reason; report it as skipped instead (FileNotFoundError is the skip path).
+    if not os.path.exists(os.path.join(d, "configuration.yaml")):
+        raise FileNotFoundError("configuration.yaml")
+    doc = _cfg(d, "core.entity_registry")
+    found_ = [e for e in doc["data"]["entities"] if e["entity_id"] == "media_player.living_room_living_room_tv"]
+    if len(found_) != 1:
+        raise FileNotFoundError("media_player.living_room_living_room_tv")
+    e = found_[0]
+    e["hidden_by"] = None
+    e["labels"] = [l for l in e.get("labels") or [] if l != "not_on_room_pages"]
+    _save(d, "core.entity_registry", doc)
+    return "C50"
+
+
+def m_now_playing_phantom(d):
+    """2026-11-30: Now playing stops requiring a title - the office Echo's phantom 'playing' is back."""
+    doc = _cfg(d, LOV)
+    f = _now_playing(doc)
+    f["template"] = f["template"].replace("s.attributes.get('media_title') and ", "")
+    _save(d, LOV, doc)
+    return "C50"
+
+
+def m_now_playing_no_area(d):
+    """2026-11-30: Now playing stops requiring an area - room-less phones and laptops come back."""
+    doc = _cfg(d, LOV)
+    f = _now_playing(doc)
+    f["template"] = f["template"].replace("area_id(s.entity_id) and ", "")
+    _save(d, LOV, doc)
+    return "C50"
+
+
+def m_now_playing_paused(d):
+    """2026-11-30: Now playing lists paused players again (HEOS paused for hours)."""
+    doc = _cfg(d, LOV)
+    f = _now_playing(doc)
+    f["template"] = f["template"].replace("selectattr('state','eq','playing')",
+                                          "selectattr('state','in',['playing','paused'])")
+    _save(d, LOV, doc)
+    return "C50"
+
 MUTATIONS = [
+    ("a media twin is visible again", m_media_twin_unhidden),
+    ("Now playing shows title-less phantoms", m_now_playing_phantom),
+    ("Now playing lists paused players", m_now_playing_paused),
+    ("Now playing takes room-less players", m_now_playing_no_area),
     ("sleeping toggle below occupancy", m_sleeping_below_occupancy),
     ("sleeping toggle back in the Climate grid", m_sleeping_back_in_climate),
     ("room shortcut opens no page", m_room_badge_dead_page),
@@ -1380,6 +1434,10 @@ def main():
         try:
             for f in present:
                 shutil.copy(os.path.join(LIVE, f), os.path.join(d, f))
+            # C50 reads the universal player's children out of configuration.yaml.
+            conf = os.path.join(LIVE, os.pardir, "configuration.yaml")
+            if os.path.exists(conf):
+                shutil.copy(conf, os.path.join(d, "configuration.yaml"))
             try:
                 want = fn(d)
             except FileNotFoundError:

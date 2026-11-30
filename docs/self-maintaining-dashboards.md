@@ -208,8 +208,33 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   filter) come next — they are what the climate automation reads, so changing the unit directly is
   left to its tile's more-info dialog; then fans, blinds & locks, media, labelled extras, and a
   low-key Automation row.
-- Duplicate media integrations of one device (Cast / HomeKit / HEOS twins) carry
-  `not_on_room_pages`, which also keeps them out of *Now playing*.
+- **One player per physical media box** (2026-11-30, lint C50). Every integration that
+  finds a box registers its own device, so the living room had six media cards for three
+  boxes: TV, Shield and Denon, each over Cast / Android TV Remote / HEOS / Music Assistant.
+  Now the twins are **hidden** in the registry, not just labelled. Hidden entities drop
+  out of room pages, *Now playing*, Assist and area/floor targets, but automations can
+  still name them.
+  - **TV** is a core `universal` player in `configuration.yaml` (`media_player.tv`,
+    area Living Room). Cast says what is on and does play/pause. Android TV Remote does
+    power. The Denon does volume and the input (TV Audio / Shield / Game …), so the
+    Shield is an input, not a card. Entity ids it binds: children `living_room_tv_2` (Cast)
+    and `living_room_living_room_tv` (Android TV Remote); volume, mute and input go to
+    `home_theater_2` (denonavr). Its children must stay hidden; C50 reads them out of
+    `configuration.yaml`. Because it has the area, the Away floor-wide `media_player.turn_off`
+    still reaches the TV.
+  - The universal `turn_off` switches off only the TV; the Denon follows over HDMI-CEC: in the week before the
+    change, every TV-off was followed by Denon-off within a second. If that ever stops,
+    add `home_theater_2` to the universal `turn_off`, but not unconditionally, because
+    that would also stop HEOS music. The player's on/idle state comes from its children
+    (Cast first, then Android TV Remote); if it reads idle while the TV is on after an HA
+    update, check the Android TV Remote child first.
+  - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
+    Assistant is installed but unused, so all its players are hidden.
+- *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
+  `buffering` were dropped on purpose: a player paused for hours is not "now", and a
+  second of buffering is not worth a card that jumps in and out.
+  Alexa Media reports title-less "playing" for an idle Echo, which used to put the office
+  Echo on Home while the TV, whose Cast twin carried the label, was left out.
 
 ## Rendering
 
