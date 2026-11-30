@@ -1963,6 +1963,7 @@ def main():
                     continue
                 for need, why in (("media_title", "does not require a title (phantom 'playing')"),
                                   ("is_hidden_entity", "does not skip hidden twins"),
+                                  ("area_id(", "does not require an area (phones, laptops)"),
                                   ("'playing'", "does not test for playing")):
                     if need not in t:
                         twins.append("%s: Now playing %s" % (path, why))

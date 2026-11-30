@@ -215,17 +215,19 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   out of room pages, *Now playing*, Assist and area/floor targets, but automations can
   still name them.
   - **TV** is a core `universal` player in `configuration.yaml` (`media_player.tv`,
-    area Living Room). Cast says what is on and does play/pause, Android TV Remote does
-    power, and the Denon does volume and the input (TV Audio / Shield / Game …), so the
+    area Living Room). Cast says what is on and does play/pause. Android TV Remote does
+    power. The Denon does volume and the input (TV Audio / Shield / Game …), so the
     Shield is an input, not a card. Entity ids it binds: children `living_room_tv_2` (Cast)
     and `living_room_living_room_tv` (Android TV Remote); volume, mute and input go to
     `home_theater_2` (denonavr). Its children must stay hidden; C50 reads them out of
     `configuration.yaml`. Because it has the area, the Away floor-wide `media_player.turn_off`
     still reaches the TV.
-  - Power off is the TV's only. The Denon follows over HDMI-CEC: in the week before the
+  - The universal `turn_off` switches off only the TV; the Denon follows over HDMI-CEC: in the week before the
     change, every TV-off was followed by Denon-off within a second. If that ever stops,
     add `home_theater_2` to the universal `turn_off`, but not unconditionally, because
-    that would also stop HEOS music.
+    that would also stop HEOS music. The player's on/idle state comes from its children
+    (Cast first, then Android TV Remote); if it reads idle while the TV is on after an HA
+    update, check the Android TV Remote child first.
   - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
     Assistant is installed but unused, so all its players are hidden.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and

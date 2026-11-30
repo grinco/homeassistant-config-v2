@@ -1261,7 +1261,10 @@ def m_media_twin_unhidden(d):
     if not os.path.exists(os.path.join(d, "configuration.yaml")):
         raise FileNotFoundError("configuration.yaml")
     doc = _cfg(d, "core.entity_registry")
-    [e] = [e for e in doc["data"]["entities"] if e["entity_id"] == "media_player.living_room_living_room_tv"]
+    found_ = [e for e in doc["data"]["entities"] if e["entity_id"] == "media_player.living_room_living_room_tv"]
+    if len(found_) != 1:
+        raise FileNotFoundError("media_player.living_room_living_room_tv")
+    e = found_[0]
     e["hidden_by"] = None
     e["labels"] = [l for l in e.get("labels") or [] if l != "not_on_room_pages"]
     _save(d, "core.entity_registry", doc)
@@ -1273,6 +1276,15 @@ def m_now_playing_phantom(d):
     doc = _cfg(d, LOV)
     f = _now_playing(doc)
     f["template"] = f["template"].replace("s.attributes.get('media_title') and ", "")
+    _save(d, LOV, doc)
+    return "C50"
+
+
+def m_now_playing_no_area(d):
+    """2026-11-30: Now playing stops requiring an area - room-less phones and laptops come back."""
+    doc = _cfg(d, LOV)
+    f = _now_playing(doc)
+    f["template"] = f["template"].replace("area_id(s.entity_id) and ", "")
     _save(d, LOV, doc)
     return "C50"
 
@@ -1290,6 +1302,7 @@ MUTATIONS = [
     ("a media twin is visible again", m_media_twin_unhidden),
     ("Now playing shows title-less phantoms", m_now_playing_phantom),
     ("Now playing lists paused players", m_now_playing_paused),
+    ("Now playing takes room-less players", m_now_playing_no_area),
     ("sleeping toggle below occupancy", m_sleeping_below_occupancy),
     ("sleeping toggle back in the Climate grid", m_sleeping_back_in_climate),
     ("room shortcut opens no page", m_room_badge_dead_page),
