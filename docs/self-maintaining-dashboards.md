@@ -229,7 +229,14 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     (Cast first, then Android TV Remote); if it reads idle while the TV is on after an HA
     update, check the Android TV Remote child first.
   - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
-    Assistant is installed but unused, so all its players are hidden.
+    Assistant's other players stay hidden until each room's switch to MA is verified.
+  - **Rooted Echos (EchoMuse) play through Music Assistant** (2026-11-30). Each one appears
+    twice: its ESPHome media player (which Assist speaks through) and its Music Assistant
+    player (over Sendspin; music, audiobooks, announcements). The MA player is the visible
+    one; the ESPHome player is hidden. **Both devices carry the same name** (set the ESPHome
+    device's name to the MA one). That shared name is what C50 matches twins by, since MA
+    devices have no MAC. Checklist for each newly rooted Echo: area on both devices, same
+    name, hide the ESPHome `media_player`, keep the MA one visible.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
   second of buffering is not worth a card that jumps in and out.
