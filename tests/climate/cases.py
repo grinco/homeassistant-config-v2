@@ -4093,10 +4093,11 @@ def wr_offer(name, expect, room="bedroom", heat="true", auto="true", away="false
 
 
 def wr_plan(name, expect, room="bedroom", b="''", d="'22'", n="'19'", dmax="30", nmax="30", heat="true",
-            finding=""):
+            auto="true", away="false", finding=""):
     return dict(name="wall rescue: " + name, automation=WR_WARM, expr="plan", expect=expect,
                 given={"room": room}, subs={WR_B: b, WR_D: d, WR_N: n, WR_DMAX: dmax, WR_NMAX: nmax,
-                                            WR_HEAT: heat, "now().timestamp()": "100000"},
+                                            WR_HEAT: heat, WR_AUTO: auto, WR_AWAY: away,
+                                            "now().timestamp()": "100000"},
                 finding=finding or _WR)
 
 
@@ -4104,7 +4105,7 @@ def wr_back(name, expr, expect, b="'22.0|19.0|23.0|20.0|100000'", d="'23.0'", n=
             finding=""):
     subs = {WR_RB: b}
     if expr == "due":
-        subs["now().timestamp()"] = now_
+        subs.update({"now().timestamp()": now_, WR_RD: d, WR_RN: n})
     elif expr == "back_d":
         subs[WR_RD] = d
     else:
@@ -4130,6 +4131,9 @@ A(wr_plan("warm: one degree up on both targets, for two hours", "22.0|19.0|23.0|
 A(wr_plan("warm: a target at its helper's max stays there", "30.0|19.0|30.0|20.0|107200", d="'30'",
           finding="restore must not later lower a value it never raised"))
 A(wr_plan("warm: not twice", "", b="'22.0|19.0|23.0|20.0|107200'"))
+A(wr_plan("warm: not while climate auto is off", "", auto="false",
+          finding="review 2026-12-01 R2 F1: a button pressed hours later must meet the offer's gates"))
+A(wr_plan("warm: not while Away", "", away="true", finding="review R2 F1: the Away floor runs the rooms"))
 A(wr_plan("warm: not outside the heating season", "", heat="false",
           finding="a button pressed hours later, after the season turned"))
 A(wr_plan("warm: an action naming no heatable room does nothing", "", room="kitchen",
@@ -4140,6 +4144,12 @@ A(wr_back("restore: due at the end", "due", "True", finding=_WR + " - 2 h from a
 A(wr_back("restore: nothing to restore", "due", "False", b="''"))
 A(wr_back("restore: a garbled stamp is cleared, not kept forever", "due", "True", b="'garbage'",
           finding="a stuck stamp would block every later warm-up for that room"))
+A(wr_back("restore: not while the day target is unreadable", "due", "False", d="'unavailable'",
+          finding="review 2026-12-01 R2 F2: at start the stamp can load before the targets; clearing it then strands the raise"))
+A(wr_back("restore: nor the night target", "due", "False", n="'unknown'",
+          finding="review R2 F2, night side"))
+A(wr_back("restore: a garbled stamp is cleared even with targets unreadable", "due", "True", b="'garbage'",
+          d="'unavailable'", finding="a garbled stamp restores nothing, so there is nothing to wait for"))
 A(wr_back("restore: the day target goes back", "back_d", "22.0"))
 A(wr_back("restore: a day target the operator moved is left alone", "back_d", "None", d="'21.0'",
           finding="manual wins: their value, not ours"))

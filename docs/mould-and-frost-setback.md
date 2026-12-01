@@ -129,11 +129,17 @@ would need about 27 °C), so nothing heats a room above its targets unasked. Ins
   by 1, capped at each helper's max. Both climate automations read those (the night target through its
   sensor, whose frost raise is capped by the day target, so +1 on both is +1 whichever binds); neither
   automation changed. The stamp `input_text.climate_wall_boost_<room>` holds `old day|old night|new
-  day|new night|until`. A second press while warmed does nothing; so does an action naming no heated room.
+  day|new night|until`. A second press while warmed does nothing; so does an action naming no heated room. The press
+  re-checks the offer's gates (heating season, climate auto on, not Away): a button pressed hours
+  later must not heat a house that has since gone Away (review 2026-12-01 R2 F1). A warm-up and its
+  return each cost what an operator's target change costs: one change per target, so at most four
+  radiator commands per warm-up.
 - **Restore** (`climate-wall-rescue-restore.json`): every 5 minutes and at start, a stamp past its end
   puts each target back, **only where it still holds the raised value**: an operator change while warmed
   wins. The stamp is then cleared; a stamp that cannot be read is cleared too, so it cannot block later
-  warm-ups. The end is a timestamp, so a restart cannot strand a raised target.
+  warm-ups. The end is a timestamp, so a restart cannot strand a raised target; a due stamp waits
+  while either target reads unavailable, because at start the stamp can load before the targets and
+  clearing it then would strand the raise (R2 F2).
 
 If the walls stay wet, the next step is the dehumidifier from the basement (it has an HA integration):
 on at 75 % wall figure, off at 65 %, in the room that keeps tripping this.

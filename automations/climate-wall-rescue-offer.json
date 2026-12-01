@@ -2,7 +2,7 @@
  "actions": [
   {
    "variables": {
-    "room": "{{ trigger.entity_id[21:] if trigger.entity_id.startswith('sensor.climate_mould_') else 'kid1' }}"
+    "room": "{{ trigger.entity_id | replace('sensor.climate_mould_', '') if trigger.entity_id.startswith('sensor.climate_mould_') else 'kid1' }}"
    }
   },
   {

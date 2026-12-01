@@ -7,7 +7,7 @@
   },
   {
    "variables": {
-    "plan": "{% set b = states('input_text.climate_wall_boost_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% if room in ['living_room','office','bedroom','kid1','kid2'] and b in ['', 'unknown'] and is_number(d) and is_number(n) and is_state('input_select.climate_house_mode','heat') %}{% set d1 = [d | float + 1, state_attr('input_number.climate_target_day_' ~ room, 'max') | float(d | float)] | min %}{% set n1 = [n | float + 1, state_attr('input_number.climate_target_night_' ~ room, 'max') | float(n | float)] | min %}{{ d | float }}|{{ n | float }}|{{ d1 }}|{{ n1 }}|{{ (now().timestamp() + 7200) | int }}{% endif %}"
+    "plan": "{% set b = states('input_text.climate_wall_boost_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% if room in ['living_room','office','bedroom','kid1','kid2'] and b in ['', 'unknown'] and is_number(d) and is_number(n) and is_state('input_select.climate_house_mode','heat') and is_state('input_boolean.climate_auto','on') and not is_state('alarm_control_panel.home','armed_away') %}{% set d1 = [d | float + 1, state_attr('input_number.climate_target_day_' ~ room, 'max') | float(d | float)] | min %}{% set n1 = [n | float + 1, state_attr('input_number.climate_target_night_' ~ room, 'max') | float(n | float)] | min %}{{ d | float }}|{{ n | float }}|{{ d1 }}|{{ n1 }}|{{ (now().timestamp() + 7200) | int }}{% endif %}"
    }
   },
   {
@@ -67,7 +67,7 @@
    "value_template": "{{ (trigger.event.data.action | default('') | string).startswith('WALL_WARM_') }}"
   }
  ],
- "description": "C2: the 'Warm +1 °C for 2 h' button of 1792300000090. Raises the room's day and night targets by 1 (capped at each helper's max), so both climate automations follow without change, and stamps input_text.climate_wall_boost_<room> = old day|old night|new day|new night|until. Only a known heated room, once (no stacking), only in the heating season. 1792300000092 puts the targets back.",
+ "description": "C2: the 'Warm +1 °C for 2 h' button of 1792300000090. Raises the room's day and night targets by 1 (capped at each helper's max), so both climate automations follow without change, and stamps input_text.climate_wall_boost_<room> = old day|old night|new day|new night|until. Only a known heated room, once (no stacking), only with the offer's gates still true at the press (heating season, climate auto on, not Away; review 2026-12-01 R2 F1). 1792300000092 puts the targets back.",
  "id": "1792300000091",
  "max": 10,
  "mode": "queued",
