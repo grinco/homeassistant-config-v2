@@ -489,6 +489,44 @@ a dead FP2 by day and by night) and six `mutate.py` rows (outdoors overriding, 0
 hysteresis, a zero threshold, a dead sensor reading dark, the slider ignored). The groups and the night switch-over are actuation
 and are not reachable by the suite; the options were read back from the live entry.
 
+### 2026-12-01: the office reads the house-wide daylight, not its own FP2
+
+Operator: "now isn't dark enough for main and accent lights to come on", and light levels must
+follow the admin-dashboard settings like every other room, with no per-room tuning. The FP2 here
+peaked at ~100 lx at noon with Office Main, Hugo and the desk lamp all on (daylight alone ~60 lx;
+Main+Hugo add ~27 lx, the desk lamp ~14 lx), so against the 150 lx indoor slider the room read dark
+all day. The Magic Areas dark entity is now `binary_sensor.lighting_daylight` (the outdoor proxy and
+its admin slider `input_number.lighting_dark_below_lux`), the same as the bedroom and kids room 1.
+`binary_sensor.lighting_office_bright` and its suite cases stay but nothing reads it.
+Supersedes "One threshold for the household" above for the office.
+
+### Desk lamps follow their desk (2026-12-01)
+
+Operator: the desk lamp is on while they sit at the desk and off when they are not, and the second
+desk will get the same. The FP2 has a zone per desk. **Magic Areas cannot do this**: its states are
+per area (occupied, extended, sleep, dark), with no notion of where in the room someone is, so a
+desk lamp in a category group would light for anyone anywhere in the office. The lamps therefore
+sit in no category group and follow `automation.office_desk_lamps_follow_their_desk`
+(`automations/office-desk-lamps.json`), the same arrangement as the kitchen workarea:
+
+- zone `on` -> that desk's lamp on (if it is off); zone `off` for 5 minutes -> lamp off (if on).
+  `to:`-only triggers: a zone that drops to `unavailable` does nothing by itself; once it comes
+  back as `off` (from `unavailable` too) and stays clear 5 minutes, the lamp goes off. A zone that
+  returns during the 5 minutes cancels the off; `mode: queued` keeps on/off runs in order.
+- One `desks` map, zone -> lamp. The second desk is one map entry plus its zone in both triggers.
+  Its socket today is a plug, not a lamp, and is deliberately not wired: switching a plug off
+  by presence could cut whatever else is on it.
+- No dark gate and no night gate, by choice: the operator wants the desk lamp whenever they sit
+  there, day or night. **"Sleeping here"** (`input_boolean.sleeping_office`) stops it switching a lamp
+  on; switching off after the desk clears still runs.
+- It does not latch Magic Areas: the manual-change latch is per category group and the desk lamps
+  are in none; the all-lights group only recomputes `controlling` from its children (read from
+  `custom_components/magic_areas/light.py` 4.4.2, `handle_group_state_change_primary` /
+  `_secondary`; the kitchen workarea has run this way since 2026-10-14). Magic Areas
+  still turns the lamps off with the rest when the whole office clears, when light control is on.
+
+Actuation only, so no suite case; the map was checked against live state with `ha_eval_template`.
+
 ## Sleeping here: presence lighting pauses (2026-11-27)
 
 Operator: "the lights might turn on as well while people are sleeping". It makes sense for visitors
