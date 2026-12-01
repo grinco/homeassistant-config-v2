@@ -8,8 +8,8 @@ in frost. Measured inputs only: room temperature and humidity (`sensor.climate_t
 
 Mould grows on a surface that stays above 80 % RH for hours (DIN 4108-2 uses the same 80 %). The
 surface is colder than the air: `θsi = θe + (θi − θe) / f`, where `f = 1 / fRsi`. An unknown wall is
-taken as fRsi 0.7 (`f = 1.43`); the kid 1 room, the building's corner under a sloped roof with the
-least sun, as fRsi 0.6 (`f = 1.67`). Both are assumptions until a probe on the corner measures one.
+taken as fRsi 0.7 (`f = 1.43`). The kid 1 room, the building's corner under a sloped roof with the
+least sun, was taken as fRsi 0.6 (`f = 1.67`) until its probe was read; it is 0.7 since 2026-12-01 (below).
 Surface RH is the room's vapour pressure over the saturation pressure at `θsi` (Magnus).
 
 ## Mould figures
@@ -27,8 +27,17 @@ raise. A corridor push is a prompt to air it and check the litter-box corner, no
 a return from `unavailable` is not a crossing. **Climate view**, section *Mould risk*: one meter per
 room, the worst room in words, and the rooms whose night target is raised.
 
-`binary_sensor.climate_health_risk` (indoor air humidity) is older and stays: it judges the air,
-these judge the wall.
+`binary_sensor.climate_health_risk` judges the air (humidity, temperature, CO2, outdoor AQI) and,
+since 2026-12-01, the wall: any room's mould figure, or any `wall_probe`-labelled humidity, at
+**75 %** or more turns it on. It drives the Home banner and the morning briefing's damp line. Before
+that the banner's damp lines judged only the air (70 % RH, or air within 3 °C of its own dew point),
+which in winter stays quiet while a cold wall is already wet: the banner was blind to the very figure
+the push watches. The banner now lists each wall at 75 %+ with its estimated surface temperature
+against the dew point (the Mould Indicator's `estimated_critical_temp` and `dewpoint` attributes; the
+bathroom template has neither and shows the figure alone), and says what to do. 75 is a watch line,
+5 points under the 80 % at which mould grows; the 6-hour push stays at 80. In the week to 1.12 it
+would have shown on three days: the bedroom (peak 80), the bathroom after a bath (85), and the kid 1
+corner under the old factor (88).
 
 ## Frost night target
 
@@ -86,6 +95,16 @@ The operator fixed a thermo-hygrometer in the kid 1 room's coldest corner (label
   kept equal by `wiring.py`) is set from the mean: a reviewed calibration, not a live-adapting factor.
 - **Measured mould risk.** The probe's own humidity joins the 6-hour/80 % push and the Mould risk
   section, so the corner is watched directly, not only through the model.
+
+**Calibrated 2026-12-01: fRsi 0.7 (`f = 1.43`), not the measured 0.97.** The probe's 48-h mean sat
+flat at 0.96-0.97 from 27.11, across nights when the model (at 0.6) read 86-88 % and the probe
+measured at most 49 %. A real exterior corner under a roof at 0.97, barely colder than the room, is
+not plausible for a 1997 build, and is what a probe coupled to the air rather than the plaster would
+read. So the factor is the measured value **floored at the unknown-wall default 0.7**: the evidence
+says this corner is no worse than the other walls, and nothing yet proves it is better. Taking 0.97
+would remove the frost raise and the model watch for that room on the strength of one instrument
+whose contact with the wall is unverified; both safeguards would then be blind together. To move it
+above 0.7: an IR thermometer on the corner on a frosty morning, against the probe's reading.
 
 ## AC and open windows (2026-11-24)
 

@@ -1121,12 +1121,19 @@ HR_T = "states('sensor.climate_temp_' ~ r)"
 HR_H = "states('sensor.climate_humidity_' ~ r)"
 HR_C = "states('sensor.climate_co2_' ~ r)"
 HR_AQI = "states('sensor.outside_openweathermap_air_quality_index')"
+# 2026-12-01: the wall joins the air. Every room's mould figure (estimated humidity at its coldest
+# wall surface) and every `wall_probe`-labelled humidity reading are read too.
+HR_M = "states('sensor.climate_mould_' ~ m)"
+HR_PL = "label_entities('wall_probe')"
+HR_P = "states(p)"
+HR_PROBES = "['sensor.corner_probe_temperature', 'sensor.corner_probe_humidity']"
 
 
-def hr(name, expect, t, h, c, aqi="1", finding=""):
+def hr(name, expect, t, h, c, aqi="1", m="50", probe="40", probes=HR_PROBES, finding=""):
     return dict(name=name, sensor=HR, expect=expect, given={},
                 subs={HR_T: "'" + t + "'", HR_H: "'" + h + "'",
-                      HR_C: "'" + c + "'", HR_AQI: "'" + aqi + "'"},
+                      HR_C: "'" + c + "'", HR_AQI: "'" + aqi + "'",
+                      HR_M: "'" + m + "'", HR_PL: probes, HR_P: "'" + probe + "'"},
                 finding=finding)
 
 
@@ -1142,6 +1149,27 @@ A(hr("CO2 does not mask a humidity risk", "True", "22", "70", "500",
      finding="the existing mould check must survive the addition"))
 A(hr("CO2 does not mask a cold-room risk", "True", "14", "45", "500",
      finding="the existing cold check must survive the addition"))
+
+# The wall, not the air (2026-12-01). In winter the room's air never nears its own dew point before a
+# cold wall is wet, so the air checks above stay quiet while the wall model reads 80 %+. The Home
+# banner and the morning briefing follow this sensor, so the wall has to be in it. 75 % is the
+# watch line: mould grows on a surface held above 80 %, and the 6-hour push stays at 80.
+_WALL = "2026-12-01: the banner was blind to the wall model the mould push watches"
+A(hr("a wall figure at 75 % is a risk", "True", "21", "45", "500", m="75", finding=_WALL))
+A(hr("a wall figure at 74 % is not", "False", "21", "45", "500", m="74",
+     finding=_WALL + " - the watch line from below"))
+A(hr("a missing wall figure never fires it", "False", "21", "45", "500", m="unavailable",
+     finding="absence is not danger, as with CO2"))
+A(hr("a measured wall at 75 % is a risk", "True", "21", "45", "500", probe="75",
+     finding=_WALL + " - the corner probe measures what the model estimates"))
+A(hr("a measured wall at 74 % is not", "False", "21", "45", "500", probe="74",
+     finding=_WALL + " - the probe's line from below"))
+A(hr("a probe's temperature is not read as humidity", "False", "21", "45", "500", probe="80",
+     probes="['sensor.corner_probe_temperature']", finding="only the probe's humidity entity counts"))
+A(hr("no labelled probe: the room figures alone", "False", "21", "45", "500", probes="[]",
+     finding="the label may be empty; that is not an error"))
+A(hr("a wall risk is not masked by healthy air", "True", "22", "45", "450", m="81",
+     finding=_WALL + " - the live 2026-11-27 night: air fine, kid 1 model 88 %"))
 
 
 # ================================================================ Change A (round-15 approved)
@@ -3697,7 +3725,8 @@ NT_PREV = "this.state"
 NT_ROOMS = (("Climate night target living room", "living", 44.0, 44.5, 44.0, 43.8),
             ("Climate night target office", "office", 44.0, 44.5, 44.0, 43.8),
             ("Climate night target bedroom", "bedroom", 44.0, 44.5, 44.0, 43.8),
-            ("Climate night target " + K1["title"], "kid1", 37.5, 38.0, 37.6, 37.4),
+            # 2026-12-01: kid 1 calibrated from the corner probe; 0.97 measured, floored at the unknown-wall 0.7
+            ("Climate night target " + K1["title"], "kid1", 44.0, 44.5, 44.0, 43.8),
             ("Climate night target " + K2["title"], "kid2", 44.0, 44.5, 44.0, 43.8))
 
 
