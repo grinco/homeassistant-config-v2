@@ -487,6 +487,47 @@ def hot_water_shock_hold():
     return []
 
 
+DESK_LAMPS_ID = "1796126913697"
+MA_CATEGORIES = ("overhead_lights", "task_lights", "accent_lights", "sleep_lights")
+
+
+def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
+    """A desk lamp switched by its desk zone must be in no Magic Areas category group.
+
+    2026-12-01: the office desk lamp was put in the office's task group with no states, which looked
+    like a no-op. It is not: when an occupied area turns bright, Magic Areas switches every category
+    group off before it looks at the group's states (light.py 4.4.2, state_change_secondary), and
+    the lamp's own light can make the office read bright, so the lamp would go off under someone at
+    the desk. The all-lights group (off on clear) is fine. Read from the LIVE automation and
+    config entries. Returns a list of problems.
+    """
+    import io
+    import json
+    import yaml
+    with io.open(automations_path or harness.AUTOMATIONS, encoding="utf-8") as fh:
+        autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
+    desk = autos.get(DESK_LAMPS_ID)
+    if desk is None:
+        return ["desk lamp automation %s not found" % DESK_LAMPS_ID]
+    lamps = set(((desk.get("variables") or {}).get("desks") or {}).values())
+    if not lamps:
+        return ["the desk lamp automation names no lamps in its desks map"]
+    with io.open(entries_path or harness.ENTRIES, encoding="utf-8") as fh:
+        entries = json.load(fh)["data"]["entries"]
+    problems = []
+    for e in entries:
+        if e.get("domain") != "magic_areas":
+            continue
+        opts = e.get("options") or {}
+        groups = (opts.get("features") or {}).get("light_groups") or opts.get("light_groups") or {}
+        for cat in MA_CATEGORIES:
+            for lamp in sorted(lamps & set(groups.get(cat) or [])):
+                problems.append("%s is in Magic Areas %s of area entry %s: an occupied area "
+                                "turning bright would switch it off under the person at the desk"
+                                % (lamp, cat, e.get("entry_id")))
+    return problems
+
+
 def main():
     missing, extra = digest_meters()
     for m in missing:
@@ -552,6 +593,13 @@ def main():
     if leak_problems:
         return 1
     print("  the leak meter measures only an unheated flat")
+
+    desk_problems = desk_lamps_outside_ma_groups()
+    for p in desk_problems:
+        print("  DESK LAMP       %s" % p)
+    if desk_problems:
+        return 1
+    print("  the desk lamps are in no Magic Areas category group")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:
