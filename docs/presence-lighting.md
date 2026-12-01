@@ -18,7 +18,7 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 | Kitchen | FP2 zones + kitchen motion | see the 2026-10-11 and 2026-10-14 sections | accent gate `kitchen_dark` = NOT `living_room_bright` | **on** |
 | Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
 | Stairs | Stairs Motion (IKEA, at the foot of the stairs) + Hallway Presence (the top) | Stairs Light | `lighting_hallway_bright`, like the hallway | **on** (2026-10-25) |
-| Office / guest room | Office FP2 (mmWave), since 2026-11-24 — the Bebecam is no longer in the area, and media players no longer count as presence here | Office Main (overhead, day); Hugo (accent, day and night) | `lighting_office_bright` — the office FP2 against the household indoor slider | **on** (2026-11-24) |
+| Office / guest room | Office FP2 (mmWave), since 2026-11-24 — the Bebecam is no longer in the area, and media players no longer count as presence here | Office Main (overhead, day); Hugo (accent, day and night) | `lighting_office_bright` — the office FP2 against its own slider, like the hallway (2026-12-01) | **on** (2026-11-24) |
 | Kids room 1 | SwitchBot Presence Sensor (mmWave, BLE), since 2026-11-30 | Bookshelves, desk, lamp (accent: occupied, extended, sleep; acts on entry only). Main ceiling light and the desk as task light have no states: presence never switches them on | `lighting_daylight` (outdoor) until the sensor's own light level is calibrated | **on by day, off at night** (2026-11-30) |
 
 **The symptom of a room that is not set up:** Magic Areas switches its lights OFF when the room
@@ -269,6 +269,7 @@ fed the open space's darkness since 2026-10-11.
 | Living room | `binary_sensor.living_room_bright` | FP2 light level | `input_number.lighting_indoor_dark_below_lux` (150 -> bright above 300) |
 | Kitchen | accent gate `binary_sensor.kitchen_dark` = NOT `living_room_bright` | — one decision for one open space | — |
 | Hallway | `binary_sensor.lighting_hallway_bright` | FP300 illuminance | `input_number.lighting_hallway_dark_below_lux` (30 -> bright above 60) |
+| Office (2026-12-01) | `binary_sensor.lighting_office_bright` | FP2 light level | `input_number.lighting_office_dark_below_lux` (30, floor 30 -> bright above 60) |
 | Bedroom | `binary_sensor.lighting_daylight` | outdoor (the new air-quality sensor has no lux) | `input_number.lighting_dark_below_lux` |
 
 **The hallway's 2026-10-12 objection, measured.** A dark entity was left out because the FP300 sits
@@ -445,7 +446,7 @@ actuation and cannot be reached by a test.
 An Aqara FP2 went into the office, which is also the guest room. It is wired like the living room,
 with two choices of the operator's:
 
-- **One threshold for the household.** "Use them for the whole household": the office reads its own
+- **One threshold for the household** (superseded 2026-12-01: the office has its own slider). "Use them for the whole household": the office reads its own
   FP2 lux against `input_number.lighting_indoor_dark_below_lux`, the same admin-panel slider as the
   living room, not a slider of its own. `binary_sensor.lighting_office_bright` is the living-room
   template on a different sensor: dark below the slider, bright above twice it, held in between,
@@ -499,6 +500,40 @@ all day. The Magic Areas dark entity is now `binary_sensor.lighting_daylight` (t
 its admin slider `input_number.lighting_dark_below_lux`), the same as the bedroom and kids room 1.
 `binary_sensor.lighting_office_bright` and its suite cases stay but nothing reads it.
 Supersedes "One threshold for the household" above for the office.
+Superseded the same afternoon by the next section.
+
+### 2026-12-01, afternoon: the office gets its own slider, like the hallway
+
+Operator: rooms with their own light sensor read it, the hallway being the model; only the three
+bedrooms (the bedroom and both kids' rooms) follow outdoor light. The office's sensor was never the
+problem, its threshold was: the office reads far less than the living room, so the household 150 lx
+slider called it dark all day. `binary_sensor.lighting_office_bright` is back as the office's Magic
+Areas dark entity, now on `input_number.lighting_office_dark_below_lux` (admin panel, *Office: dark
+below*; default 30 lx, bright above 60) in the hallway's exact form.
+
+**Why 30, and why a floor.** Recorder, 24.11-1.12: dark evenings read 0-9 lx; Office Main and Hugo
+together add 18-27 lx at the FP2. Overcast daylight alone reads 14-60 lx, 50-95 with the lamps on.
+The band between the slider and twice the slider has to be wider than what the lamps add. Otherwise
+a room just under the slider at dusk switches its lamps on, reads bright five minutes later, switches
+them off and starts again. At 20 lx (bright above 40) dusk at 19 lx plus 27 lx of lamps would do
+exactly that: 46 lx is past 40. So the template raises any slider value below 30 to 30, and the
+helper's minimum is 30. The margin is small: the FP2 reports in steps of about 4.5 lx (…23, 27, 32…),
+so the worst dark reading is 27 and with the lamps it reaches about 54 against the 60 lx edge. If the
+lamps get brighter, re-measure before trusting the floor.
+
+**Accepted:** someone entering a dark-state office on a grey morning gets the lamps for about five
+minutes: the lamps lift the reading past twice the slider, and Magic Areas switches an occupied room's
+lights off when it turns bright. The hallway works the same way. The office desk lamps are not Magic
+Areas lamps; their light counts as daylight to this sensor, which can only make the room read bright
+earlier. They are not gated on darkness, so they only raise the base: a dark office still reads
+under 30 with them on, and the margin above holds.
+
+On the admin panel the old *Indoor* slider and reading are now labelled *Living room*: nothing else
+reads that slider.
+
+Tests: the *office:* cases now straddle 30/60, the floor (a slider at 20), the fallback for a missing
+slider (30, not 20 or 150) and the dusk-plus-lamps reading; `mutate.py` adds the floor dropped, the
+office slider ignored and the household fallback.
 
 ### Desk lamps follow their desk (2026-12-01)
 
