@@ -847,6 +847,8 @@ BUGS = [
   lambda t: t.replace("[x | log]", "[x]").replace("p[1][i] | log", "p[1][i]")),
  ("fingerprint: the farthest print wins", "sensor", "Presence room fingerprint vadim",
   lambda t: t.replace("best=1000", "best=-1").replace("ns.s < ns.best", "ns.s > ns.best")),
+ ("fingerprint: the office desk has no print", "sensor", "Presence room fingerprint vadim",
+  lambda t: t.replace("['bedroom', [28.4, 10.8, 3.7, 2.4, 6.8, 2.4]], ", "")),
  ("corner: judged in mild weather", "sensor", "Climate corner fRsi " + harness.load_rooms()["kid1"]["title"],
   lambda t: t.replace("(ti | float - ot | float) < 8", "(ti | float - ot | float) < 1")),
  ("corner: a sunlit probe read as a wall", "sensor", "Climate corner fRsi " + harness.load_rooms()["kid1"]["title"],
