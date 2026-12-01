@@ -39,6 +39,14 @@ bathroom template has neither and shows the figure alone), and says what to do. 
 would have shown on three days: the bedroom (peak 80), the bathroom after a bath (85), and the kid 1
 corner under the old factor (88).
 
+**No persistence, on purpose (review 2026-12-01 F2).** The line fires on a single reading, so the
+bathroom shows after a bath. That is accepted: "air it now" is the right advice then, and a delay
+would hold back the bedroom's real nights too. The push keeps its 6 hours.
+
+**One watch line, one act line (F1).** 75 and 80 appear in the sensor, the banner and two
+automations. `wiring.py` fails when the banner's lines are not the sensor's watch line and the pushes'
+act line. The banner's own row selection and wording are not under cases; that check is their guard.
+
 ## Frost night target
 
 `sensor.climate_night_target_<room>` replaces `input_number.climate_target_night_<room>` in both
@@ -100,10 +108,10 @@ The operator fixed a thermo-hygrometer in the kid 1 room's coldest corner (label
 flat at 0.96-0.97 from 27.11, across nights when the model (at 0.6) read 86-88 % and the probe
 measured at most 49 %. A real exterior corner under a roof at 0.97, barely colder than the room, is
 not plausible for a 1997 build, and is what a probe coupled to the air rather than the plaster would
-read. So the factor is the measured value **floored at the unknown-wall default 0.7**: the evidence
-says this corner is no worse than the other walls, and nothing yet proves it is better. Taking 0.97
-would remove the frost raise and the model watch for that room on the strength of one instrument
-whose contact with the wall is unverified; both safeguards would then be blind together. To move it
+read. So the measured value is **floored at the unknown-wall default 0.7**. The evidence says this
+corner is no worse than the other walls; nothing yet proves it is better. Taking 0.97 would
+switch off two safeguards on one unverified instrument: if the probe is air-coupled, the frost raise
+and the model watch both go blind. To move it
 above 0.7: an IR thermometer on the corner on a frosty morning, against the probe's reading.
 
 ## Wall rescue (2026-12-01)
