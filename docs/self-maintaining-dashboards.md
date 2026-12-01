@@ -228,8 +228,11 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     that would also stop HEOS music. The player's on/idle state comes from its children
     (Cast first, then Android TV Remote); if it reads idle while the TV is on after an HA
     update, check the Android TV Remote child first.
-  - **Music** is the HEOS twin (Spotify Connect from the phones lands there). Music
-    Assistant's other players stay hidden until each room's switch to MA is verified.
+  - **Music** is Music Assistant's Denon player (`media_player.home_theater`, since
+    2026-11-30, when Spotify was linked in MA). The HEOS twin is hidden. Spotify Connect from a
+    phone still lands on the Denon; MA also plays Spotify, Audiobookshelf and announcements to
+    it. MA players for the TV, Shield and laptops are disabled in MA itself (operator: not used
+    for music); the phones are MA players (Sendspin) with no area, so they stay off the pages.
   - **Rooted Echos (EchoMuse) play through Music Assistant** (2026-11-30). Each one appears
     twice: its ESPHome media player (which Assist speaks through) and its Music Assistant
     player (over Sendspin; music, audiobooks, announcements). The MA player is the visible

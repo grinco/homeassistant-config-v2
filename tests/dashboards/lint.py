@@ -1503,6 +1503,10 @@ def main():
             skips_diag = {e["data"].get("id") for e in _store("core.config_entries", "entries")
                           if e.get("domain") == "magic_areas"
                           and (e.get("options") or {}).get("ignore_diagnostic_entities")}
+            # ...and never an entity listed in the area's `exclude_entities` (2026-11-30: the
+            # water-session humidity helpers sit on the room sensor's device).
+            excluded = {e["data"].get("id"): set((e.get("options") or {}).get("exclude_entities") or [])
+                        for e in _store("core.config_entries", "entries") if e.get("domain") == "magic_areas"}
             multi = []
             for a in ents:
                 if a["integration"] != "magic_areas" or ROOM_SHOW_LABEL not in a["labels"]:
@@ -1512,7 +1516,8 @@ def main():
                 members = [e["entity_id"] for e in ents
                            if e["domain"] == "sensor" and e["integration"] != "magic_areas"
                            and e["area"] == a["area"] and e["device_class"] == a["device_class"]
-                           and not (e["entity_category"] == "diagnostic" and e["area"] in skips_diag)]
+                           and not (e["entity_category"] == "diagnostic" and e["area"] in skips_diag)
+                           and e["entity_id"] not in excluded.get(e["area"], set())]
                 if len(members) != 1:
                     multi.append("%s averages %d: %s" % (a["entity_id"], len(members), ", ".join(sorted(members))))
             if multi:

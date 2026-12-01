@@ -1315,9 +1315,25 @@ def m_now_playing_paused(d):
     _save(d, LOV, doc)
     return "C50"
 
+def m_agg_exclusion_dropped(d):
+    """2026-11-30: a room's Magic Areas exclusion is removed, so its humidity reading averages
+    the water-session min/max helpers too."""
+    doc = _cfg(d, "core.config_entries")
+    hit = 0
+    for e in doc["data"]["entries"]:
+        o = e.get("options") or {}
+        if e.get("domain") == "magic_areas" and any("humidity_low_20min" in x for x in o.get("exclude_entities") or []):
+            o["exclude_entities"] = []
+            hit += 1
+    if not hit:
+        raise FileNotFoundError("no area excludes the water-session helpers")
+    _save(d, "core.config_entries", doc)
+    return "C20"
+
 MUTATIONS = [
     ("a media twin is visible again", m_media_twin_unhidden),
     ("a rooted Echo shows as two players", m_echo_twin_unhidden),
+    ("an aggregate exclusion is dropped", m_agg_exclusion_dropped),
     ("Now playing shows title-less phantoms", m_now_playing_phantom),
     ("Now playing lists paused players", m_now_playing_paused),
     ("Now playing takes room-less players", m_now_playing_no_area),
