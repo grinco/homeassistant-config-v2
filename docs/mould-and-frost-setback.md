@@ -106,6 +106,33 @@ would remove the frost raise and the model watch for that room on the strength o
 whose contact with the wall is unverified; both safeguards would then be blind together. To move it
 above 0.7: an IR thermometer on the corner on a frosty morning, against the probe's reading.
 
+## Wall rescue (2026-12-01)
+
+Option C2 of the review that put the wall in the banner. Heat is a weak lever against a damp wall
+(one per cent of room humidity is worth about half a degree, and at −10 °C and 48 % RH the worst corner
+would need about 27 °C), so nothing heats a room above its targets unasked. Instead:
+
+- **Offer** (`automations/climate-wall-rescue-offer.json`): a room's mould figure or the corner probe
+  above 80 % for 30 minutes pushes to Vadim: air it wide for 5 minutes. Where a heated room's targets can
+  be raised (heating season, climate auto on, not Away, not already warmed) the push carries a
+  **Warm +1 °C for 2 h** button. The corridor and the bathroom get the push without the button. The
+  6-hour push stays as the stronger alert.
+- **Warm** (`climate-wall-rescue-warm.json`): the button raises the room's day and night input_numbers
+  by 1, capped at each helper's max. Both climate automations read those (the night target through its
+  sensor, whose frost raise is capped by the day target, so +1 on both is +1 whichever binds); neither
+  automation changed. The stamp `input_text.climate_wall_boost_<room>` holds `old day|old night|new
+  day|new night|until`. A second press while warmed does nothing; so does an action naming no heated room.
+- **Restore** (`climate-wall-rescue-restore.json`): every 5 minutes and at start, a stamp past its end
+  puts each target back, **only where it still holds the raised value**: an operator change while warmed
+  wins. The stamp is then cleared; a stamp that cannot be read is cleared too, so it cannot block later
+  warm-ups. The end is a timestamp, so a restart cannot strand a raised target.
+
+If the walls stay wet, the next step is the dehumidifier from the basement (it has an HA integration):
+on at 75 % wall figure, off at 65 %, in the room that keeps tripping this.
+
+Not covered by cases: the 30-minute `for`, notification delivery, the button round-trip from the phone,
+and the `set_value` calls themselves.
+
 ## AC and open windows (2026-11-24)
 
 The AC loop now has a window entity per room (the window detector where there is one, else the Tado

@@ -1,0 +1,59 @@
+{
+ "actions": [
+  {
+   "variables": {
+    "room": "{{ trigger.entity_id[21:] if trigger.entity_id.startswith('sensor.climate_mould_') else 'kid1' }}"
+   }
+  },
+  {
+   "variables": {
+    "can_warm": "{{ room in ['living_room','office','bedroom','kid1','kid2'] and is_state('input_select.climate_house_mode','heat') and is_state('input_boolean.climate_auto','on') and not is_state('alarm_control_panel.home','armed_away') and states('input_text.climate_wall_boost_' ~ room) in ['', 'unknown'] }}",
+    "where": "{{ area_name('sensor.climate_temp_' ~ room) or area_name(trigger.entity_id) or room }}"
+   }
+  },
+  {
+   "action": "notify.mobile_app_adult_phone_1",
+   "continue_on_error": true,
+   "data": {
+    "data": {
+     "actions": "{{ [{'action': 'WALL_WARM_' ~ room, 'title': 'Warm +1 °C for 2 h'}] if can_warm else [] }}",
+     "group": "mould",
+     "tag": "wall-rescue-{{ room }}",
+     "url": "/lovelace/climate"
+    },
+    "message": "The coldest wall has been near {{ trigger.to_state.state | float(0) | round(0) | int }} % humidity for 30 minutes; mould grows above 80 %. Open the window wide for 5 minutes, then close it.{{ ' Warming the room helps too.' if can_warm else '' }}",
+    "title": "Damp wall: {{ where }}"
+   }
+  }
+ ],
+ "alias": "Climate — wall rescue offer",
+ "conditions": [
+  {
+   "condition": "template",
+   "value_template": "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}"
+  }
+ ],
+ "description": "C2 (operator 2026-12-01). A room's mould figure (estimated humidity at its coldest wall) or the kid 1 corner probe above 80 % for 30 min: a push to Vadim to air the room, with a 'Warm +1 °C for 2 h' button where a heated room's targets can be raised (heating season, climate auto on, not Away, not already warmed). The button is handled by 1792300000091, the return by 1792300000092. The 6-hour mould push (1792300000051) stays. A return from unavailable is not a crossing. Cases: tests/climate/cases.py 'wall rescue'.",
+ "id": "1792300000090",
+ "max": 10,
+ "mode": "queued",
+ "triggers": [
+  {
+   "above": 80,
+   "entity_id": [
+    "sensor.climate_mould_living_room",
+    "sensor.climate_mould_office",
+    "sensor.climate_mould_corridor",
+    "sensor.climate_mould_bedroom",
+    "sensor.climate_mould_kid1",
+    "sensor.climate_mould_kid2",
+    "sensor.climate_mould_bathroom",
+    "sensor.kid1_room_corner_thermometer_humidity"
+   ],
+   "for": {
+    "minutes": 30
+   },
+   "trigger": "numeric_state"
+  }
+ ]
+}

@@ -4060,3 +4060,90 @@ A(fpc("the office desk is the office, not the living room behind the wall", "Gue
 A(fpc("the desk at the office proxy's median is still the office", "Guest Room",
       [28.4, 10.8, 3.7, 2.4, 6.8, 2.4],
       finding="1.12: 10 min at the desk, medians; the living-room proxy is 3-4 m through plaster"))
+
+# Wall rescue (operator 2026-12-01, option C2 of the mould review). A wall figure or the corner probe
+# above 80 % for 30 min pushes: air it, and, where heat can help, a button that warms the room +1 C
+# for 2 h. The button raises the operator's day and night targets, so neither climate automation
+# changes; a stamp in input_text.climate_wall_boost_<room> (old day|old night|new day|new night|until)
+# lets a restart-proof sweep put them back, and only where the operator has not moved them since.
+WR_OFFER, WR_WARM, WR_BACK = "1792300000090", "1792300000091", "1792300000092"
+WR_HEAT = "is_state('input_select.climate_house_mode','heat')"
+WR_AUTO = "is_state('input_boolean.climate_auto','on')"
+WR_AWAY = "is_state('alarm_control_panel.home','armed_away')"
+WR_B = "states('input_text.climate_wall_boost_' ~ room)"
+WR_D = "states('input_number.climate_target_day_' ~ room)"
+WR_N = "states('input_number.climate_target_night_' ~ room)"
+WR_DMAX = "state_attr('input_number.climate_target_day_' ~ room, 'max')"
+WR_NMAX = "state_attr('input_number.climate_target_night_' ~ room, 'max')"
+WR_RB = "states('input_text.climate_wall_boost_' ~ repeat.item)"
+WR_RD = "states('input_number.climate_target_day_' ~ repeat.item)"
+WR_RN = "states('input_number.climate_target_night_' ~ repeat.item)"
+_WR = "2026-12-01 C2: a damp wall gets a push and, where heat helps, a 2-hour warm-up"
+
+
+def wr_room(name, expect, entity, finding=""):
+    return dict(name="wall rescue: " + name, automation=WR_OFFER, expr="room", expect=expect,
+                given={"trigger": {"entity_id": entity}}, subs={}, finding=finding)
+
+
+def wr_offer(name, expect, room="bedroom", heat="true", auto="true", away="false", b="''", finding=""):
+    return dict(name="wall rescue: " + name, automation=WR_OFFER, expr="can_warm", expect=expect,
+                given={"room": room}, subs={WR_HEAT: heat, WR_AUTO: auto, WR_AWAY: away, WR_B: b},
+                finding=finding or _WR)
+
+
+def wr_plan(name, expect, room="bedroom", b="''", d="'22'", n="'19'", dmax="30", nmax="30", heat="true",
+            finding=""):
+    return dict(name="wall rescue: " + name, automation=WR_WARM, expr="plan", expect=expect,
+                given={"room": room}, subs={WR_B: b, WR_D: d, WR_N: n, WR_DMAX: dmax, WR_NMAX: nmax,
+                                            WR_HEAT: heat, "now().timestamp()": "100000"},
+                finding=finding or _WR)
+
+
+def wr_back(name, expr, expect, b="'22.0|19.0|23.0|20.0|100000'", d="'23.0'", n="'20.0'", now_="100000",
+            finding=""):
+    subs = {WR_RB: b}
+    if expr == "due":
+        subs["now().timestamp()"] = now_
+    elif expr == "back_d":
+        subs[WR_RD] = d
+    else:
+        subs[WR_RN] = n
+    return dict(name="wall rescue: " + name, automation=WR_BACK, expr=expr, expect=expect,
+                given={"repeat": {"item": "bedroom"}}, subs=subs, finding=finding or _WR)
+
+
+A(wr_room("a room's mould figure names the room", "bedroom", "sensor.climate_mould_bedroom"))
+A(wr_room("the corner probe names its room", K1["title"], "sensor.corner_probe_humidity",
+          finding="the probe is not a climate_mould_ sensor"))
+A(wr_offer("a heatable room in the heating season gets the button", "True"))
+A(wr_offer("the corridor has no target to raise", "False", room="corridor"))
+A(wr_offer("nor the bathroom", "False", room="bathroom"))
+A(wr_offer("not outside the heating season", "False", heat="false", finding="no heat to add in shoulder or cool"))
+A(wr_offer("not while climate auto is off", "False", auto="false", finding="the operator has taken over"))
+A(wr_offer("not while Away", "False", away="true", finding="the Away floor runs the rooms; nobody to air it"))
+A(wr_offer("not while the room is already warmed", "False", b="'22.0|19.0|23.0|20.0|107200'",
+           finding="one step, never stacked"))
+A(dict(name="wall rescue: the button names its room", automation=WR_WARM, expr="room", expect="bedroom",
+       given={"trigger": {"event": {"data": {"action": "WALL_WARM_bedroom"}}}}, subs={}, finding=_WR))
+A(wr_plan("warm: one degree up on both targets, for two hours", "22.0|19.0|23.0|20.0|107200"))
+A(wr_plan("warm: a target at its helper's max stays there", "30.0|19.0|30.0|20.0|107200", d="'30'",
+          finding="restore must not later lower a value it never raised"))
+A(wr_plan("warm: not twice", "", b="'22.0|19.0|23.0|20.0|107200'"))
+A(wr_plan("warm: not outside the heating season", "", heat="false",
+          finding="a button pressed hours later, after the season turned"))
+A(wr_plan("warm: an action naming no heatable room does nothing", "", room="kitchen",
+          finding="the action string comes from a phone; only known rooms are written"))
+A(wr_plan("warm: an unreadable target does nothing", "", d="'unavailable'", finding="never a number from nothing"))
+A(wr_back("restore: not before the end", "due", "False", now_="99999", finding=_WR + " - 2 h from below"))
+A(wr_back("restore: due at the end", "due", "True", finding=_WR + " - 2 h from above"))
+A(wr_back("restore: nothing to restore", "due", "False", b="''"))
+A(wr_back("restore: a garbled stamp is cleared, not kept forever", "due", "True", b="'garbage'",
+          finding="a stuck stamp would block every later warm-up for that room"))
+A(wr_back("restore: the day target goes back", "back_d", "22.0"))
+A(wr_back("restore: a day target the operator moved is left alone", "back_d", "None", d="'21.0'",
+          finding="manual wins: their value, not ours"))
+A(wr_back("restore: the night target goes back", "back_n", "19.0"))
+A(wr_back("restore: a night target the operator moved is left alone", "back_n", "None", n="'18.5'",
+          finding="manual wins, night side"))
+A(wr_back("restore: a garbled stamp restores nothing", "back_d", "None", b="'garbage'"))
