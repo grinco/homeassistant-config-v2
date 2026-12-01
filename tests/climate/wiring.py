@@ -565,7 +565,11 @@ def mould_line_parity(banner=None, sensor=None, push_above=None):
         path = os.path.join(os.path.dirname(harness.ENTRIES), "lovelace.lovelace")
         with io.open(path, encoding="utf-8") as fh:
             cards = [c for c in _walk(json.load(fh)) if isinstance(c, dict)
-                     and "climate_mould_" in str(c.get("content", ""))]
+                     and "climate_mould_" in str(c.get("content", "")) and "ns.mould" in str(c.get("content", ""))]
+        if len(cards) > 1:
+            problems.append("%d dashboard cards read the mould figures; the parity check needs the one banner"
+                            % len(cards))
+            return problems
         banner = cards[0]["content"] if cards else ""
     if push_above is None:
         import yaml
