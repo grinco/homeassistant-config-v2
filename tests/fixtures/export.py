@@ -44,7 +44,8 @@ ENTRY_DOMAINS = ("template", "magic_areas", "min_max", "group")
 ENTRY_DATA_KEEP = {"magic_areas": ("id", "name")}
 # lint C20 reads a Magic Areas entry's `ignore_diagnostic_entities`: without it the fixture counts a
 # sink's chip temperature as a member of the bathroom mean, and the export refuses on a false failure.
-ENTRY_OPTIONS_KEEP = {"magic_areas": ("ignore_diagnostic_entities",),
+# `exclude_entities` likewise (2026-12-01): C20 skips the water-session humidity helpers it lists.
+ENTRY_OPTIONS_KEEP = {"magic_areas": ("ignore_diagnostic_entities", "exclude_entities"),
                       "template": ("state", "name", "template_type", "device_class",
                                    "unit_of_measurement", "state_class"),
                       "min_max": ("entity_ids", "name", "type", "round_digits"),
