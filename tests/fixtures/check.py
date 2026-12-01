@@ -46,6 +46,7 @@ ENTRY_KEEP = {"entry_id", "domain", "title", "data", "options", "version", "mino
               "source", "created_at", "modified_at"}
 ENTRY_DOMAINS = {"template", "magic_areas", "min_max", "group", "ci_fixture"}
 ENTRY_DATA_KEEP = {"magic_areas": {"id", "name"}}
+# Same keep-sets as export.py; lint C20 reads both Magic Areas options.
 ENTRY_OPTIONS_KEEP = {"magic_areas": {"ignore_diagnostic_entities", "exclude_entities"},
                       "template": {"state", "name", "template_type", "device_class",
                                    "unit_of_measurement", "state_class"},

@@ -499,14 +499,18 @@ sit in no category group and follow `automation.office_desk_lamps_follow_their_d
 (`automations/office-desk-lamps.json`), the same arrangement as the kitchen workarea:
 
 - zone `on` -> that desk's lamp on (if it is off); zone `off` for 5 minutes -> lamp off (if on).
-  `to:`-only triggers, so an edge through `unavailable` still switches the lamp off.
+  `to:`-only triggers: a zone that drops to `unavailable` does nothing by itself; once it comes
+  back as `off` (from `unavailable` too) and stays clear 5 minutes, the lamp goes off. A zone that
+  returns during the 5 minutes cancels the off; `mode: queued` keeps on/off runs in order.
 - One `desks` map, zone -> lamp. The second desk is one map entry plus its zone in both triggers.
   Its socket today is a plug, not a lamp, and is deliberately not wired: switching a plug off
   by presence could cut whatever else is on it.
 - No dark gate and no night gate, by choice: the operator asked for "on when I sit there".
   A guest asleep in the room lights a desk lamp only if the FP2 places them in a desk zone.
 - It does not latch Magic Areas: the manual-change latch is per category group and the desk lamps
-  are in none; the all-lights group only recomputes `controlling` from its children. Magic Areas
+  are in none; the all-lights group only recomputes `controlling` from its children (read from
+  `custom_components/magic_areas/light.py` 4.4.2, `handle_group_state_change_primary` /
+  `_secondary`; the kitchen workarea has run this way since 2026-10-14). Magic Areas
   still turns the lamps off with the rest when the whole office clears, when light control is on.
 
 Actuation only, so no suite case; the map was checked against live state with `ha_eval_template`.
