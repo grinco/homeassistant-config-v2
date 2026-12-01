@@ -217,7 +217,7 @@
     "reload_on_registry_change": true,
     "secondary_states": {
      "accent_entity": "",
-     "dark_entity": "binary_sensor.lighting_office_bright",
+     "dark_entity": "binary_sensor.lighting_daylight",
      "extended_time": 5,
      "extended_timeout": 10,
      "sleep_entity": "binary_sensor.lighting_night",

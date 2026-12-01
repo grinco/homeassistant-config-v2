@@ -489,6 +489,17 @@ a dead FP2 by day and by night) and six `mutate.py` rows (outdoors overriding, 0
 hysteresis, a zero threshold, a dead sensor reading dark, the slider ignored). The groups and the night switch-over are actuation
 and are not reachable by the suite; the options were read back from the live entry.
 
+### 2026-12-01: the office reads the house-wide daylight, not its own FP2
+
+Operator: "now isn't dark enough for main and accent lights to come on", and light levels must
+follow the admin-dashboard settings like every other room, with no per-room tuning. The FP2 here
+peaked at ~100 lx at noon with Office Main, Hugo and the desk lamp all on (daylight alone ~60 lx;
+Main+Hugo add ~27 lx, the desk lamp ~14 lx), so against the 150 lx indoor slider the room read dark
+all day. The Magic Areas dark entity is now `binary_sensor.lighting_daylight` (the outdoor proxy and
+its admin slider `input_number.lighting_dark_below_lux`), the same as the bedroom and kids room 1.
+`binary_sensor.lighting_office_bright` and its suite cases stay but nothing reads it.
+Supersedes "One threshold for the household" above for the office.
+
 ### Desk lamps follow their desk (2026-12-01)
 
 Operator: the desk lamp is on while they sit at the desk and off when they are not, and the second
@@ -505,8 +516,9 @@ sit in no category group and follow `automation.office_desk_lamps_follow_their_d
 - One `desks` map, zone -> lamp. The second desk is one map entry plus its zone in both triggers.
   Its socket today is a plug, not a lamp, and is deliberately not wired: switching a plug off
   by presence could cut whatever else is on it.
-- No dark gate and no night gate, by choice: the operator asked for "on when I sit there".
-  A guest asleep in the room lights a desk lamp only if the FP2 places them in a desk zone.
+- No dark gate and no night gate, by choice: the operator wants the desk lamp whenever they sit
+  there, day or night. **"Sleeping here"** (`input_boolean.sleeping_office`) stops it switching a lamp
+  on; switching off after the desk clears still runs.
 - It does not latch Magic Areas: the manual-change latch is per category group and the desk lamps
   are in none; the all-lights group only recomputes `controlling` from its children (read from
   `custom_components/magic_areas/light.py` 4.4.2, `handle_group_state_change_primary` /

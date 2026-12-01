@@ -9,6 +9,11 @@
        "id": "here"
       },
       {
+       "condition": "state",
+       "entity_id": "input_boolean.sleeping_office",
+       "state": "off"
+      },
+      {
        "condition": "template",
        "value_template": "{{ is_state(lamp, 'off') }}"
       }
@@ -47,7 +52,7 @@
  ],
  "alias": "Office: desk lamps follow their desk",
  "conditions": [],
- "description": "Operator 2026-12-01: each desk lamp is on while the office FP2 sees someone in that desk's zone, and off once the zone has been clear for 5 minutes. Magic Areas only knows whether the whole room is occupied, not which desk, so this sits beside it like the kitchen workarea automation. The desk lamps are in no Magic Areas category group; Magic Areas still turns them off when the whole room clears (if office light control is on). Janka's desk: add her zone and lamp to `desks` and to both trigger lists.",
+ "description": "Operator 2026-12-01: each desk lamp is on while the office FP2 sees someone in that desk's zone, day or night and whatever the light level, and off once the zone has been clear for 5 minutes. 'Sleeping here' (input_boolean.sleeping_office) stops it switching lamps ON; switching off after the desk clears still runs. Magic Areas only knows whether the whole room is occupied, not which desk, so this sits beside it like the kitchen workarea automation. Janka's desk: add her zone and lamp to `desks` and to both trigger lists.",
  "id": "1796126913697",
  "mode": "queued",
  "triggers": [
