@@ -1534,16 +1534,17 @@ _hw("False", "unknown", "30", "on", out="false",
 
 
 # ---------------------------------------------------------------- the office gets presence lighting
-# 2026-11-24, operator: an FP2 went into the office / guest room.  Same rule as the living room, on
-# the office FP2's own lux, against the HOUSEHOLD indoor slider in the admin panel
-# (`input_number.lighting_indoor_dark_below_lux`) - operator: "use them for the whole household", so
-# no per-room slider.  Measured at fit-up: Hugo at full adds ~10 lx at the sensor (41 -> 50), far
-# below the 2x band, so the lamp cannot carry its own room across the upper edge.  The room read
-# ~50 lx at a November noon with the lamps off: dark by the household threshold, as the operator
-# wanted.  A dead FP2 defers to the outdoor daylight sensor.
+# 2026-11-24, operator: an FP2 went into the office / guest room, read against the household indoor
+# slider (150 lx).  2026-12-01: that read dark all day (daylight alone 14-60 lx in late November), so
+# the room moved to outdoor daylight in the morning; in the afternoon the operator chose the hallway's
+# pattern instead: the office's own slider, `input_number.lighting_office_dark_below_lux` (default
+# 30 -> bright above 60), with a floor of 30 in the logic.  Measured 24.11-1.12 after dark: Office Main
+# + Hugo add 18-27 lx at the FP2, so the band (slider .. 2x slider) must be wider than 27 lx or a
+# room just under the slider at dusk lights itself bright, switches its lamps off, and loops.
+# A dead FP2 defers to the outdoor daylight sensor.
 OF_B = "Lighting office bright"
 OF_LUX = "states('sensor.guest_room_office_fp2_light_sensor_light_level')"
-OF_SL = "states('input_number.lighting_indoor_dark_below_lux')"
+OF_SL = "states('input_number.lighting_office_dark_below_lux')"
 
 
 def _of(expect, lux, slider, was, out="false", finding=""):
@@ -1552,23 +1553,28 @@ def _of(expect, lux, slider, was, out="false", finding=""):
                   sensor=OF_B, finding=finding))
 
 
-_of("False", "50", "150", "on", out="true",
-    finding="2026-11-24: 50 lx at a November noon is dark, whatever outdoors says")
-_of("True", "301", "150", "off", finding="just above twice the household slider is bright")
-_of("False", "300", "150", "off", finding="the upper edge is exclusive")
-_of("True", "200", "150", "on", finding="held: a bright office stays bright inside the band")
-_of("False", "200", "150", "off", finding="held: a dark office stays dark inside the band")
-_of("False", "149", "150", "on", finding="just below the slider is dark")
-_of("True", "150", "150", "on", finding="the lower edge is exclusive")
-_of("True", "250", "100", "off", finding="the household slider moves the office edge too")
-_of("True", "301", "unavailable", "off", finding="a missing slider falls back to 150")
-_of("False", "100", "0", "off",
-    finding="a slider at 0 falls back to 150, not a threshold of 0 (100 lx would read bright)")
-_of("False", "0", "150", "on", out="true",
+_of("True", "72", "30", "off", out="false",
+    finding="2026-12-01: an overcast noon with the lamps on (72 lx) is bright; the 150 lx household slider called it dark")
+_of("False", "56", "30", "off",
+    finding="dusk at 29 lx plus the lamps' 27 lx stays dark: the lamps cannot switch themselves off")
+_of("True", "61", "30", "off", finding="just above twice the office slider is bright")
+_of("False", "60", "30", "off", finding="the upper edge is exclusive")
+_of("True", "45", "30", "on", finding="held: a bright office stays bright inside the band")
+_of("False", "45", "30", "off", finding="held: a dark office stays dark inside the band")
+_of("False", "29", "30", "on", finding="just below the slider is dark")
+_of("True", "30", "30", "on", finding="the lower edge is exclusive")
+_of("True", "101", "50", "off", finding="the office slider moves the upper edge: 101 lx at slider 50 is bright")
+_of("False", "100", "50", "off", finding="and 100 lx at slider 50 is still inside the band")
+_of("False", "50", "0", "off", finding="a slider at 0 (helper bounds bypassed) is still floored at 30")
+_of("False", "50", "20", "off",
+    finding="a slider below 30 is raised to 30: at 20 the band (20-40) is narrower than the lamps' 27 lx")
+_of("False", "50", "unavailable", "off", finding="a missing slider falls back to 30, not 20")
+_of("True", "61", "unavailable", "off", finding="a missing slider falls back to 30, not the household 150")
+_of("False", "0", "30", "on", out="true",
     finding="0 lx is a reading, not a dead sensor: a pitch-dark office does not defer to outdoors")
-_of("True", "unavailable", "150", "off", out="true",
+_of("True", "unavailable", "30", "off", out="true",
     finding="a dead FP2 by day defers to outdoors: no lamp at noon")
-_of("False", "unknown", "150", "on", out="false",
+_of("False", "unknown", "30", "on", out="false",
     finding="a dead FP2 at night defers to outdoors: the lamp may come on")
 _hw("False", "0", "30", "on", finding="0 lx is a reading, not a dead sensor")
 _hw("False", "45", "30", "unknown", finding="a first evaluation inside the band starts dark")
