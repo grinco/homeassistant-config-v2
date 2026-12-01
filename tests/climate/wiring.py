@@ -487,6 +487,66 @@ def hot_water_shock_hold():
     return []
 
 
+DESK_LAMPS_ID = "1796126913697"
+MA_CATEGORIES = ("overhead_lights", "task_lights", "accent_lights", "sleep_lights")
+# Lights that switch themselves (own motion sensor): HA must not switch them, so they are excluded
+# from Magic Areas entirely, or the all-lights group would switch them off on room clear.
+SELF_SWITCHED = ("light.h2800",)
+
+
+def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
+    """A desk lamp switched by its desk zone must be in no Magic Areas category group.
+
+    2026-12-01: the office desk lamp was put in the office's task group with no states, which looked
+    like a no-op. It is not. When an occupied area turns bright, Magic Areas 4.4.2 switches every
+    category group off first (state_change_secondary), before it checks the group's states. The
+    lamp's own light can make the office read bright, so the lamp would go off under the person at
+    the desk. The all-lights group (off on clear) is fine. A self-switched light (SELF_SWITCHED)
+    must be in its area's exclude_entities. Read from the LIVE automation and config entries.
+    Returns a list of problems.
+    """
+    import io
+    import json
+    import yaml
+    try:
+        with io.open(automations_path or harness.AUTOMATIONS, encoding="utf-8") as fh:
+            autos = {str(a.get("id")): a for a in (yaml.safe_load(fh) or [])}
+        with io.open(entries_path or harness.ENTRIES, encoding="utf-8") as fh:
+            entries = json.load(fh)["data"]["entries"]
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:
+        return ["cannot read the live automations or config entries: %s" % exc]
+    desk = autos.get(DESK_LAMPS_ID)
+    if desk is None:
+        return ["desk lamp automation %s not found" % DESK_LAMPS_ID]
+    lamps = set(((desk.get("variables") or {}).get("desks") or {}).values())
+    if not lamps:
+        return ["the desk lamp automation names no lamps in its desks map"]
+    problems = []
+    excluded = set()
+    for e in entries:
+        if e.get("domain") != "magic_areas":
+            continue
+        opts = e.get("options") or {}
+        if "light_groups" in opts:
+            problems.append("Magic Areas entry %s keeps light_groups outside 'features': the shape "
+                            "this check reads changed, so it would pass without looking" % e.get("entry_id"))
+        excluded |= set(opts.get("exclude_entities") or [])
+        groups = (opts.get("features") or {}).get("light_groups") or {}
+        for light in sorted(set(SELF_SWITCHED) & set(sum((groups.get(c) or [] for c in MA_CATEGORIES), []))):
+            problems.append("%s switches itself but is in a Magic Areas light group of entry %s"
+                            % (light, e.get("entry_id")))
+        for cat in MA_CATEGORIES:
+            for lamp in sorted(lamps & set(groups.get(cat) or [])):
+                problems.append("%s is in Magic Areas %s of area entry %s: an occupied area "
+                                "turning bright would switch it off under the person at the desk"
+                                % (lamp, cat, e.get("entry_id")))
+    for light in SELF_SWITCHED:
+        if light not in excluded:
+            problems.append("%s switches itself (own motion sensor) but no Magic Areas area excludes "
+                            "it: room clear would switch it off" % light)
+    return problems
+
+
 def main():
     missing, extra = digest_meters()
     for m in missing:
@@ -552,6 +612,13 @@ def main():
     if leak_problems:
         return 1
     print("  the leak meter measures only an unheated flat")
+
+    desk_problems = desk_lamps_outside_ma_groups()
+    for p in desk_problems:
+        print("  DESK LAMP       %s" % p)
+    if desk_problems:
+        return 1
+    print("  the desk lamps are in no Magic Areas category group; self-switched lights are excluded")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:

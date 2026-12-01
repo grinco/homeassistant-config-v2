@@ -548,9 +548,17 @@ sit in no category group and follow `automation.office_desk_lamps_follow_their_d
   `to:`-only triggers: a zone that drops to `unavailable` does nothing by itself; once it comes
   back as `off` (from `unavailable` too) and stays clear 5 minutes, the lamp goes off. A zone that
   returns during the 5 minutes cancels the off; `mode: queued` keeps on/off runs in order.
-- One `desks` map, zone -> lamp. The second desk is one map entry plus its zone in both triggers.
-  Its socket today is a plug, not a lamp, and is deliberately not wired: switching a plug off
-  by presence could cut whatever else is on it.
+- One `desks` map, zone -> lamp. The second desk is not wired. Its light bar has its own motion
+  sensor and switches itself off after 5 minutes, so HA does not control it (operator,
+  2026-12-01). It sits in the office area but in Magic Areas' `exclude_entities`, so room clear
+  does not switch it off either; `wiring.py` checks both. The plug at that desk stays unwired too:
+  switching a plug off by presence could cut whatever else is on it.
+- The operator's desk lamp is in the office area, so Magic Areas' all-lights group switches it off
+  when the room clears, the same thing the desk automation does. It must stay out of every category
+  group, task included, even one with no states. When an occupied room turns bright, Magic Areas
+  4.4.2 switches each category group off first (`state_change_secondary`), before it reads the
+  group's states. The lamp's own light can make the office read bright, so it would go off under
+  someone sitting at the desk. `wiring.py` checks the desk automation's lamps against every area.
 - No dark gate and no night gate, by choice: the operator wants the desk lamp whenever they sit
   there, day or night. **"Sleeping here"** (`input_boolean.sleeping_office`) stops it switching a lamp
   on; switching off after the desk clears still runs.
