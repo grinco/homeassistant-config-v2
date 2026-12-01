@@ -255,7 +255,7 @@
    "options": {
     "device_class": "problem",
     "name": "Climate health risk",
-    "state": "{% set ns = namespace(risk=false) %}{% for r in ['living_room','office','bedroom','kid1','kid2'] %}{% set t = states('sensor.climate_temp_' ~ r) | float(-99) %}{% set h = states('sensor.climate_humidity_' ~ r) | float(-1) %}{% set c = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if t > -90 and h >= 0 %}{% if h >= 65 or h < 30 or t < 16 %}{% set ns.risk = true %}{% endif %}{% set g = (17.27 * t / (237.7 + t)) + log(h / 100) %}{% set dp = 237.7 * g / (17.27 - g) %}{% if (t - dp) < 3 %}{% set ns.risk = true %}{% endif %}{% endif %}{% if c >= 1400 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% if states('sensor.outside_openweathermap_air_quality_index') | int(0) >= 4 %}{% set ns.risk = true %}{% endif %}{{ ns.risk }}",
+    "state": "{% set ns = namespace(risk=false) %}{% for r in ['living_room','office','bedroom','kid1','kid2'] %}{% set t = states('sensor.climate_temp_' ~ r) | float(-99) %}{% set h = states('sensor.climate_humidity_' ~ r) | float(-1) %}{% set c = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if t > -90 and h >= 0 %}{% if h >= 65 or h < 30 or t < 16 %}{% set ns.risk = true %}{% endif %}{% set g = (17.27 * t / (237.7 + t)) + log(h / 100) %}{% set dp = 237.7 * g / (17.27 - g) %}{% if (t - dp) < 3 %}{% set ns.risk = true %}{% endif %}{% endif %}{% if c >= 1400 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for m in ['living_room','office','corridor','bedroom','kid1','kid2','bathroom'] %}{% if states('sensor.climate_mould_' ~ m) | float(-1) >= 75 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for p in label_entities('wall_probe') %}{% if p.endswith('_humidity') and states(p) | float(-1) >= 75 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% if states('sensor.outside_openweathermap_air_quality_index') | int(0) >= 4 %}{% set ns.risk = true %}{% endif %}{{ ns.risk }}",
     "template_type": "binary_sensor"
    },
    "title": "Climate health risk"
@@ -784,7 +784,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target kid1",
-    "state": "{% set room = 'kid1' %}{% set f = 1.67 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'kid1' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -850,7 +850,7 @@
   {
    "domain": "mold_indicator",
    "options": {
-    "calibration_factor": 1.67,
+    "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_kid1",
     "indoor_temp_sensor": "sensor.climate_temp_kid1",
     "name": "Climate mould kid1",

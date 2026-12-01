@@ -8,8 +8,8 @@ in frost. Measured inputs only: room temperature and humidity (`sensor.climate_t
 
 Mould grows on a surface that stays above 80 % RH for hours (DIN 4108-2 uses the same 80 %). The
 surface is colder than the air: `θsi = θe + (θi − θe) / f`, where `f = 1 / fRsi`. An unknown wall is
-taken as fRsi 0.7 (`f = 1.43`); the kid 1 room, the building's corner under a sloped roof with the
-least sun, as fRsi 0.6 (`f = 1.67`). Both are assumptions until a probe on the corner measures one.
+taken as fRsi 0.7 (`f = 1.43`). The kid 1 room, the building's corner under a sloped roof with the
+least sun, was taken as fRsi 0.6 (`f = 1.67`) until its probe was read; it is 0.7 since 2026-12-01 (below).
 Surface RH is the room's vapour pressure over the saturation pressure at `θsi` (Magnus).
 
 ## Mould figures
@@ -27,8 +27,25 @@ raise. A corridor push is a prompt to air it and check the litter-box corner, no
 a return from `unavailable` is not a crossing. **Climate view**, section *Mould risk*: one meter per
 room, the worst room in words, and the rooms whose night target is raised.
 
-`binary_sensor.climate_health_risk` (indoor air humidity) is older and stays: it judges the air,
-these judge the wall.
+`binary_sensor.climate_health_risk` judges the air (humidity, temperature, CO2, outdoor AQI) and,
+since 2026-12-01, the wall: any room's mould figure, or any `wall_probe`-labelled humidity, at
+**75 %** or more turns it on. It drives the Home banner and the morning briefing's damp line. Before
+that the banner's damp lines judged only the air (70 % RH, or air within 3 °C of its own dew point),
+which in winter stays quiet while a cold wall is already wet: the banner was blind to the very figure
+the push watches. The banner now lists each wall at 75 %+ with its estimated surface temperature
+against the dew point (the Mould Indicator's `estimated_critical_temp` and `dewpoint` attributes; the
+bathroom template has neither and shows the figure alone), and says what to do. 75 is a watch line,
+5 points under the 80 % at which mould grows; the 6-hour push stays at 80. In the week to 1.12 it
+would have shown on three days: the bedroom (peak 80), the bathroom after a bath (85), and the kid 1
+corner under the old factor (88).
+
+**No persistence, on purpose (review 2026-12-01 F2).** The line fires on a single reading, so the
+bathroom shows after a bath. That is accepted: "air it now" is the right advice then, and a delay
+would hold back the bedroom's real nights too. The push keeps its 6 hours.
+
+**One watch line, one act line (F1).** 75 and 80 appear in the sensor, the banner and two
+automations. `wiring.py` fails when the banner's lines are not the sensor's watch line and the pushes'
+act line. The banner's own row selection and wording are not under cases; that check is their guard.
 
 ## Frost night target
 
@@ -86,6 +103,49 @@ The operator fixed a thermo-hygrometer in the kid 1 room's coldest corner (label
   kept equal by `wiring.py`) is set from the mean: a reviewed calibration, not a live-adapting factor.
 - **Measured mould risk.** The probe's own humidity joins the 6-hour/80 % push and the Mould risk
   section, so the corner is watched directly, not only through the model.
+
+**Calibrated 2026-12-01: fRsi 0.7 (`f = 1.43`), not the measured 0.97.** The probe's 48-h mean sat
+flat at 0.96-0.97 from 27.11, across nights when the model (at 0.6) read 86-88 % and the probe
+measured at most 49 %. A real exterior corner under a roof at 0.97, barely colder than the room, is
+not plausible for a 1997 build, and is what a probe coupled to the air rather than the plaster would
+read. So the measured value is **floored at the unknown-wall default 0.7**. The evidence says this
+corner is no worse than the other walls; nothing yet proves it is better. Taking 0.97 would
+switch off two safeguards on one unverified instrument: if the probe is air-coupled, the frost raise
+and the model watch both go blind. To move it
+above 0.7: an IR thermometer on the corner on a frosty morning, against the probe's reading.
+
+## Wall rescue (2026-12-01)
+
+Option C2 of the review that put the wall in the banner. Heat is a weak lever against a damp wall
+(one per cent of room humidity is worth about half a degree, and at −10 °C and 48 % RH the worst corner
+would need about 27 °C), so nothing heats a room above its targets unasked. Instead:
+
+- **Offer** (`automations/climate-wall-rescue-offer.json`): a room's mould figure or the corner probe
+  above 80 % for 30 minutes pushes to Vadim: air it wide for 5 minutes. Where a heated room's targets can
+  be raised (heating season, climate auto on, not Away, not already warmed) the push carries a
+  **Warm +1 °C for 2 h** button. The corridor and the bathroom get the push without the button. The
+  6-hour push stays as the stronger alert.
+- **Warm** (`climate-wall-rescue-warm.json`): the button raises the room's day and night input_numbers
+  by 1, capped at each helper's max. Both climate automations read those (the night target through its
+  sensor, whose frost raise is capped by the day target, so +1 on both is +1 whichever binds); neither
+  automation changed. The stamp `input_text.climate_wall_boost_<room>` holds `old day|old night|new
+  day|new night|until`. A second press while warmed does nothing; so does an action naming no heated room. The press
+  re-checks the offer's gates (heating season, climate auto on, not Away): a button pressed hours
+  later must not heat a house that has since gone Away (review 2026-12-01 R2 F1). A warm-up and its
+  return each cost what an operator's target change costs: one change per target, so at most four
+  radiator commands per warm-up.
+- **Restore** (`climate-wall-rescue-restore.json`): every 5 minutes and at start, a stamp past its end
+  puts each target back, **only where it still holds the raised value**: an operator change while warmed
+  wins. The stamp is then cleared; a stamp that cannot be read is cleared too, so it cannot block later
+  warm-ups. The end is a timestamp, so a restart cannot strand a raised target; a due stamp waits
+  while either target reads unavailable, because at start the stamp can load before the targets and
+  clearing it then would strand the raise (R2 F2).
+
+If the walls stay wet, the next step is the dehumidifier from the basement (it has an HA integration):
+on at 75 % wall figure, off at 65 %, in the room that keeps tripping this.
+
+Not covered by cases: the 30-minute `for`, notification delivery, the button round-trip from the phone,
+and the `set_value` calls themselves.
 
 ## AC and open windows (2026-11-24)
 

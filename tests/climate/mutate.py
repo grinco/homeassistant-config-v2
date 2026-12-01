@@ -18,6 +18,10 @@ KID1_T = "Climate temp " + harness.load_rooms()["kid1"]["title"]
 KID1_H = "Climate humidity " + harness.load_rooms()["kid1"]["title"]
 KID2_T = "Climate temp " + harness.load_rooms()["kid2"]["title"]
 
+_RM = harness.load_rooms()
+# The wall-rescue room list names the kids' rooms by their live titles; built here, never written out.
+_WR_ROOMS = "room in ['living_room','office','bedroom','%s','%s'] and " % (_RM["kid1"]["title"], _RM["kid2"]["title"])
+
 BUGS = [
  ("the 2026-09-20 unit_moved bug (drop '- settle')", "expr", "unit_moved",
   lambda t: t.replace("lc < since_cmd - settle", "lc < since_cmd")),
@@ -792,14 +796,48 @@ BUGS = [
   lambda t: t.replace("p | float - 0.75", "p | float - 1.0")),
  ("frost: a held value ignores the day cap", "sensor", "Climate night target bedroom",
   lambda t: t.replace("{{ [n | float, [d | float, p | float] | min] | max }}", "{{ [n | float, p | float] | max }}")),
- ("frost: kid 1 corner treated as an ordinary wall", "sensor", "Climate night target " + harness.load_rooms()["kid1"]["title"],
-  lambda t: t.replace("{% set f = 1.67 %}", "{% set f = 1.43 %}")),
+ ("frost: kid 1 corner back at the uncalibrated fRsi 0.6", "sensor", "Climate night target " + harness.load_rooms()["kid1"]["title"],
+  lambda t: t.replace("{% set f = 1.43 %}", "{% set f = 1.67 %}")),
+ # 2026-12-01: the health-risk sensor (Home banner, briefing) reads the wall
+ ("health risk: the wall watch line moved to the push's 80", "sensor", "Climate health risk",
+  lambda t: t.replace("| float(-1) >= 75 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for p", "| float(-1) >= 80 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for p")),
+ ("health risk: the corner probe ignored", "sensor", "Climate health risk",
+  lambda t: t.replace("p.endswith('_humidity') and", "false and")),
+ ("health risk: the probe's temperature read as humidity", "sensor", "Climate health risk",
+  lambda t: t.replace("p.endswith('_humidity') and", "")),
  ("frost: the forecast window is a day, not 12 h", "expr2", "lo",
   lambda t: t.replace("f[:12]", "f[:24]"), "1792300000050"),
  ("frost: a truncated forecast trusted", "expr2", "lo",
   lambda t: t.replace("t | count >= 6", "t | count >= 1"), "1792300000050"),
  ("frost: the warmest hour kept", "expr2", "lo",
   lambda t: t.replace("{{ t | min if", "{{ t | max if"), "1792300000050"),
+ # 2026-12-01 C2 wall rescue
+ ("wall rescue: the button offered for a room with no targets", "expr2", "can_warm",
+  lambda t: t.replace(_WR_ROOMS, ""), "1792300000090"),
+ ("wall rescue: offered while Away", "expr2", "can_warm",
+  lambda t: t.replace(" and not is_state('alarm_control_panel.home','armed_away')", " and (not is_state('alarm_control_panel.home','armed_away') or true)"), "1792300000090"),
+ ("wall rescue: warm-ups stack", "expr2", "plan",
+  lambda t: t.replace(" and b in ['', 'unknown']", ""), "1792300000091"),
+ ("wall rescue: the helper max ignored", "expr2", "plan",
+  lambda t: t.replace("state_attr('input_number.climate_target_day_' ~ room, 'max') | float(d | float)] | min", "state_attr('input_number.climate_target_day_' ~ room, 'max') | float(d | float) + 99] | min"), "1792300000091"),
+ ("wall rescue: any action string writes a target", "expr2", "plan",
+  lambda t: t.replace(_WR_ROOMS, ""), "1792300000091"),
+ ("wall rescue: warms outside the heating season", "expr2", "plan",
+  lambda t: t.replace(" and is_state('input_select.climate_house_mode','heat')", " and (is_state('input_select.climate_house_mode','heat') or true)"), "1792300000091"),
+ ("wall rescue: restore overwrites the operator's day target", "expr2", "back_d",
+  lambda t: t.replace(" and c | float == p[2] | float", ""), "1792300000092"),
+ ("wall rescue: restore overwrites the operator's night target", "expr2", "back_n",
+  lambda t: t.replace(" and c | float == p[3] | float", ""), "1792300000092"),
+ ("wall rescue: a garbled stamp kept forever", "expr2", "due",
+  lambda t: t.replace("p | count != 5 or not is_number(p[4]) or ", ""), "1792300000092"),
+ ("wall rescue: a late press warms an Away house", "expr2", "plan",
+  lambda t: t.replace(" and not is_state('alarm_control_panel.home','armed_away') %}", " and (not is_state('alarm_control_panel.home','armed_away') or true) %}"), "1792300000091"),
+ ("wall rescue: a late press ignores climate auto off", "expr2", "plan",
+  lambda t: t.replace(" and is_state('input_boolean.climate_auto','on') and not", " and (is_state('input_boolean.climate_auto','on') or true) and not"), "1792300000091"),
+ ("wall rescue: stamp cleared while the targets are still loading", "expr2", "due",
+  lambda t: t.replace(" and is_number(states('input_number.climate_target_day_' ~ repeat.item)) and is_number(states('input_number.climate_target_night_' ~ repeat.item))", " and (is_number(states('input_number.climate_target_day_' ~ repeat.item)) or true) and (is_number(states('input_number.climate_target_night_' ~ repeat.item)) or true)"), "1792300000092"),
+ ("wall rescue: restore a sweep late", "expr2", "due",
+  lambda t: t.replace("now().timestamp() >= p[4]", "now().timestamp() > p[4]"), "1792300000092"),
  ("mould: bathroom figure not capped at 100", "sensor", "Climate mould bathroom",
   lambda t: t.replace("[100 * pv / ps, 100] | min", "100 * pv / ps")),
  ("mould: bathroom surface at room temperature", "sensor", "Climate mould bathroom",

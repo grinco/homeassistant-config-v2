@@ -16,6 +16,9 @@ ask Home Assistant whether it exists. It proves nothing about values -- only tha
 the names resolve.
 """
 
+import io
+import json
+import os
 import re
 import sys
 
@@ -547,6 +550,52 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
+def mould_line_parity(banner=None, sensor=None, push_above=None):
+    """The mould watch and act lines live in three places; they must agree (review 2026-12-01 F1).
+
+    binary_sensor.climate_health_risk turns the Home banner on at the WATCH line; the banner lists
+    each wall at the watch line and says 'mould grows' at the ACT line; the 6-hour push fires at the
+    ACT line. Nothing else ties those numbers together, so this does.
+    """
+    import re
+    problems = []
+    if sensor is None:
+        sensor = harness.load_sensor_templates().get("Climate health risk", "")
+    if banner is None:
+        path = os.path.join(os.path.dirname(harness.ENTRIES), "lovelace.lovelace")
+        with io.open(path, encoding="utf-8") as fh:
+            cards = [c for c in _walk(json.load(fh)) if isinstance(c, dict)
+                     and "climate_mould_" in str(c.get("content", "")) and "ns.mould" in str(c.get("content", ""))]
+        if len(cards) > 1:
+            problems.append("%d dashboard cards read the mould figures; the parity check needs the one banner"
+                            % len(cards))
+            return problems
+        banner = cards[0]["content"] if cards else ""
+    if push_above is None:
+        import yaml
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
+        # the 6-hour mould push and the 30-minute wall rescue offer act on the same line
+        aboves = set(t.get("above") for i in ("1792300000051", "1792300000090")
+                     for t in autos.get(i, {}).get("triggers", []))
+        if len(aboves) != 1:
+            problems.append("the mould push and the wall rescue act on different lines %s" % sorted(aboves, key=str))
+            return problems
+        push_above = aboves.pop()
+    s_watch = set(int(x) for x in re.findall(r"float\(-1\) >= (\d+)", sensor))
+    b_lines = set(int(x) for x in re.findall(r"\bv >= (\d+)", banner))
+    if len(s_watch) != 1:
+        problems.append("the health-risk sensor has %d wall watch lines %s, not one" % (len(s_watch), sorted(s_watch)))
+        return problems
+    watch = s_watch.pop()
+    if not banner:
+        problems.append("no Home banner reads the mould figures")
+    elif b_lines != {watch, push_above}:
+        problems.append("the banner's lines %s are not the sensor's watch %s and the push's act %s"
+                        % (sorted(b_lines), watch, push_above))
+    return problems
+
+
 def main():
     missing, extra = digest_meters()
     for m in missing:
@@ -626,6 +675,13 @@ def main():
     if heat_problems:
         return 1
     print("  the leak meter counts every metered socket and air conditioner in its rooms, and averages only air sensors")
+
+    line_problems = mould_line_parity()
+    for p in line_problems:
+        print("  MOULD LINES     %s" % p)
+    if line_problems:
+        return 1
+    print("  the banner, the health-risk sensor and the mould push use one watch line and one act line")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:

@@ -160,7 +160,7 @@
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
-     "light.office_bt_proxy_backlight"
+     "light.h2800"
     ],
     "features": {
      "light_groups": {
@@ -183,10 +183,7 @@
        "occupancy",
        "state"
       ],
-      "overhead_lights_states": [
-       "occupied",
-       "extended"
-      ],
+      "overhead_lights_states": [],
       "sleep_lights": [],
       "sleep_lights_act_on": [
        "occupancy",
@@ -217,7 +214,7 @@
     "reload_on_registry_change": true,
     "secondary_states": {
      "accent_entity": "",
-     "dark_entity": "binary_sensor.lighting_daylight",
+     "dark_entity": "binary_sensor.lighting_office_bright",
      "extended_time": 5,
      "extended_timeout": 10,
      "sleep_entity": "binary_sensor.lighting_night",
