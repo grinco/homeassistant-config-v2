@@ -516,13 +516,17 @@ together add 18-27 lx at the FP2. Overcast daylight alone reads 14-60 lx, 50-95 
 The band between the slider and twice the slider has to be wider than what the lamps add. Otherwise
 a room just under the slider at dusk switches its lamps on, reads bright five minutes later, switches
 them off and starts again. At 20 lx (bright above 40) dusk at 19 lx plus 27 lx of lamps would do
-exactly that. So the template raises any slider value below 30 to 30, and the helper's minimum is 30.
+exactly that: 46 lx is past 40. So the template raises any slider value below 30 to 30, and the
+helper's minimum is 30. The margin is small: the FP2 reports in steps of about 4.5 lx (…23, 27, 32…),
+so the worst dark reading is 27 and with the lamps it reaches about 54 against the 60 lx edge. If the
+lamps get brighter, re-measure before trusting the floor.
 
 **Accepted:** someone entering a dark-state office on a grey morning gets the lamps for about five
 minutes: the lamps lift the reading past twice the slider, and Magic Areas switches an occupied room's
 lights off when it turns bright. The hallway works the same way. The office desk lamps are not Magic
 Areas lamps; their light counts as daylight to this sensor, which can only make the room read bright
-earlier.
+earlier. They are not gated on darkness, so they only raise the base: a dark office still reads
+under 30 with them on, and the margin above holds.
 
 On the admin panel the old *Indoor* slider and reading are now labelled *Living room*: nothing else
 reads that slider.

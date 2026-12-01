@@ -1563,7 +1563,9 @@ _of("True", "45", "30", "on", finding="held: a bright office stays bright inside
 _of("False", "45", "30", "off", finding="held: a dark office stays dark inside the band")
 _of("False", "29", "30", "on", finding="just below the slider is dark")
 _of("True", "30", "30", "on", finding="the lower edge is exclusive")
-_of("False", "90", "50", "off", finding="the office slider moves the edge (100 lx at 50)")
+_of("True", "101", "50", "off", finding="the office slider moves the upper edge: 101 lx at slider 50 is bright")
+_of("False", "100", "50", "off", finding="and 100 lx at slider 50 is still inside the band")
+_of("False", "50", "0", "off", finding="a slider at 0 (helper bounds bypassed) is still floored at 30")
 _of("False", "50", "20", "off",
     finding="a slider below 30 is raised to 30: at 20 the band (20-40) is narrower than the lamps' 27 lx")
 _of("False", "50", "unavailable", "off", finding="a missing slider falls back to 30, not 20")
