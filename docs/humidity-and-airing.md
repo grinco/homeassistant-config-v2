@@ -183,6 +183,11 @@ from the room's airing helpers:
 | effect ≥ 0 | "Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry." |
 | no helpers (corridor, bathroom), or either not a number, or 0 minutes | the old 5 minutes |
 
+With drier outdoor air and 0 minutes (the helper saw no need), the push still says 5 minutes
+and the room page's line says only `Damp`: the push fires on the wall at 80 % for 30 min or
+6 h, which outranks a helper that disagrees, while the page line never invents a number
+(review 2026-12-02 F4).
+
 The corner probe's mould push names its room `<kid 1>_corner`; it reads the kid 1 room's
 helpers. The minutes are uncalibrated (see Follow-ups), so they can be off by the same factor as
 the banner's.

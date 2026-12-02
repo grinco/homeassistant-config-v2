@@ -484,6 +484,7 @@ def key_order_changes(live_autos, scrubbed):
     for fname, live in sorted(live_autos.items()):
         target = os.path.join(AUTO_OUT, fname)
         if not os.path.exists(target):
+            out.append("%s missing: nothing to compare (review 2026-12-02 F1)" % fname)
             continue
         with io.open(target, encoding="utf-8") as fh:
             exported = json.load(fh)
