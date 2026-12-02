@@ -123,8 +123,12 @@ would need about 27 °C), so nothing heats a room above its targets unasked. Ins
 - **Offer** (`automations/climate-wall-rescue-offer.json`): a room's mould figure or the corner probe
   above 80 % for 30 minutes pushes to Vadim: air it wide for 5 minutes. Where a heated room's targets can
   be raised (heating season, climate auto on, not Away, not already warmed) the push carries a
-  **Warm +1 °C for 2 h** button. The corridor and the bathroom get the push without the button. The
+  **Warm +1 °C for 2 h** button. The corridor gets the push without the button. The
   6-hour push stays as the stronger alert.
+  **The bathroom is not watched here (2026-12-02).** A bath keeps its wall above 80 % for about two
+  hours (26.11: 85 %), so the 30-minute offer would push after every bath. The 6-hour push still
+  watches it: a bathroom wall that stays wet that long is a real problem. `tests/climate/wiring.py`
+  checks both halves.
 - **Warm** (`climate-wall-rescue-warm.json`): the button raises the room's day and night input_numbers
   by 1, capped at each helper's max. Both climate automations read those (the night target through its
   sensor, whose frost raise is capped by the day target, so +1 on both is +1 whichever binds); neither
@@ -140,6 +144,11 @@ would need about 27 °C), so nothing heats a room above its targets unasked. Ins
   warm-ups. The end is a timestamp, so a restart cannot strand a raised target; a due stamp waits
   while either target reads unavailable, because at start the stamp can load before the targets and
   clearing it then would strand the raise (R2 F2).
+
+The Climate view's one-line summary uses the same lines as the banner: damp wall from the 75 % watch
+line (it said 70 until 2026-12-02), and at the 80 % act line it gives the worst room's own advice from
+`airing_push` (the room's minutes, or "outdoor air is as damp") instead of a fixed "air it briefly".
+`wiring.py` holds the summary to the health-risk sensor's watch line and the pushes' act line.
 
 If the walls stay wet, the next step is the dehumidifier from the basement (it has an HA integration):
 on at 75 % wall figure, off at 65 %, in the room that keeps tripping this.

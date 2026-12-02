@@ -1,37 +1,10 @@
 {
- "actions": [
-  {
-   "variables": {
-    "room": "{{ 'kid1_corner' if 'corner' in trigger.entity_id else trigger.entity_id[21:] }}",
-    "where": "{{ (area_name(trigger.entity_id) ~ ' corner (measured)') if 'corner' in trigger.entity_id else (area_name('sensor.climate_temp_' ~ room) or area_name(trigger.entity_id) or room) }}"
-   }
-  },
-  {
-   "action": "notify.mobile_app_adult_phone_1",
-   "data": {
-    "data": {
-     "group": "mould",
-     "tag": "mould-{{ room }}"
-    },
-    "message": "The coldest wall surface has been near {{ trigger.to_state.state }} % humidity for 6 hours; mould grows above 80 %. Air it wide open for 5 minutes, keep it warm tonight, and keep furniture off the outside walls.",
-    "title": "Mould risk: {{ where }}"
-   }
-  }
- ],
- "alias": "Climate — mould risk",
- "conditions": [
-  {
-   "condition": "template",
-   "value_template": "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}"
-  }
- ],
- "description": "A room's Mould Indicator (estimated humidity at its coldest wall surface) above 80 % for 6 hours: the level and duration at which mould grows. A push to Vadim. A return from unavailable does not count as a crossing. 2026-11-24: the kid 1 room corner probe pushes on its own measured humidity too.",
  "id": "1792300000051",
- "max": 10,
- "mode": "queued",
+ "alias": "Climate — mould risk",
+ "description": "A room's Mould Indicator (estimated humidity at its coldest wall surface) above 80 % for 6 hours: the level and duration at which mould grows. A push to Vadim. A return from unavailable does not count as a crossing. 2026-11-24: the kid 1 room corner probe pushes on its own measured humidity too. 2026-12-02: the airing advice is the room's own (airing_push in custom_templates/humidity.jinja, from its airing helpers; corridor, bathroom and a missing helper keep 5 minutes; damp outdoor air says airing will not help).",
  "triggers": [
   {
-   "above": 80,
+   "trigger": "numeric_state",
    "entity_id": [
     "sensor.climate_mould_living_room",
     "sensor.climate_mould_office",
@@ -42,10 +15,39 @@
     "sensor.climate_mould_bathroom",
     "sensor.kid1_room_corner_thermometer_humidity"
    ],
+   "above": 80,
    "for": {
     "hours": 6
-   },
-   "trigger": "numeric_state"
+   }
   }
- ]
+ ],
+ "conditions": [
+  {
+   "condition": "template",
+   "value_template": "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}"
+  }
+ ],
+ "actions": [
+  {
+   "variables": {
+    "room": "{{ 'kid1_corner' if 'corner' in trigger.entity_id else trigger.entity_id[21:] }}",
+    "where": "{{ (area_name(trigger.entity_id) ~ ' corner (measured)') if 'corner' in trigger.entity_id else (area_name('sensor.climate_temp_' ~ room) or area_name(trigger.entity_id) or room) }}",
+    "hroom": "{{ room | replace('_corner', '') }}",
+    "advice": "{% from 'humidity.jinja' import airing_push %}{{ airing_push(states('sensor.climate_airing_effect_' ~ hroom), states('sensor.climate_airing_minutes_' ~ hroom)) }}"
+   }
+  },
+  {
+   "action": "notify.mobile_app_adult_phone_1",
+   "data": {
+    "title": "Mould risk: {{ where }}",
+    "message": "The coldest wall surface has been near {{ trigger.to_state.state }} % humidity for 6 hours; mould grows above 80 %. {{ advice }} Keep it warm tonight, and keep furniture off the outside walls.",
+    "data": {
+     "group": "mould",
+     "tag": "mould-{{ room }}"
+    }
+   }
+  }
+ ],
+ "mode": "queued",
+ "max": 10
 }

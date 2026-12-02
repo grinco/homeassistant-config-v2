@@ -1,4 +1,28 @@
 {
+ "id": "1792300000002",
+ "alias": "House — vacuum while away",
+ "description": "Ten minutes into Away, start the robot once a day (08:00-20:00) from the dock; dock it when the house leaves Away. vacuum.zorik (Roborock cloud) and vacuum.robotic_vacuum_cleaner (Matter) are the same robot: Roborock first, Matter as fallback. Once a day holds on both paths: input_datetime.vacuum_away_started stamps our own start (review #48).",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "to": "armed_away",
+   "for": "00:10:00",
+   "id": "away"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "from": "armed_away",
+   "to": [
+    "disarmed",
+    "armed_home",
+    "armed_night"
+   ],
+   "id": "back"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
@@ -28,11 +52,11 @@
       },
       {
        "action": "input_datetime.set_datetime",
-       "data": {
-        "timestamp": "{{ as_timestamp(now()) }}"
-       },
        "target": {
         "entity_id": "input_datetime.vacuum_away_started"
+       },
+       "data": {
+        "timestamp": "{{ as_timestamp(now()) }}"
        }
       }
      ]
@@ -56,30 +80,6 @@
    ]
   }
  ],
- "alias": "House — vacuum while away",
- "conditions": [],
- "description": "Ten minutes into Away, start the robot once a day (08:00-20:00) from the dock; dock it when the house leaves Away. vacuum.zorik (Roborock cloud) and vacuum.robotic_vacuum_cleaner (Matter) are the same robot: Roborock first, Matter as fallback. Once a day holds on both paths: input_datetime.vacuum_away_started stamps our own start (review #48).",
- "id": "1792300000002",
- "max": 2,
  "mode": "queued",
- "triggers": [
-  {
-   "entity_id": "alarm_control_panel.home",
-   "for": "00:10:00",
-   "id": "away",
-   "to": "armed_away",
-   "trigger": "state"
-  },
-  {
-   "entity_id": "alarm_control_panel.home",
-   "from": "armed_away",
-   "id": "back",
-   "to": [
-    "disarmed",
-    "armed_home",
-    "armed_night"
-   ],
-   "trigger": "state"
-  }
- ]
+ "max": 2
 }

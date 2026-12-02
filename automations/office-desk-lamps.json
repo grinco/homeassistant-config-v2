@@ -1,4 +1,27 @@
 {
+ "id": "1796126913697",
+ "alias": "Office: desk lamps follow their desk",
+ "description": "Operator 2026-12-01: each desk lamp is on while the office FP2 sees someone in that desk's zone, day or night and whatever the light level, and off once the zone has been clear for 5 minutes. 'Sleeping here' (input_boolean.sleeping_office) stops it switching lamps ON; switching off after the desk clears still runs. Magic Areas only knows whether the whole room is occupied, not which desk, so this sits beside it like the kitchen workarea automation. Janka's desk: add her zone and lamp to `desks` and to both trigger lists.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
+   ],
+   "to": "on",
+   "id": "here"
+  },
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
+   ],
+   "to": "off",
+   "for": "00:05:00",
+   "id": "gone"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "choose": [
@@ -50,34 +73,11 @@
    ]
   }
  ],
- "alias": "Office: desk lamps follow their desk",
- "conditions": [],
- "description": "Operator 2026-12-01: each desk lamp is on while the office FP2 sees someone in that desk's zone, day or night and whatever the light level, and off once the zone has been clear for 5 minutes. 'Sleeping here' (input_boolean.sleeping_office) stops it switching lamps ON; switching off after the desk clears still runs. Magic Areas only knows whether the whole room is occupied, not which desk, so this sits beside it like the kitchen workarea automation. Janka's desk: add her zone and lamp to `desks` and to both trigger lists.",
- "id": "1796126913697",
- "mode": "queued",
- "triggers": [
-  {
-   "entity_id": [
-    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
-   ],
-   "id": "here",
-   "to": "on",
-   "trigger": "state"
-  },
-  {
-   "entity_id": [
-    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
-   ],
-   "for": "00:05:00",
-   "id": "gone",
-   "to": "off",
-   "trigger": "state"
-  }
- ],
  "variables": {
   "desks": {
    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3": "light.h60b1"
   },
   "lamp": "{{ desks[trigger.entity_id] }}"
- }
+ },
+ "mode": "queued"
 }

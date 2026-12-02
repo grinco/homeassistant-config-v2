@@ -1,4 +1,19 @@
 {
+ "id": "1792300000091",
+ "alias": "Climate — wall rescue warm",
+ "description": "C2: the 'Warm +1 °C for 2 h' button of 1792300000090. Raises the room's day and night targets by 1 (capped at each helper's max), so both climate automations follow without change, and stamps input_text.climate_wall_boost_<room> = old day|old night|new day|new night|until. Only a known heated room, once (no stacking), only with the offer's gates still true at the press (heating season, climate auto on, not Away; review 2026-12-01 R2 F1). 1792300000092 puts the targets back. ORDER MATTERS: the stamp is written BEFORE the targets are raised, so a restore sweep racing the press sees targets that do not yet hold the raised values and writes nothing (review R3).",
+ "triggers": [
+  {
+   "trigger": "event",
+   "event_type": "mobile_app_notification_action"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "template",
+   "value_template": "{{ (trigger.event.data.action | default('') | string).startswith('WALL_WARM_') }}"
+  }
+ ],
  "actions": [
   {
    "variables": {
@@ -22,59 +37,44 @@
   },
   {
    "action": "input_text.set_value",
-   "data": {
-    "value": "{{ plan }}"
-   },
    "target": {
     "entity_id": "input_text.climate_wall_boost_{{ room }}"
+   },
+   "data": {
+    "value": "{{ plan }}"
    }
   },
   {
    "action": "input_number.set_value",
-   "data": {
-    "value": "{{ p[2] | float }}"
-   },
    "target": {
     "entity_id": "input_number.climate_target_day_{{ room }}"
+   },
+   "data": {
+    "value": "{{ p[2] | float }}"
    }
   },
   {
    "action": "input_number.set_value",
-   "data": {
-    "value": "{{ p[3] | float }}"
-   },
    "target": {
     "entity_id": "input_number.climate_target_night_{{ room }}"
+   },
+   "data": {
+    "value": "{{ p[3] | float }}"
    }
   },
   {
    "action": "notify.mobile_app_adult_phone_1",
    "continue_on_error": true,
    "data": {
-    "data": {
-     "group": "mould",
-     "tag": "wall-rescue-{{ room }}"
-    },
+    "title": "Warming: {{ where }}",
     "message": "+1 °C until {{ p[4] | int | timestamp_custom('%H:%M') }}, then the targets go back by themselves.",
-    "title": "Warming: {{ where }}"
+    "data": {
+     "tag": "wall-rescue-{{ room }}",
+     "group": "mould"
+    }
    }
   }
  ],
- "alias": "Climate — wall rescue warm",
- "conditions": [
-  {
-   "condition": "template",
-   "value_template": "{{ (trigger.event.data.action | default('') | string).startswith('WALL_WARM_') }}"
-  }
- ],
- "description": "C2: the 'Warm +1 °C for 2 h' button of 1792300000090. Raises the room's day and night targets by 1 (capped at each helper's max), so both climate automations follow without change, and stamps input_text.climate_wall_boost_<room> = old day|old night|new day|new night|until. Only a known heated room, once (no stacking), only with the offer's gates still true at the press (heating season, climate auto on, not Away; review 2026-12-01 R2 F1). 1792300000092 puts the targets back. ORDER MATTERS: the stamp is written BEFORE the targets are raised, so a restore sweep racing the press sees targets that do not yet hold the raised values and writes nothing (review R3).",
- "id": "1792300000091",
- "max": 10,
  "mode": "queued",
- "triggers": [
-  {
-   "event_type": "mobile_app_notification_action",
-   "trigger": "event"
-  }
- ]
+ "max": 10
 }

@@ -88,6 +88,20 @@ unknown
 {{- 'true' if still | is_number and still | float >= 16 else 'false' -}}
 {%- endmacro -%}
 
+{#- Has the meter moved past the run's last reading? state: the meter's states() string; last: m3.
+    The run's wait and its append share it (PR #93 review #3). -#}
+{%- macro water_meter_rose(state, last) -%}
+{{- 'true' if state | is_number and last | is_number and state | float > last | float else 'false' -}}
+{%- endmacro -%}
+
+{#- Is the run over? present: the meter entity exists; still: minutes since it last changed;
+    elapsed: seconds since the run began. Over when the meter is gone, after 3 h, or by
+    water_session_over. The run's wait and its until share it. -#}
+{%- macro water_run_ended(present, still, elapsed) -%}
+{{- 'true' if not present or (elapsed | is_number and elapsed | float > 10800)
+      or water_session_over(still) == 'true' else 'false' -}}
+{%- endmacro -%}
+
 {#- How far a wet room's humidity rose over a run of water, in points: the highest of
     `peaks` (the 30-min maximum and the live reading at the end) minus the lowest of
     `lows` (the 20-min minimum and the live reading at the start). The first meter
@@ -101,4 +115,35 @@ unknown
 {%- if hi and lo -%}
 {{- [((hi | max) - (lo | min)) | round(1), 0] | max -}}
 {%- else -%}0{%- endif -%}
+{%- endmacro -%}
+
+{#- One run of water, from its readings [[unix time, m3], ...] (the trigger's from_state first).
+    TRICKLE intervals - under 3 L AND under 0.5 L/min - are dropped at both ends: a hand-wash
+    that opened the session before a shower, and the sink after it, are not the shower
+    (2026-12-02: 79 L / 58 min recorded for 70 L / 15 min of showers). Everything from the
+    first to the last other interval is kept, trickles between them included. litres = the
+    last kept reading minus the reading before the first kept interval; minutes and started
+    run from the first kept interval's own reading (its first change) to the last kept one.
+    A run of trickles only is reported whole. Returns JSON {litres, minutes, started}, or ''
+    with fewer than two readings. -#}
+{%- macro water_session_span(readings) -%}
+{%- set r = readings | default([], true) | list -%}
+{%- if r | count >= 2 -%}
+  {%- set ns = namespace(k=none, j=none) -%}
+  {%- for i in range(1, r | count) -%}
+    {#- the meter counts whole litres (m3 to 3 decimals); round(1) only removes float noise,
+        so no reading falls between 2.9 and 3 L (review 2026-12-02 PR #93 #2) -#}
+    {%- set l = ((r[i][1] | float - r[i - 1][1] | float) * 1000) | round(1) -%}
+    {%- set mins = (r[i][0] | float - r[i - 1][0] | float) / 60 -%}
+    {%- if l >= 3 or (mins > 0 and l / mins >= 0.5) -%}
+      {%- if ns.k is none -%}{%- set ns.k = i -%}{%- endif -%}
+      {%- set ns.j = i -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- set k = ns.k if ns.k is not none else 1 -%}
+  {%- set j = ns.j if ns.j is not none else (r | count) - 1 -%}
+{{- {'litres': ((r[j][1] | float - r[k - 1][1] | float) * 1000) | round(0) | int,
+     'minutes': [((r[j][0] | float - r[k][0] | float) / 60) | round(0) | int, 0] | max,
+     'started': r[k][0]} | to_json -}}
+{%- endif -%}
 {%- endmacro -%}

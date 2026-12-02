@@ -1,108 +1,110 @@
 {
- "badges": [],
- "dense_section_placement": true,
+ "title": "Security",
+ "path": "security",
+ "type": "sections",
  "icon": "mdi:shield-home",
  "max_columns": 3,
- "path": "security",
+ "badges": [],
  "sections": [
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Alarm",
-     "icon": "mdi:shield-home",
-     "type": "heading"
+     "icon": "mdi:shield-home"
     },
     {
+     "type": "custom:alarmo-card",
+     "entity": "alarm_control_panel.home",
+     "name": "",
+     "keep_keypad_visible": false,
      "button_scale_actions": 1,
      "button_scale_keypad": 1,
-     "entity": "alarm_control_panel.home",
+     "states": {},
+     "show_messages": true,
+     "show_ready_indicator": true,
+     "show_bypassed_sensors": true,
+     "use_code_dialog": false,
+     "hide_keypad": false,
      "grid_options": {
       "columns": "full",
       "rows": "auto"
-     },
-     "hide_keypad": false,
-     "keep_keypad_visible": false,
-     "name": "",
-     "show_bypassed_sensors": true,
-     "show_messages": true,
-     "show_ready_indicator": true,
-     "states": {},
-     "type": "custom:alarmo-card",
-     "use_code_dialog": false
+     }
     },
     {
+     "type": "markdown",
+     "text_only": true,
      "content": "{% set pai = states('sensor.evo192_pai_status') %}{% set rd = states('binary_sensor.corridor_evo192_partition_paradox_alarm_ready') %}{% set b = states('sensor.evo192_system_power_battery') | float(0) %}{% set wall = states('alarm_control_panel.evo192_partition_paradox_alarm') %}{% set a = states('alarm_control_panel.home') %}{{ 'Panel online' if pai == 'online' else '**Panel ' ~ pai ~ '**' }}{% if a == 'disarmed' %} · {{ 'ready to arm' if rd == 'on' else '**not ready to arm**' }}{% endif %} · battery {{ ('**' ~ b ~ ' V**') if b < 12.2 else (b ~ ' V') }}{% if wall != a %} · wall panel **{{ wall | replace('_', ' ') }}**{% endif %}",
      "grid_options": {
       "columns": "full"
-     },
-     "text_only": true,
-     "type": "markdown"
+     }
     },
     {
-     "content": "{% set t = states.binary_sensor | selectattr('entity_id', 'match', 'binary_sensor\\\\.evo192_system_troubles_') | rejectattr('entity_id', 'eq', 'binary_sensor.evo192_system_troubles_system_trouble') | selectattr('state', 'eq', 'on') | map(attribute='name') | map('replace', 'EVO192 System troubles ', '') | map('replace', ' Trouble', '') | list %}**Panel trouble** — {{ t | join(', ') if t else 'unspecified' }}",
-     "grid_options": {
-      "columns": "full"
-     },
-     "text_only": true,
      "type": "markdown",
+     "text_only": true,
+     "content": "{% set t = states.binary_sensor | selectattr('entity_id', 'match', 'binary_sensor\\\\.evo192_system_troubles_') | rejectattr('entity_id', 'eq', 'binary_sensor.evo192_system_troubles_system_trouble') | selectattr('state', 'eq', 'on') | map(attribute='name') | map('replace', 'EVO192 System troubles ', '') | map('replace', ' Trouble', '') | list %}**Panel trouble** — {{ t | join(', ') if t else 'unspecified' }}",
      "visibility": [
       {
        "condition": "state",
        "entity": "binary_sensor.corridor_evo192_partition_paradox_alarm_trouble",
        "state": "on"
       }
-     ]
+     ],
+     "grid_options": {
+      "columns": "full"
+     }
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
    "cards": [
     {
+     "type": "heading",
+     "heading": "Front door",
+     "icon": "mdi:door",
      "badges": [
       {
-       "color": "amber",
+       "type": "entity",
        "entity": "binary_sensor.lock_ultra_max_7b06",
        "name": "Door",
        "show_state": true,
-       "type": "entity"
+       "color": "amber"
       },
       {
-       "color": "green",
+       "type": "entity",
        "entity": "sensor.lock_ultra_max_7b06_battery",
        "name": "Battery",
        "show_state": true,
-       "type": "entity"
+       "color": "green"
       }
-     ],
-     "heading": "Front door",
-     "icon": "mdi:door",
-     "type": "heading"
+     ]
     },
     {
+     "type": "tile",
      "entity": "lock.lock_ultra_max_7b06",
+     "name": "Lock",
      "features": [
       {
        "type": "lock-commands"
       }
      ],
-     "features_position": "inline",
      "grid_options": {
       "columns": "full"
      },
-     "name": "Lock",
-     "type": "tile"
+     "features_position": "inline"
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "binary_sensor.lock_ultra_max_7b06_unlocked_alarm",
+     "name": "Left unlocked",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "name": "Left unlocked",
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
        "condition": "state",
@@ -112,14 +114,14 @@
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "binary_sensor.lock_ultra_max_7b06_unclosed_alarm",
+     "name": "Left open",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "name": "Left open",
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
        "condition": "state",
@@ -128,18 +130,36 @@
       }
      ]
     }
-   ],
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
    "cards": [
     {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": true,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "grid_options": {
+      "columns": "full"
+     },
+     "title-card": {
+      "type": "heading",
+      "heading": "Sensors",
+      "icon": "mdi:motion-sensor"
+     },
+     "storage-id": "security-sensors",
      "cards": [
       {
+       "type": "custom:auto-entities",
        "card": {
         "type": "vertical-stack"
        },
        "card_param": "cards",
+       "show_empty": false,
        "exclude": [
         "binary_sensor.home_door_motion"
        ],
@@ -148,130 +168,130 @@
        },
        "grid_options": {
         "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
+       }
       },
       {
+       "type": "heading",
        "heading": "Presence",
        "heading_style": "subtitle",
-       "icon": "mdi:account-group",
-       "type": "heading"
+       "icon": "mdi:account-group"
       },
       {
+       "type": "custom:auto-entities",
        "card": {
+        "type": "grid",
         "columns": 2,
-        "square": false,
-        "type": "grid"
+        "square": false
        },
        "card_param": "cards",
+       "show_empty": false,
        "filter": {
         "template": "\n{%- set ns = namespace(l=[]) -%}\n{%- for p in states.person | sort(attribute='name') -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': p.entity_id, 'name': p.name.split(' ') | first}] -%}\n{%- endfor -%}\n{{ ns.l }}"
        },
        "grid_options": {
         "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
+       }
       }
      ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
      "expander-card-display": "grid",
-     "gap": "0px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "padding": "0",
-     "storage-id": "security-sensors",
-     "title-card": {
-      "heading": "Sensors",
-      "icon": "mdi:motion-sensor",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
+     "gap": "0px"
     }
-   ],
-   "type": "grid"
+   ]
   },
   {
-   "background": {
-    "color": "blue-grey",
-    "opacity": 10
-   },
+   "type": "grid",
    "cards": [
     {
+     "type": "heading",
+     "heading": "Front door camera",
+     "icon": "mdi:cctv",
      "badges": [
       {
-       "color": "green",
+       "type": "entity",
        "entity": "sensor.home_door_battery",
        "name": "Battery",
        "show_state": true,
-       "type": "entity"
+       "color": "green"
       },
       {
-       "color": "amber",
+       "type": "entity",
        "entity": "binary_sensor.home_door_motion",
        "name": "PIR",
        "show_state": true,
-       "type": "entity"
+       "color": "amber"
       }
-     ],
-     "heading": "Front door camera",
-     "icon": "mdi:cctv",
-     "type": "heading"
+     ]
     },
     {
-     "aspect_ratio": "16:9",
+     "type": "picture-entity",
      "entity": "image.home_door_last_motion_image",
+     "name": "Last motion",
+     "show_state": false,
+     "show_name": false,
      "fit_mode": "cover",
      "grid_options": {
       "columns": "full"
      },
-     "name": "Last motion",
-     "show_name": false,
-     "show_state": false,
      "tap_action": {
       "action": "more-info"
      },
-     "type": "picture-entity"
+     "aspect_ratio": "16:9"
     },
     {
-     "content": "{% set i = states.image.home_door_last_motion_image %}{% if i %}**Last motion** — {{ as_timestamp(i.last_changed) | timestamp_custom('%-d %b, %H:%M') }} · {{ relative_time(i.last_changed) }} ago · {{ states('sensor.home_door_last_alarm_type_name') }}{% else %}No motion image yet.{% endif %}",
+     "type": "markdown",
      "text_only": true,
-     "type": "markdown"
+     "content": "{% set i = states.image.home_door_last_motion_image %}{% if i %}**Last motion** — {{ as_timestamp(i.last_changed) | timestamp_custom('%-d %b, %H:%M') }} · {{ relative_time(i.last_changed) }} ago · {{ states('sensor.home_door_last_alarm_type_name') }}{% else %}No motion image yet.{% endif %}"
     },
     {
+     "type": "custom:button-card",
      "entity": "camera.home_door",
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     },
-     "icon": "mdi:cctv",
      "name": "Live view",
+     "icon": "mdi:cctv",
      "tap_action": {
       "action": "more-info"
      },
      "template": "vg_stat",
-     "type": "custom:button-card"
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
+     }
     }
    ],
-   "type": "grid"
+   "background": {
+    "color": "blue-grey",
+    "opacity": 10
+   }
   },
   {
+   "type": "grid",
    "cards": [
     {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": true,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "grid_options": {
+      "columns": "full"
+     },
+     "title-card": {
+      "type": "heading",
+      "heading": "Cameras",
+      "icon": "mdi:cctv"
+     },
+     "storage-id": "security-cameras",
      "cards": [
       {
+       "type": "custom:auto-entities",
        "card": {
+        "type": "grid",
         "columns": 2,
-        "square": false,
-        "type": "grid"
+        "square": false
        },
        "card_param": "cards",
+       "show_empty": false,
        "exclude": [
         "camera.home_door"
        ],
@@ -280,36 +300,15 @@
        },
        "grid_options": {
         "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
+       }
       }
      ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
      "expander-card-display": "grid",
-     "gap": "0px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "padding": "0",
-     "storage-id": "security-cameras",
-     "title-card": {
-      "heading": "Cameras",
-      "icon": "mdi:cctv",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
+     "gap": "0px"
     }
-   ],
-   "type": "grid"
+   ]
   }
  ],
- "title": "Security",
- "type": "sections",
  "visible": [
   {
    "user": "43341eb6e503484cb5affcac9886b3bf"
@@ -317,5 +316,6 @@
   {
    "user": "dc0e9b3ce0814ca78dffa7cd73dee180"
   }
- ]
+ ],
+ "dense_section_placement": true
 }

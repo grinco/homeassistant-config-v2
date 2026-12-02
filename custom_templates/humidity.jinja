@@ -1,0 +1,151 @@
+{#- Room humidity: what a room needs, whether it is moving that way, and what airing would do.
+    Design: docs/humidity-and-airing.md. Cases: tests/humidity/.
+    Inputs may be states() strings; anything that is not a number gives 'unknown', never a
+    fabricated value. Temperatures in C, RH in %, absolute humidity (AH) in g/m3. -#}
+
+{#- AH in g/m3 (Magnus over water; the window detector uses the same formula). -#}
+{%- macro abs_humidity(t, rh) -%}
+{%- if t | is_number and rh | is_number -%}
+{%- set t = t | float -%}
+{{- (6.112 * e ** (17.67 * t / (t + 243.5)) * (rh | float) * 2.1674 / (273.15 + t)) | round(2) -}}
+{%- else -%}unknown{%- endif -%}
+{%- endmacro -%}
+
+{#- drier: the coldest wall at 75 %+ (the banner's watch line) or the air above 60 %;
+    moister: the air below 40 %; else fine. The wall outranks the air. A mould figure that
+    is not a number is no wall concern. -#}
+{%- macro humidity_need(rh, mould) -%}
+{%- if not rh | is_number -%}unknown
+{%- elif (mould | is_number and mould | float >= 75) or rh | float > 60 -%}drier
+{%- elif rh | float < 40 -%}moister
+{%- else -%}fine
+{%- endif -%}
+{%- endmacro -%}
+
+{#- rate in g/m3 per hour; t the room's temperature. The threshold is 1.2 one-per-cent RH steps
+    per 30-min window at t (2.4 x AH_sat(t) / 100: 0.44 at 21 C, 0.52 at 24 C), so one flip of
+    the resolved RH is never a trend (review 2026-12-02 #1). -#}
+{%- macro humidity_trend(rate, t) -%}
+{%- set sat = abs_humidity(t, 100) -%}
+{%- if not rate | is_number or not sat | is_number -%}unknown
+{%- else -%}
+  {%- set thr = 2.4 * (sat | float) / 100 -%}
+  {%- if rate | float >= thr -%}gaining
+  {%- elif rate | float <= -thr -%}losing
+  {%- else -%}steady
+  {%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- helping / hurting / neutral: is the room moving the way it needs to? A fine room is judged
+    against the middle of the band, 50 % (operator 2026-12-02: the direction in all cases);
+    neutral = steady, or a fine room at exactly 50 %. -#}
+{%- macro humidity_verdict(rh, mould, rate, t) -%}
+{%- set need = humidity_need(rh, mould) -%}
+{%- set trend = humidity_trend(rate, t) -%}
+{%- if need == 'unknown' or trend == 'unknown' -%}unknown
+{%- elif trend == 'steady' -%}neutral
+{%- elif need == 'fine' and rh | float == 50 -%}neutral
+{%- elif need == 'fine' -%}{{- 'helping' if (rh | float > 50) == (trend == 'losing') else 'hurting' -}}
+{%- elif (need == 'drier') == (trend == 'losing') -%}helping
+{%- else -%}hurting
+{%- endif -%}
+{%- endmacro -%}
+
+{#- RH points the room would end at after a full air change, minus its RH now: the outdoor
+    air's AH over the saturation AH at the room's temperature. Negative = airing dries it. -#}
+{%- macro airing_effect(t, rh, ot, oh) -%}
+{%- set a_out = abs_humidity(ot, oh) -%}
+{%- set a_sat = abs_humidity(t, 100) -%}
+{%- if a_out | is_number and a_sat | is_number and rh | is_number -%}
+{{- ((a_out | float) / (a_sat | float) * 100 - (rh | float)) | round(0) | int -}}
+{%- else -%}unknown{%- endif -%}
+{%- endmacro -%}
+
+{#- Minutes to keep a window wide open. tau = V / Q, Q = Cd A/3 sqrt(g H dT / Tmean)
+    (single-sided, buoyancy only, no wind: conservative). vol m3, area m2 open, height m.
+    drier: to 50 % RH, or to the wall at 70 % if that is lower; at most 3 tau, and 3 tau when
+    the outdoor air cannot get there; 0 when airing_effect (whole points) is not negative, so
+    the minutes and the banner line never disagree (review 2026-12-02 #3).
+    moister / fine: one tau, a stale-air burst. Rounded up, clamped 2..15 (0 stays 0). -#}
+{%- macro airing_minutes(t, rh, mould, ot, oh, vol, area, height) -%}
+{%- set need = humidity_need(rh, mould) -%}
+{%- set a = abs_humidity(t, rh) -%}
+{%- set a_out = abs_humidity(ot, oh) -%}
+{%- set effect = airing_effect(t, rh, ot, oh) -%}
+{%- if need == 'unknown' or not a | is_number or not effect | is_number or not a_out | is_number
+      or not vol | is_number or not area | is_number or not height | is_number
+      or vol | float <= 0 or area | float <= 0 or height | float <= 0 -%}unknown
+{%- else -%}
+  {%- set t, ot, a, a_out = t | float, ot | float, a | float, a_out | float -%}
+  {%- set dt = (t - ot) | abs -%}
+  {%- set q = 0.6 * (area | float) / 3 * (9.81 * (height | float) * dt / ((t + ot) / 2 + 273.15)) ** 0.5 -%}
+  {%- set tau = (vol | float) / q / 60 if q > 0 else 999 -%}
+  {%- if need == 'drier' -%}
+    {%- if effect | int >= 0 -%}{%- set m = 0 -%}
+    {%- else -%}
+      {%- set target = abs_humidity(t, 50) | float -%}
+      {%- if mould | is_number and mould | float > 0 -%}
+        {%- set target = [target, a * 70 / (mould | float)] | min -%}
+      {%- endif -%}
+      {%- if target <= a_out -%}{%- set m = 3 * tau -%}
+      {%- else -%}{%- set m = [3 * tau, tau * log((a - a_out) / (target - a_out))] | min -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- else -%}{%- set m = tau -%}
+  {%- endif -%}
+  {%- if m == 0 -%}0
+  {%- else -%}{{- [2, [15, (m | round(0, 'ceil')) | int] | min] | max -}}
+  {%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Is window advice worth giving? Below 12 C outside (the window detector's season): warmer, and
+    airing costs no heat. Not a number: no. Shared by the banner line and the room card's line. -#}
+{%- macro airing_season(ot) -%}
+{{- 'true' if ot | is_number and ot | float < 12 else 'false' -}}
+{%- endmacro -%}
+
+{#- The banner's advice for one room; '' when there is nothing to say or nothing known, and when
+    it is 12 C or warmer outside (ot): then airing costs no heat (the window detector's season). -#}
+{%- macro airing_line(need, effect, minutes, verdict, ot) -%}
+{%- if effect | is_number and minutes | is_number and airing_season(ot) == 'true' -%}
+  {%- set tail = ', improving now' if verdict == 'helping' else '' -%}
+  {%- if need == 'drier' and effect | float < 0 -%}air it wide open {{ minutes | int }} min{{ tail }}
+  {%- elif need == 'drier' -%}outdoor air is as damp — airing will not dry it; heat it or run the AC dry{{ tail }}
+  {%- elif need == 'moister' and effect | float < 0 -%}outdoor air is drier — keep windows shut; for stale air only, wide open {{ minutes | int }} min{{ tail }}
+  {%- elif need == 'moister' -%}outdoor air is not drier — airing adds a little moisture{{ tail }}
+  {%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- The first sentence of a damp-wall push (the wall is at 80 %+, so the room needs drier air):
+    the room's own minutes when outdoor air is drier, a warning when it is as damp, and the old
+    5 minutes when the room has no airing helpers or one is not a number (operator 2026-12-02). -#}
+{%- macro airing_push(effect, minutes) -%}
+{%- if effect | is_number and effect | float >= 0 -%}Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry.
+{%- elif effect | is_number and minutes | is_number and minutes | float > 0 -%}Open the window wide for {{ minutes | int }} minutes, then close it.
+{%- else -%}Open the window wide for 5 minutes, then close it.
+{%- endif -%}
+{%- endmacro -%}
+
+{#- The room page's Environment badge (operator 2026-12-02): OK / Damp / Dry, then the window
+    advice in frost (as airing_line: only below 12 C outside), then the direction from the
+    verdict - improving, degrading or steady - in every case, so any action's effect shows.
+    '' only for an unknown room. -#}
+{%- macro humidity_chip(need, effect, minutes, verdict, ot) -%}
+{%- if need in ['drier', 'moister', 'fine'] -%}
+  {%- set p = [{'drier': 'Damp', 'moister': 'Dry', 'fine': 'OK'}[need]] -%}
+  {%- if need != 'fine' and effect | is_number and airing_season(ot) == 'true' -%}
+    {%- if need == 'drier' and effect | float >= 0 -%}{%- set p = p + ["don't air"] -%}
+    {%- elif need == 'drier' and minutes | is_number and minutes | float > 0 -%}{%- set p = p + ['air ' ~ (minutes | int) ~ ' min'] -%}
+    {%- elif need == 'moister' and effect | float < 0 -%}{%- set p = p + ['keep shut'] -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if verdict == 'helping' -%}{%- set p = p + ['improving'] -%}
+  {%- elif verdict == 'hurting' -%}{%- set p = p + ['degrading'] -%}
+  {%- elif verdict == 'neutral' -%}{%- set p = p + ['steady'] -%}
+  {%- endif -%}
+{{- p | join(' · ') -}}
+{%- endif -%}
+{%- endmacro -%}

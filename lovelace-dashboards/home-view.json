@@ -1,18 +1,32 @@
 {
+ "title": "Home",
+ "path": "home",
+ "type": "sections",
+ "max_columns": 3,
+ "header": {
+  "layout": "start",
+  "badges_position": "bottom",
+  "badges_wrap": "scroll",
+  "card": {
+   "type": "markdown",
+   "text_only": true,
+   "content": "{% set h = now().hour %}# {% if h < 5 %}Good night{% elif h < 12 %}Good morning{% elif h < 18 %}Good afternoon{% else %}Good evening{% endif %}\n{% set w = states('weather.home') %}{% set words = {'clear-night': 'clear', 'cloudy': 'cloudy', 'fog': 'foggy', 'hail': 'hail', 'lightning': 'thunder', 'lightning-rainy': 'thunderstorms', 'partlycloudy': 'partly cloudy', 'pouring': 'pouring rain', 'rainy': 'rain', 'snowy': 'snow', 'snowy-rainy': 'sleet', 'sunny': 'sunny', 'windy': 'windy', 'windy-variant': 'windy'} %}{% set o = states('sensor.climate_temp_outdoor') | float(-999) %}**{{ now().strftime('%A %-d %B') }}** · {% if o > -900 %}{{ o | round(0) | int }}° outside, {% endif %}{{ words.get(w, w) }}"
+  }
+ },
  "badges": [
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:sofa-outline",
    "name": "Living room",
-   "show_icon": true,
+   "icon": "mdi:sofa-outline",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/living-room"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -28,18 +42,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:countertop-outline",
    "name": "Kitchen",
-   "show_icon": true,
+   "icon": "mdi:countertop-outline",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/kitchen"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -55,18 +69,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:desk",
    "name": "Office",
-   "show_icon": true,
+   "icon": "mdi:desk",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/guest-room"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -82,18 +96,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:stairs",
    "name": "Corridor",
-   "show_icon": true,
+   "icon": "mdi:stairs",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/corridor"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -109,18 +123,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:stairs-down",
    "name": "Stairs",
-   "show_icon": true,
+   "icon": "mdi:stairs-down",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/stairs"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -136,18 +150,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:bed-outline",
    "name": "Bedroom",
-   "show_icon": true,
+   "icon": "mdi:bed-outline",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/bedroom"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -163,18 +177,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:teddy-bear",
    "name": "Kids room 1",
-   "show_icon": true,
+   "icon": "mdi:teddy-bear",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/kid1"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -190,18 +204,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:teddy-bear",
    "name": "Kids room 2",
-   "show_icon": true,
+   "icon": "mdi:teddy-bear",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/kid2"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -217,18 +231,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:door",
    "name": "Hallway",
-   "show_icon": true,
+   "icon": "mdi:door",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/hallway"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -244,18 +258,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:bathtub-outline",
    "name": "Bathroom",
-   "show_icon": true,
+   "icon": "mdi:bathtub-outline",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/bathroom"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -271,18 +285,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:shower-head",
    "name": "Shower",
-   "show_icon": true,
+   "icon": "mdi:shower-head",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/shower"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -298,18 +312,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:washing-machine",
    "name": "Laundry",
-   "show_icon": true,
+   "icon": "mdi:washing-machine",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/laundry-room"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -325,18 +339,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:hanger",
    "name": "Closet",
-   "show_icon": true,
+   "icon": "mdi:hanger",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/closet"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -352,18 +366,18 @@
    ]
   },
   {
-   "color": "deep-orange",
+   "type": "entity",
    "entity": "input_text.room_vadim",
-   "icon": "mdi:tea-outline",
    "name": "Tea room",
-   "show_icon": true,
+   "icon": "mdi:tea-outline",
+   "color": "deep-orange",
    "show_name": true,
    "show_state": false,
+   "show_icon": true,
    "tap_action": {
     "action": "navigate",
     "navigation_path": "/lovelace/tea-room"
    },
-   "type": "entity",
    "visibility": [
     {
      "condition": "user",
@@ -379,267 +393,105 @@
    ]
   },
   {
+   "type": "entity",
    "entity": "person.vadim_grinco",
    "name": "Vadim",
-   "show_entity_picture": true,
    "show_name": true,
    "show_state": false,
-   "type": "entity"
+   "show_entity_picture": true
   },
   {
+   "type": "entity",
    "entity": "person.janka_grinco",
    "name": "Janka",
-   "show_entity_picture": true,
    "show_name": true,
    "show_state": false,
-   "type": "entity"
+   "show_entity_picture": true
   },
   {
+   "type": "entity",
    "entity": "person.kid1_grinco",
    "name": "Kid 1",
-   "show_entity_picture": true,
    "show_name": true,
    "show_state": false,
-   "type": "entity"
+   "show_entity_picture": true
   }
  ],
- "dense_section_placement": true,
- "header": {
-  "badges_position": "bottom",
-  "badges_wrap": "scroll",
-  "card": {
-   "content": "{% set h = now().hour %}# {% if h < 5 %}Good night{% elif h < 12 %}Good morning{% elif h < 18 %}Good afternoon{% else %}Good evening{% endif %}\n{% set w = states('weather.home') %}{% set words = {'clear-night': 'clear', 'cloudy': 'cloudy', 'fog': 'foggy', 'hail': 'hail', 'lightning': 'thunder', 'lightning-rainy': 'thunderstorms', 'partlycloudy': 'partly cloudy', 'pouring': 'pouring rain', 'rainy': 'rain', 'snowy': 'snow', 'snowy-rainy': 'sleet', 'sunny': 'sunny', 'windy': 'windy', 'windy-variant': 'windy'} %}{% set o = states('sensor.climate_temp_outdoor') | float(-999) %}**{{ now().strftime('%A %-d %B') }}** · {% if o > -900 %}{{ o | round(0) | int }}° outside, {% endif %}{{ words.get(w, w) }}",
-   "text_only": true,
-   "type": "markdown"
-  },
-  "layout": "start"
- },
- "icon": "mdi:home",
- "max_columns": 3,
- "path": "home",
  "sections": [
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Weather",
-     "icon": "mdi:weather-partly-cloudy",
-     "type": "heading"
+     "icon": "mdi:weather-partly-cloudy"
     },
     {
-     "card_mod": {
-      "style": "{% set fx = {'sunny': \"ha-card { background: url('/local/zizkov/anim/sunny-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sunny-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'partlycloudy': \"ha-card { background: url('/local/zizkov/anim/partlycloudy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/partlycloudy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 150s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/partlycloudy-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'cloudy': \"ha-card { background: url('/local/zizkov/anim/cloudy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/cloudy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/cloudy-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'fog': \"ha-card { background: url('/local/zizkov/anim/fog-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/fog-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'windy': \"ha-card { background: url('/local/zizkov/anim/windy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/windy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 50s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/wind-DN.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/windy-DN-front.webp?v=15'); background-size: 400px 200px, 100% 100%, cover; background-repeat: repeat, no-repeat, no-repeat; background-position: 0 0, 0 0, center; animation: wx-fall-windy 3s linear infinite; } @keyframes wx-fall-windy { 0% { background-position: 0px 0px, 0 0, center; } 25% { background-position: 200px 0px, 0 0, center; } 50% { background-position: 400px 0px, 0 0, center; } 75% { background-position: 600px 0px, 0 0, center; } 100% { background-position: 800px 0px, 0 0, center; } }\", 'rainy': \"ha-card { background: url('/local/zizkov/anim/rainy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/rainy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-rain.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/rainy-DN-front.webp?v=15'); background-size: cover, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, center; animation: wx-fall-rainy 1.4s linear infinite; } @keyframes wx-fall-rainy { 0% { background-position: center, 0px 0px, 0 0, center; } 25% { background-position: center, 50px 200px, 0 0, center; } 50% { background-position: center, 100px 400px, 0 0, center; } 75% { background-position: center, 150px 600px, 0 0, center; } 100% { background-position: center, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-rain-still.png?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/rainy-DN-front.webp?v=15'); } }\", 'pouring': \"ha-card { background: url('/local/zizkov/anim/pouring-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/pouring-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-pour.webp?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/pouring-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-pouring 2s linear infinite; } @keyframes wx-fall-pouring { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 50px 200px, 0 0, center; } 50% { background-position: center, 200px 800px, 100px 400px, 0 0, center; } 75% { background-position: center, 300px 1200px, 150px 600px, 0 0, center; } 100% { background-position: center, 400px 1600px, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-pour-still.png?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/pouring-DN-front.webp?v=15'); } }\", 'storm': \"ha-card { background: url('/local/zizkov/anim/storm-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/storm-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite, wx-flash 7s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-pour.webp?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/storm-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-storm 2s linear infinite; } @keyframes wx-fall-storm { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 50px 200px, 0 0, center; } 50% { background-position: center, 200px 800px, 100px 400px, 0 0, center; } 75% { background-position: center, 300px 1200px, 150px 600px, 0 0, center; } 100% { background-position: center, 400px 1600px, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-pour-still.png?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/storm-DN-front.webp?v=15'); } }\", 'sleet': \"ha-card { background: url('/local/zizkov/anim/sleet-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/sleet-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-sleet.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sleet-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-sleet 4s linear infinite; } @keyframes wx-fall-sleet { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 10px 50px, 0 0, center; } 50% { background-position: center, 200px 800px, 0px 100px, 0 0, center; } 75% { background-position: center, 300px 1200px, -10px 150px, 0 0, center; } 100% { background-position: center, 400px 1600px, 0px 200px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-sleet-still.png?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sleet-DN-front.webp?v=15'); } }\", 'snowy': \"ha-card { background: url('/local/zizkov/anim/snowy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/snowy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-snow.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), url('/local/zizkov/anim/snow-far.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/snowy-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-snowy 10s linear infinite; } @keyframes wx-fall-snowy { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 14px 100px, 6px 50px, 0 0, center; } 50% { background-position: center, 0px 200px, 0px 100px, 0 0, center; } 75% { background-position: center, -14px 300px, -6px 150px, 0 0, center; } 100% { background-position: center, 0px 400px, 0px 200px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-snow-still.png?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), url('/local/zizkov/anim/snow-far.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/snowy-DN-front.webp?v=15'); } }\"} %}\n{% set a = states.sensor.weather_ahead.attributes if states.sensor.weather_ahead is not none else {} %}\n{% set sc = a.get('scene') if a.get('scene') in fx else 'cloudy' %}\n{% set dn = 'day' if is_state('sun.sun', 'above_horizon') else 'night' %}\n{% set words = {'clear-night': 'clear', 'sunny': 'sunny', 'partlycloudy': 'partly cloudy', 'cloudy': 'cloudy', 'fog': 'fog', 'rainy': 'rain', 'pouring': 'heavy rain', 'lightning': 'thunder', 'lightning-rainy': 'thunderstorms', 'hail': 'hail', 'snowy': 'snow', 'snowy-rainy': 'sleet', 'windy': 'windy', 'windy-variant': 'windy', 'exceptional': 'unusual weather'} %}\n{% set ahead = words.get(states('sensor.weather_ahead')) %}\n{% set ahead = 'clear' if ahead == 'sunny' and dn == 'night' else ahead %}\nha-card {\n  position: relative; overflow: hidden; isolation: isolate;\n  --primary-text-color: #fff;\n  --secondary-text-color: rgba(255,255,255,.88);\n  color: #fff;\n  text-shadow: 0 1px 4px rgba(0,0,0,.75);\n}\nha-card > * { position: relative; z-index: 2; }\n{{ fx[sc] | replace('DN', dn) }}\n@keyframes wx-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }\n@keyframes wx-flash { 0%, 86%, 89%, 92%, 100% { filter: brightness(1); } 87% { filter: brightness(2.4); } 90.5% { filter: brightness(1.9); } }\n@media (prefers-reduced-motion: reduce) { ha-card::before, ha-card::after { animation: none !important; } }\n{% if ahead %}.name { font-size: 0 !important; }\n.name::after { content: 'Next 3 h: {{ ahead }}'; font-size: var(--ha-font-size-m, 14px); }{% endif %}\n"
-     },
+     "type": "weather-forecast",
      "entity": "weather.home",
      "forecast_type": "daily",
+     "show_current": true,
+     "show_forecast": true,
      "grid_options": {
       "columns": "full"
      },
-     "show_current": true,
-     "show_forecast": true,
-     "type": "weather-forecast"
+     "card_mod": {
+      "style": "{% set fx = {'sunny': \"ha-card { background: url('/local/zizkov/anim/sunny-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sunny-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'partlycloudy': \"ha-card { background: url('/local/zizkov/anim/partlycloudy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/partlycloudy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 150s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/partlycloudy-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'cloudy': \"ha-card { background: url('/local/zizkov/anim/cloudy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/cloudy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/cloudy-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'fog': \"ha-card { background: url('/local/zizkov/anim/fog-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/fog-DN-front.webp?v=15'); background-size: 100% 100%, cover; background-repeat: no-repeat, no-repeat; background-position: 0 0, center; }\", 'windy': \"ha-card { background: url('/local/zizkov/anim/windy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/windy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 50s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/wind-DN.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/windy-DN-front.webp?v=15'); background-size: 400px 200px, 100% 100%, cover; background-repeat: repeat, no-repeat, no-repeat; background-position: 0 0, 0 0, center; animation: wx-fall-windy 3s linear infinite; } @keyframes wx-fall-windy { 0% { background-position: 0px 0px, 0 0, center; } 25% { background-position: 200px 0px, 0 0, center; } 50% { background-position: 400px 0px, 0 0, center; } 75% { background-position: 600px 0px, 0 0, center; } 100% { background-position: 800px 0px, 0 0, center; } }\", 'rainy': \"ha-card { background: url('/local/zizkov/anim/rainy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/rainy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-rain.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/rainy-DN-front.webp?v=15'); background-size: cover, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, center; animation: wx-fall-rainy 1.4s linear infinite; } @keyframes wx-fall-rainy { 0% { background-position: center, 0px 0px, 0 0, center; } 25% { background-position: center, 50px 200px, 0 0, center; } 50% { background-position: center, 100px 400px, 0 0, center; } 75% { background-position: center, 150px 600px, 0 0, center; } 100% { background-position: center, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-rain-still.png?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/rainy-DN-front.webp?v=15'); } }\", 'pouring': \"ha-card { background: url('/local/zizkov/anim/pouring-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/pouring-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-pour.webp?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/pouring-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-pouring 2s linear infinite; } @keyframes wx-fall-pouring { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 50px 200px, 0 0, center; } 50% { background-position: center, 200px 800px, 100px 400px, 0 0, center; } 75% { background-position: center, 300px 1200px, 150px 600px, 0 0, center; } 100% { background-position: center, 400px 1600px, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-pour-still.png?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/pouring-DN-front.webp?v=15'); } }\", 'storm': \"ha-card { background: url('/local/zizkov/anim/storm-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/storm-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite, wx-flash 7s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-pour.webp?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/storm-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-storm 2s linear infinite; } @keyframes wx-fall-storm { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 50px 200px, 0 0, center; } 50% { background-position: center, 200px 800px, 100px 400px, 0 0, center; } 75% { background-position: center, 300px 1200px, 150px 600px, 0 0, center; } 100% { background-position: center, 400px 1600px, 200px 800px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-pour-still.png?v=15'), url('/local/zizkov/anim/rain-heavy.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/storm-DN-front.webp?v=15'); } }\", 'sleet': \"ha-card { background: url('/local/zizkov/anim/sleet-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/sleet-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-sleet.webp?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sleet-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-sleet 4s linear infinite; } @keyframes wx-fall-sleet { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 100px 400px, 10px 50px, 0 0, center; } 50% { background-position: center, 200px 800px, 0px 100px, 0 0, center; } 75% { background-position: center, 300px 1200px, -10px 150px, 0 0, center; } 100% { background-position: center, 400px 1600px, 0px 200px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-sleet-still.png?v=15'), url('/local/zizkov/anim/rain-light.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/sleet-DN-front.webp?v=15'); } }\", 'snowy': \"ha-card { background: url('/local/zizkov/anim/snowy-DN-back.jpg?v=15') center / cover no-repeat !important; } ha-card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 200%; z-index: 0; pointer-events: none; background: url('/local/zizkov/anim/snowy-DN-clouds.webp?v=15') 0 0 / 50% 100% repeat-x; animation: wx-drift 270s linear infinite; will-change: transform; } ha-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url('/local/zizkov/anim/glass-snow.webp?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), url('/local/zizkov/anim/snow-far.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/snowy-DN-front.webp?v=15'); background-size: cover, 200px 200px, 200px 200px, 100% 100%, cover; background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat; background-position: center, 0 0, 0 0, 0 0, center; animation: wx-fall-snowy 10s linear infinite; } @keyframes wx-fall-snowy { 0% { background-position: center, 0px 0px, 0px 0px, 0 0, center; } 25% { background-position: center, 14px 100px, 6px 50px, 0 0, center; } 50% { background-position: center, 0px 200px, 0px 100px, 0 0, center; } 75% { background-position: center, -14px 300px, -6px 150px, 0 0, center; } 100% { background-position: center, 0px 400px, 0px 200px, 0 0, center; } } @media (prefers-reduced-motion: reduce) { ha-card::after { background-image: url('/local/zizkov/anim/glass-snow-still.png?v=15'), url('/local/zizkov/anim/snow-near.webp?v=15'), url('/local/zizkov/anim/snow-far.webp?v=15'), linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.18) 55%, rgba(0,0,0,.62) 100%), url('/local/zizkov/anim/snowy-DN-front.webp?v=15'); } }\"} %}\n{% set a = states.sensor.weather_ahead.attributes if states.sensor.weather_ahead is not none else {} %}\n{% set sc = a.get('scene') if a.get('scene') in fx else 'cloudy' %}\n{% set dn = 'day' if is_state('sun.sun', 'above_horizon') else 'night' %}\n{% set words = {'clear-night': 'clear', 'sunny': 'sunny', 'partlycloudy': 'partly cloudy', 'cloudy': 'cloudy', 'fog': 'fog', 'rainy': 'rain', 'pouring': 'heavy rain', 'lightning': 'thunder', 'lightning-rainy': 'thunderstorms', 'hail': 'hail', 'snowy': 'snow', 'snowy-rainy': 'sleet', 'windy': 'windy', 'windy-variant': 'windy', 'exceptional': 'unusual weather'} %}\n{% set ahead = words.get(states('sensor.weather_ahead')) %}\n{% set ahead = 'clear' if ahead == 'sunny' and dn == 'night' else ahead %}\nha-card {\n  position: relative; overflow: hidden; isolation: isolate;\n  --primary-text-color: #fff;\n  --secondary-text-color: rgba(255,255,255,.88);\n  color: #fff;\n  text-shadow: 0 1px 4px rgba(0,0,0,.75);\n}\nha-card > * { position: relative; z-index: 2; }\n{{ fx[sc] | replace('DN', dn) }}\n@keyframes wx-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }\n@keyframes wx-flash { 0%, 86%, 89%, 92%, 100% { filter: brightness(1); } 87% { filter: brightness(2.4); } 90.5% { filter: brightness(1.9); } }\n@media (prefers-reduced-motion: reduce) { ha-card::before, ha-card::after { animation: none !important; } }\n{% if ahead %}.name { font-size: 0 !important; }\n.name::after { content: 'Next 3 h: {{ ahead }}'; font-size: var(--ha-font-size-m, 14px); }{% endif %}\n"
+     }
     },
     {
+     "type": "heading",
      "heading": "Quick actions",
-     "icon": "mdi:gesture-tap",
-     "type": "heading"
+     "icon": "mdi:gesture-tap"
     },
     {
-     "grid_options": {
-      "columns": 6,
-      "rows": "auto"
-     },
+     "type": "custom:button-card",
+     "template": "vg_action",
+     "name": "All lights off",
      "icon": "mdi:lightbulb-group-off-outline",
      "label": "[[[ var n = 0; for (var id in states) { if (id.indexOf('light.') !== 0) continue; var e = hass.entities[id]; if (!e || e.hidden || e.entity_category || e.platform === 'magic_areas') continue; if (!e.area_id && !(e.device_id && hass.devices[e.device_id] && hass.devices[e.device_id].area_id)) continue; if (states[id].attributes.entity_id) continue; if (states[id].state === 'on') n++; } return n ? n + (n === 1 ? ' light is on' : ' lights are on') : 'Everything is off'; ]]]",
-     "name": "All lights off",
      "tap_action": {
       "action": "perform-action",
-      "confirmation": {
-       "text": "Turn off every light in the house?"
-      },
       "perform_action": "light.turn_off",
       "target": {
        "floor_id": [
         "lower_floor",
         "upper_floor"
        ]
+      },
+      "confirmation": {
+       "text": "Turn off every light in the house?"
       }
      },
-     "template": "vg_action",
-     "type": "custom:button-card"
-    },
-    {
      "grid_options": {
       "columns": 6,
       "rows": "auto"
-     },
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_action",
+     "name": "Ask",
      "icon": "mdi:microphone-message",
      "label": "Talk to the house",
-     "name": "Ask",
      "tap_action": {
       "action": "assist"
      },
-     "template": "vg_action",
-     "type": "custom:button-card"
+     "grid_options": {
+      "columns": 6,
+      "rows": "auto"
+     }
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 2,
    "background": {
     "color": "red",
     "opacity": 12
    },
-   "cards": [
-    {
-     "cards": [
-      {
-       "card": {
-        "columns": 1,
-        "square": false,
-        "type": "grid"
-       },
-       "card_param": "cards",
-       "filter": {
-        "template": "\n{%- set word = {'moisture': 'Water leak', 'smoke': 'Smoke', 'gas': 'Gas', 'carbon_monoxide': 'Carbon monoxide', 'safety': 'Safety alarm'} -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in', word.keys() | list) | selectattr('state','eq','on') -%}\n{%- if s.entity_id != 'binary_sensor.any_safety_alarm' -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': s.entity_id, 'name': word[s.attributes.device_class] ~ ' — ' ~ (area_name(s.entity_id) if area_id(s.entity_id) else s.name), 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{%- for e, label, icon in [('binary_sensor.water_never_rested', 'Water running for 24 h — check for a leak', 'mdi:water-alert'), ('binary_sensor.water_meter_silent', 'Water meter not reporting', 'mdi:access-point-off'), ('binary_sensor.water_meter_rejecting', 'Water meter readings rejected', 'mdi:water-alert')] if is_state(e, 'on') -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': label, 'icon': icon, 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endfor -%}\n{{ ns.l }}"
-       },
-       "grid_options": {
-        "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
-      },
-      {
-       "card": {
-        "columns": 1,
-        "square": false,
-        "type": "grid"
-       },
-       "card_param": "cards",
-       "filter": {
-        "template": "\n{%- set ns = namespace(l=[]) -%}\n{%- for e in states('sensor.any_safety_sensor_silent').split(', ') if e not in ['none', 'unavailable', 'unknown', ''] -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': 'Not reporting — ' ~ (state_attr(e, 'friendly_name') or e) ~ (' (' ~ area_name(e) ~ ')' if area_name(e) else ''), 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endfor -%}\n{{ ns.l }}"
-       },
-       "grid_options": {
-        "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "sensor.any_safety_sensor_silent",
-         "state_not": [
-          "none",
-          "unavailable",
-          "unknown"
-         ]
-        }
-       ]
-      },
-      {
-       "color": "red",
-       "entity": "alarm_control_panel.home",
-       "features": [
-        {
-         "modes": [
-          "armed_home",
-          "armed_away"
-         ],
-         "type": "alarm-modes"
-        }
-       ],
-       "grid_options": {
-        "columns": 12
-       },
-       "icon": "mdi:shield-alert",
-       "name": "Alarm triggered",
-       "type": "tile",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "alarm_control_panel.home",
-         "state": "triggered"
-        }
-       ]
-      },
-      {
-       "card": {
-        "columns": 1,
-        "square": false,
-        "type": "grid"
-       },
-       "card_param": "cards",
-       "filter": {
-        "template": "\n{%- set ns = namespace(l=[]) -%}\n{%- for e in states('sensor.any_low_battery').split(', ') if e not in ['none', 'unavailable', 'unknown', ''] -%}\n{%- if e.startswith('+') -%}\n{%- set ns.l = ns.l + [{'type': 'markdown', 'content': e}] -%}\n{%- else -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': 'Battery low — ' ~ ((state_attr(e, 'friendly_name') or e) | replace(' Battery', '')), 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.l }}"
-       },
-       "grid_options": {
-        "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "sensor.any_low_battery",
-         "state_not": [
-          "none",
-          "unavailable",
-          "unknown"
-         ]
-        }
-       ]
-      },
-      {
-       "content": "{% set ns = namespace(mould=[], health=[], air=[]) %}{% set rooms = [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% set page = {'living_room': 'living-room', 'office': 'guest-room', 'bedroom': 'bedroom', 'kid1': 'kid1', 'kid2': 'kid2'} %}{% set walls = [('Living room','living_room','living-room'),('Office','office','guest-room'),('Corridor','corridor','corridor'),('Bedroom','bedroom','bedroom'),('Kids room 1','kid1','kid1'),('Kids room 2','kid2','kid2'),('Bathroom','bathroom','bathroom')] %}{% for name, m, pg in walls %}{% set e = 'sensor.climate_mould_' ~ m %}{% set v = states(e) | float(-1) %}{% if v >= 75 %}{% set ws = state_attr(e, 'estimated_critical_temp') %}{% set dw = state_attr(e, 'dewpoint') %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ pg ~ ') coldest wall ' ~ v | round(0) | int ~ '% humid' ~ ((' (≈' ~ ws | float | round(1) ~ ' °C, dew point ' ~ dw | float | round(1) ~ ' °C)') if is_number(ws) and is_number(dw) else '') ~ (' — mould grows above 80%: air it wide 5 min, keep it warm, furniture off the outside walls' if v >= 80 else ' — nearing the 80% mould line: air it wide 5 min')] %}{% endif %}{% endfor %}{% for p in label_entities('wall_probe') %}{% set v = states(p) | float(-1) %}{% if p.endswith('_humidity') and v >= 75 %}{% set ns.mould = ns.mould + ['**' ~ (area_name(p) or 'Wall probe') ~ ' corner (measured)** ' ~ v | round(0) | int ~ '% humid' ~ (' — mould grows above 80%' if v >= 80 else ' — nearing the 80% mould line')] %}{% endif %}{% endfor %}{% for name, r in rooms %}{% set t = states('sensor.climate_temp_' ~ r) | float(-99) %}{% set h = states('sensor.climate_humidity_' ~ r) | float(-1) %}{% if t > -90 and h >= 0 %}{% set g = (17.27 * t / (237.7 + t)) + log(h / 100) %}{% set dp = 237.7 * g / (17.27 - g) %}{% set sp = t - dp %}{% if h >= 70 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — damp air; walls and corners get wet first'] %}{% elif h >= 65 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — drifting toward mould territory'] %}{% endif %}{% if sp < 3 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') only ' ~ sp | round(1) ~ ' °C above its dew point — condensation on any cooler surface'] %}{% endif %}{% if h < 30 %}{% set ns.health = ns.health + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — dry enough to irritate airways; air in short bursts, not tilted'] %}{% endif %}{% if t < 16 %}{% set ns.health = ns.health + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ t | round(1) ~ ' °C — cold enough to be a health risk, not just uncomfortable'] %}{% endif %}{% endif %}{% endfor %}{% for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','carbon_dioxide') | list %}{% if s.state | float(0) >= 1400 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' ppm CO₂ — ventilate'] %}{% elif s.state | float(0) >= 1000 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' ppm CO₂ — stuffy'] %}{% endif %}{% endfor %}{% for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','pm25') | rejectattr('entity_id','search','openweathermap') | list %}{% if s.state | float(0) >= 25 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' µg/m³ PM2.5'] %}{% endif %}{% endfor %}{% set aqi = states('sensor.outside_openweathermap_air_quality_index') | int(0) %}{% if aqi >= 4 %}{% set ns.air = ns.air + ['Outdoor air quality **' ~ aqi ~ '/5** — keep windows shut; do not ventilate to cool'] %}{% endif %}{% if ns.mould %}🦠 **Damp / mould risk**\n{% for x in ns.mould %}- {{ x }}\n{% endfor %}\n{% endif %}{% if ns.health %}🫁 **Health**\n{% for x in ns.health %}- {{ x }}\n{% endfor %}\n{% endif %}{% if ns.air %}🌫️ **Air quality**\n{% for x in ns.air %}- {{ x }}\n{% endfor %}{% endif %}",
-       "type": "markdown",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "binary_sensor.climate_health_risk",
-         "state": "on"
-        }
-       ]
-      },
-      {
-       "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
-       "grid_options": {
-        "columns": 6,
-        "rows": 1
-       },
-       "icon": "mdi:air-filter",
-       "name": "Air purifier filter",
-       "template": "vg_stat",
-       "type": "custom:button-card",
-       "visibility": [
-        {
-         "below": 15,
-         "condition": "numeric_state",
-         "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining"
-        }
-       ]
-      }
-     ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
-     "expander-card-display": "grid",
-     "gap": "0px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "padding": "0",
-     "title-card": {
-      "heading": "Needs attention",
-      "icon": "mdi:alert-circle-outline",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
-    }
-   ],
-   "column_span": 2,
-   "type": "grid",
    "visibility": [
     {
      "condition": "or",
@@ -678,9 +530,9 @@
        "state": "on"
       },
       {
-       "below": 15,
        "condition": "numeric_state",
-       "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining"
+       "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
+       "below": 15
       },
       {
        "condition": "state",
@@ -699,237 +551,385 @@
       }
      ]
     }
+   ],
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": true,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "grid_options": {
+      "columns": "full"
+     },
+     "title-card": {
+      "type": "heading",
+      "heading": "Needs attention",
+      "icon": "mdi:alert-circle-outline"
+     },
+     "cards": [
+      {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "grid",
+        "columns": 1,
+        "square": false
+       },
+       "card_param": "cards",
+       "show_empty": false,
+       "filter": {
+        "template": "\n{%- set word = {'moisture': 'Water leak', 'smoke': 'Smoke', 'gas': 'Gas', 'carbon_monoxide': 'Carbon monoxide', 'safety': 'Safety alarm'} -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in', word.keys() | list) | selectattr('state','eq','on') -%}\n{%- if s.entity_id != 'binary_sensor.any_safety_alarm' -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': s.entity_id, 'name': word[s.attributes.device_class] ~ ' — ' ~ (area_name(s.entity_id) if area_id(s.entity_id) else s.name), 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{%- for e, label, icon in [('binary_sensor.water_never_rested', 'Water running for 24 h — check for a leak', 'mdi:water-alert'), ('binary_sensor.water_meter_silent', 'Water meter not reporting', 'mdi:access-point-off'), ('binary_sensor.water_meter_rejecting', 'Water meter readings rejected', 'mdi:water-alert')] if is_state(e, 'on') -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': label, 'icon': icon, 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endfor -%}\n{{ ns.l }}"
+       },
+       "grid_options": {
+        "columns": "full"
+       }
+      },
+      {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "grid",
+        "columns": 1,
+        "square": false
+       },
+       "card_param": "cards",
+       "show_empty": false,
+       "grid_options": {
+        "columns": "full"
+       },
+       "filter": {
+        "template": "\n{%- set ns = namespace(l=[]) -%}\n{%- for e in states('sensor.any_safety_sensor_silent').split(', ') if e not in ['none', 'unavailable', 'unknown', ''] -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': 'Not reporting — ' ~ (state_attr(e, 'friendly_name') or e) ~ (' (' ~ area_name(e) ~ ')' if area_name(e) else ''), 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endfor -%}\n{{ ns.l }}"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.any_safety_sensor_silent",
+         "state_not": [
+          "none",
+          "unavailable",
+          "unknown"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "alarm_control_panel.home",
+       "name": "Alarm triggered",
+       "icon": "mdi:shield-alert",
+       "color": "red",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "alarm-modes",
+         "modes": [
+          "armed_home",
+          "armed_away"
+         ]
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "alarm_control_panel.home",
+         "state": "triggered"
+        }
+       ]
+      },
+      {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "grid",
+        "columns": 1,
+        "square": false
+       },
+       "card_param": "cards",
+       "show_empty": false,
+       "grid_options": {
+        "columns": "full"
+       },
+       "filter": {
+        "template": "\n{%- set ns = namespace(l=[]) -%}\n{%- for e in states('sensor.any_low_battery').split(', ') if e not in ['none', 'unavailable', 'unknown', ''] -%}\n{%- if e.startswith('+') -%}\n{%- set ns.l = ns.l + [{'type': 'markdown', 'content': e}] -%}\n{%- else -%}\n{%- set ns.l = ns.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': e, 'name': 'Battery low — ' ~ ((state_attr(e, 'friendly_name') or e) | replace(' Battery', '')), 'tap_action': {'action': 'more-info'}, 'grid_options': {'columns': 12, 'rows': 1}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.l }}"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.any_low_battery",
+         "state_not": [
+          "none",
+          "unavailable",
+          "unknown"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "{% set ns = namespace(mould=[], health=[], air=[]) %}{% set rooms = [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% set page = {'living_room': 'living-room', 'office': 'guest-room', 'bedroom': 'bedroom', 'kid1': 'kid1', 'kid2': 'kid2'} %}{% from 'humidity.jinja' import airing_line, humidity_need %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set adv = namespace(t={}) %}{% for name, r in rooms %}{% set adv.t = dict(adv.t, **{r: airing_line(humidity_need(states('sensor.climate_humidity_' ~ r), states('sensor.climate_mould_' ~ r)), states('sensor.climate_airing_effect_' ~ r), states('sensor.climate_airing_minutes_' ~ r), states('sensor.climate_humidity_verdict_' ~ r), ot) | trim}) %}{% endfor %}{% set walls = [('Living room','living_room','living-room'),('Office','office','guest-room'),('Corridor','corridor','corridor'),('Bedroom','bedroom','bedroom'),('Kids room 1','kid1','kid1'),('Kids room 2','kid2','kid2'),('Bathroom','bathroom','bathroom')] %}{% for name, m, pg in walls %}{% set e = 'sensor.climate_mould_' ~ m %}{% set v = states(e) | float(-1) %}{% if v >= 75 %}{% set ws = state_attr(e, 'estimated_critical_temp') %}{% set dw = state_attr(e, 'dewpoint') %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ pg ~ ') coldest wall ' ~ v | round(0) | int ~ '% humid' ~ ((' (≈' ~ ws | float | round(1) ~ ' °C, dew point ' ~ dw | float | round(1) ~ ' °C)') if is_number(ws) and is_number(dw) else '') ~ (' — mould grows above 80%: ' ~ (adv.t.get(m) or 'air it wide 5 min') ~ ', keep it warm, furniture off the outside walls' if v >= 80 else ' — nearing the 80% mould line: ' ~ (adv.t.get(m) or 'air it wide 5 min'))] %}{% endif %}{% endfor %}{% for p in label_entities('wall_probe') %}{% set v = states(p) | float(-1) %}{% if p.endswith('_humidity') and v >= 75 %}{% set ns.mould = ns.mould + ['**' ~ (area_name(p) or 'Wall probe') ~ ' corner (measured)** ' ~ v | round(0) | int ~ '% humid' ~ (' — mould grows above 80%' if v >= 80 else ' — nearing the 80% mould line')] %}{% endif %}{% endfor %}{% for name, r in rooms %}{% set t = states('sensor.climate_temp_' ~ r) | float(-99) %}{% set h = states('sensor.climate_humidity_' ~ r) | float(-1) %}{% if t > -90 and h >= 0 %}{% set g = (17.27 * t / (237.7 + t)) + log(h / 100) %}{% set dp = 237.7 * g / (17.27 - g) %}{% set sp = t - dp %}{% if h >= 70 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — damp air; walls and corners get wet first' ~ ((': ' ~ adv.t.get(r)) if adv.t.get(r) else '')] %}{% elif h >= 65 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — drifting toward mould territory' ~ ((': ' ~ adv.t.get(r)) if adv.t.get(r) else '')] %}{% endif %}{% if sp < 3 %}{% set ns.mould = ns.mould + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') only ' ~ sp | round(1) ~ ' °C above its dew point — condensation on any cooler surface'] %}{% endif %}{% if h < 30 %}{% set ns.health = ns.health + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ h ~ '% RH — dry enough to irritate airways; ' ~ (adv.t.get(r) or 'air in short bursts, not tilted')] %}{% endif %}{% if t < 16 %}{% set ns.health = ns.health + ['[**' ~ name ~ '**](/lovelace/' ~ page.get(r, 'home') ~ ') ' ~ t | round(1) ~ ' °C — cold enough to be a health risk, not just uncomfortable'] %}{% endif %}{% endif %}{% endfor %}{% for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','carbon_dioxide') | list %}{% if s.state | float(0) >= 1400 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' ppm CO₂ — ventilate'] %}{% elif s.state | float(0) >= 1000 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' ppm CO₂ — stuffy'] %}{% endif %}{% endfor %}{% for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','pm25') | rejectattr('entity_id','search','openweathermap') | list %}{% if s.state | float(0) >= 25 %}{% set ns.air = ns.air + ['**' ~ s.name ~ '** ' ~ s.state ~ ' µg/m³ PM2.5'] %}{% endif %}{% endfor %}{% set aqi = states('sensor.outside_openweathermap_air_quality_index') | int(0) %}{% if aqi >= 4 %}{% set ns.air = ns.air + ['Outdoor air quality **' ~ aqi ~ '/5** — keep windows shut; do not ventilate to cool'] %}{% endif %}{% if ns.mould %}🦠 **Damp / mould risk**\n{% for x in ns.mould %}- {{ x }}\n{% endfor %}\n{% endif %}{% if ns.health %}🫁 **Health**\n{% for x in ns.health %}- {{ x }}\n{% endfor %}\n{% endif %}{% if ns.air %}🌫️ **Air quality**\n{% for x in ns.air %}- {{ x }}\n{% endfor %}{% endif %}",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.climate_health_risk",
+         "state": "on"
+        }
+       ]
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
+       "name": "Air purifier filter",
+       "icon": "mdi:air-filter",
+       "visibility": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
+         "below": 15
+        }
+       ],
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      }
+     ],
+     "expander-card-display": "grid",
+     "gap": "0px"
+    }
    ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "custom:expander-card",
+     "title-card": {
+      "type": "heading",
+      "heading": "Downstairs",
+      "icon": "mdi:home-floor-1"
+     },
+     "title-card-clickable": true,
+     "expanded": true,
+     "storage-id": "home-floor-downstairs",
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
      "cards": [
       {
+       "type": "custom:auto-entities",
        "card": {
+        "type": "grid",
         "columns": 3,
-        "square": false,
-        "type": "grid"
+        "square": false
        },
        "card_param": "cards",
-       "filter": {
-        "template": "{%- set ov = config.get('rooms', {}) -%}{%- set ars = floor_areas(config.get('floor')) -%}{%- set known = ov.keys() | list -%}{%- set order = (known | select('in', ars) | list) + (ars | reject('in', known) | sort | list) -%}{%- set ns = namespace(out=[]) -%}{%- for a in order if area_entities(a) | count > 0 -%}{%- set o = ov.get(a, {}) -%}{%- set nav = ('/lovelace/' ~ o.get('page')) if o.get('page') else ('/config/areas/area/' ~ a) -%}{%- set card = {'type': 'custom:button-card', 'template': 'vg_room_card', 'name': o.get('name') or area_name(a), 'variables': {'area': a, 'page': nav, 'special': o.get('special', '')}} -%}{%- if o.get('icon') %}{% set card = dict(card, icon=o.get('icon')) %}{% endif -%}{%- set ns.out = ns.out + [card] -%}{%- endfor -%}{{ ns.out }}"
-       },
+       "show_empty": false,
        "floor": "lower_floor",
-       "grid_options": {
-        "columns": "full"
-       },
        "rooms": {
-        "bedroom": {
-         "icon": "mdi:desk",
-         "name": "Office",
-         "page": "guest-room"
-        },
-        "corridor": {
-         "icon": "mdi:stairs",
-         "name": "Corridor",
-         "page": "corridor"
+        "living_room": {
+         "name": "Living room",
+         "icon": "mdi:sofa-outline",
+         "page": "living-room"
         },
         "kitchen": {
-         "icon": "mdi:countertop-outline",
          "name": "Kitchen",
+         "icon": "mdi:countertop-outline",
          "page": "kitchen",
          "special": "kitchen"
         },
-        "laundry_room": {
-         "icon": "mdi:washing-machine",
-         "name": "Laundry",
-         "page": "laundry-room"
+        "bedroom": {
+         "name": "Office",
+         "icon": "mdi:desk",
+         "page": "guest-room"
         },
-        "living_room": {
-         "icon": "mdi:sofa-outline",
-         "name": "Living room",
-         "page": "living-room"
-        },
-        "shower": {
-         "icon": "mdi:shower-head",
-         "name": "Shower",
-         "page": "shower",
-         "special": "shower"
+        "corridor": {
+         "name": "Corridor",
+         "icon": "mdi:stairs",
+         "page": "corridor"
         },
         "stairs": {
-         "icon": "mdi:stairs-down",
          "name": "Stairs",
+         "icon": "mdi:stairs-down",
          "page": "stairs"
+        },
+        "laundry_room": {
+         "name": "Laundry",
+         "icon": "mdi:washing-machine",
+         "page": "laundry-room"
+        },
+        "shower": {
+         "name": "Shower",
+         "icon": "mdi:shower-head",
+         "page": "shower",
+         "special": "shower"
         }
        },
-       "show_empty": false,
-       "type": "custom:auto-entities"
-      }
-     ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
-     "expander-card-display": "grid",
-     "gap": "0px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "padding": "0",
-     "storage-id": "home-floor-downstairs",
-     "title-card": {
-      "heading": "Downstairs",
-      "icon": "mdi:home-floor-1",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
-    }
-   ],
-   "column_span": 1,
-   "type": "grid"
-  },
-  {
-   "cards": [
-    {
-     "cards": [
-      {
-       "card": {
-        "columns": 3,
-        "square": false,
-        "type": "grid"
-       },
-       "card_param": "cards",
        "filter": {
         "template": "{%- set ov = config.get('rooms', {}) -%}{%- set ars = floor_areas(config.get('floor')) -%}{%- set known = ov.keys() | list -%}{%- set order = (known | select('in', ars) | list) + (ars | reject('in', known) | sort | list) -%}{%- set ns = namespace(out=[]) -%}{%- for a in order if area_entities(a) | count > 0 -%}{%- set o = ov.get(a, {}) -%}{%- set nav = ('/lovelace/' ~ o.get('page')) if o.get('page') else ('/config/areas/area/' ~ a) -%}{%- set card = {'type': 'custom:button-card', 'template': 'vg_room_card', 'name': o.get('name') or area_name(a), 'variables': {'area': a, 'page': nav, 'special': o.get('special', '')}} -%}{%- if o.get('icon') %}{% set card = dict(card, icon=o.get('icon')) %}{% endif -%}{%- set ns.out = ns.out + [card] -%}{%- endfor -%}{{ ns.out }}"
        },
-       "floor": "upper_floor",
        "grid_options": {
         "columns": "full"
-       },
-       "rooms": {
-        "bathroom": {
-         "icon": "mdi:bathtub-outline",
-         "name": "Bathroom",
-         "page": "bathroom"
-        },
-        "bedroom_2": {
-         "icon": "mdi:bed-king-outline",
-         "name": "Bedroom",
-         "page": "bedroom"
-        },
-        "closet": {
-         "icon": "mdi:hanger",
-         "name": "Closet",
-         "page": "closet"
-        },
-        "kid2_room": {
-         "icon": "mdi:teddy-bear",
-         "name": "Kids room 2",
-         "page": "kid2"
-        },
-        "hallway": {
-         "icon": "mdi:stairs-up",
-         "name": "Hallway",
-         "page": "hallway"
-        },
-        "kid1_room": {
-         "icon": "mdi:bed-single-outline",
-         "name": "Kids room 1",
-         "page": "kid1"
-        },
-        "tea_room": {
-         "icon": "mdi:tea-outline",
-         "name": "Tea room",
-         "page": "tea-room"
-        }
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
+       }
       }
      ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
-     "expander-card-display": "grid",
-     "gap": "0px",
      "grid_options": {
       "columns": "full"
      },
-     "padding": "0",
-     "storage-id": "home-floor-upstairs",
-     "title-card": {
-      "heading": "Upstairs",
-      "icon": "mdi:home-floor-2",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
+     "expander-card-display": "grid",
+     "gap": "0px"
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "custom:expander-card",
+     "title-card": {
+      "type": "heading",
+      "heading": "Upstairs",
+      "icon": "mdi:home-floor-2"
+     },
+     "title-card-clickable": true,
+     "expanded": true,
+     "storage-id": "home-floor-upstairs",
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
      "cards": [
       {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "grid",
+        "columns": 3,
+        "square": false
+       },
+       "card_param": "cards",
+       "show_empty": false,
+       "floor": "upper_floor",
+       "rooms": {
+        "bedroom_2": {
+         "name": "Bedroom",
+         "icon": "mdi:bed-king-outline",
+         "page": "bedroom"
+        },
+        "kid1_room": {
+         "name": "Kids room 1",
+         "icon": "mdi:bed-single-outline",
+         "page": "kid1"
+        },
+        "kid2_room": {
+         "name": "Kids room 2",
+         "icon": "mdi:teddy-bear",
+         "page": "kid2"
+        },
+        "hallway": {
+         "name": "Hallway",
+         "icon": "mdi:stairs-up",
+         "page": "hallway"
+        },
+        "bathroom": {
+         "name": "Bathroom",
+         "icon": "mdi:bathtub-outline",
+         "page": "bathroom"
+        },
+        "closet": {
+         "name": "Closet",
+         "icon": "mdi:hanger",
+         "page": "closet"
+        },
+        "tea_room": {
+         "name": "Tea room",
+         "icon": "mdi:tea-outline",
+         "page": "tea-room"
+        }
+       },
+       "filter": {
+        "template": "{%- set ov = config.get('rooms', {}) -%}{%- set ars = floor_areas(config.get('floor')) -%}{%- set known = ov.keys() | list -%}{%- set order = (known | select('in', ars) | list) + (ars | reject('in', known) | sort | list) -%}{%- set ns = namespace(out=[]) -%}{%- for a in order if area_entities(a) | count > 0 -%}{%- set o = ov.get(a, {}) -%}{%- set nav = ('/lovelace/' ~ o.get('page')) if o.get('page') else ('/config/areas/area/' ~ a) -%}{%- set card = {'type': 'custom:button-card', 'template': 'vg_room_card', 'name': o.get('name') or area_name(a), 'variables': {'area': a, 'page': nav, 'special': o.get('special', '')}} -%}{%- if o.get('icon') %}{% set card = dict(card, icon=o.get('icon')) %}{% endif -%}{%- set ns.out = ns.out + [card] -%}{%- endfor -%}{{ ns.out }}"
+       },
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "grid_options": {
+      "columns": "full"
+     },
+     "expander-card-display": "grid",
+     "gap": "0px"
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": true,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "grid_options": {
+      "columns": "full"
+     },
+     "title-card": {
+      "type": "heading",
+      "heading": "Comfort",
+      "icon": "mdi:home-thermometer-outline"
+     },
+     "storage-id": "home-comfort",
+     "cards": [
+      {
+       "type": "custom:auto-entities",
        "card": {
         "type": "vertical-stack"
        },
        "card_param": "cards",
+       "show_empty": false,
        "filter": {
         "template": "{%- set night = is_state('binary_sensor.lighting_night', 'on') -%}{%- set ns = namespace(r=[]) -%}{%- for s in states.input_boolean | selectattr('object_id', 'match', 'climate_room_') | selectattr('state', 'eq', 'on') -%}{%- set room = s.object_id[13:] -%}{%- set t = ('input_number.climate_target_night_' if night else 'input_number.climate_target_day_') ~ room -%}{%- if has_value(t) and not is_hidden_entity(t) -%}{%- set ns.r = ns.r + [{'a': area_name(t) or room | replace('_', ' ') | title, 't': t, 'f': 'input_boolean.climate_air_filter_' ~ room}] -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for r in ns.r | sort(attribute='a') -%}{%- set temp = {'type': 'tile', 'entity': r.t, 'name': r.a, 'icon': 'mdi:weather-night' if night else 'mdi:thermometer', 'features': [{'type': 'numeric-input', 'style': 'buttons'}], 'features_position': 'bottom'} -%}{%- if has_value(r.f) -%}{%- set out.l = out.l + [{'type': 'custom:button-card', 'show_icon': false, 'show_name': false, 'show_state': false, 'tap_action': {'action': 'none'}, 'styles': {'card': [{'padding': '0'}, {'background': 'none'}, {'box-shadow': 'none'}, {'border': 'none'}, {'overflow': 'visible'}], 'grid': [{'grid-template-areas': '\"t f\"'}, {'grid-template-columns': '2fr 1fr'}, {'gap': '8px'}, {'align-items': 'stretch'}], 'custom_fields': {'t': [{'height': '100%'}, {'text-align': 'left'}], 'f': [{'height': '100%'}]}}, 'custom_fields': {'t': {'card': temp}, 'f': {'card': {'type': 'tile', 'entity': r.f, 'name': 'Filter', 'icon': 'mdi:air-filter', 'vertical': true, 'tap_action': {'action': 'toggle'}, 'icon_tap_action': {'action': 'toggle'}}}}}] -%}{%- else -%}{%- set out.l = out.l + [temp] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
        },
        "grid_options": {
         "columns": "full"
-       },
-       "show_empty": false,
-       "type": "custom:auto-entities"
+       }
       }
      ],
-     "child-padding": "0",
-     "clear": true,
-     "expanded": true,
-     "expanded-gap": "8px",
      "expander-card-display": "grid",
-     "gap": "0px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "padding": "0",
-     "storage-id": "home-comfort",
-     "title-card": {
-      "heading": "Comfort",
-      "icon": "mdi:home-thermometer-outline",
-      "type": "heading"
-     },
-     "title-card-clickable": true,
-     "type": "custom:expander-card"
+     "gap": "0px"
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "custom:auto-entities",
      "card": {
       "type": "vertical-stack"
      },
      "card_param": "cards",
+     "show_empty": false,
      "filter": {
       "template": "{%- set ns = namespace(l=[]) -%}{%- for s in states.media_player | selectattr('state','eq','playing') | sort(attribute='name') -%}{%- if s.attributes.get('media_title') and area_id(s.entity_id) and 'not_on_room_pages' not in labels(s.entity_id) and not is_hidden_entity(s.entity_id) -%}{%- set ns.l = ns.l + [{'type': 'custom:mushroom-media-player-card', 'entity': s.entity_id, 'use_media_info': true, 'use_media_artwork': true, 'show_volume_level': false, 'media_controls': ['previous', 'play_pause_stop', 'next'], 'volume_controls': ['volume_buttons'], 'fill_container': true}] -%}{%- endif -%}{%- endfor -%}{{ ([{'type': 'heading', 'heading': 'Now playing', 'icon': 'mdi:play-circle-outline'}] + ns.l) if ns.l else [] }}"
      },
      "grid_options": {
       "columns": "full"
-     },
-     "show_empty": false,
-     "type": "custom:auto-entities"
+     }
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   }
  ],
- "title": "Home",
- "type": "sections"
+ "icon": "mdi:home",
+ "dense_section_placement": true
 }

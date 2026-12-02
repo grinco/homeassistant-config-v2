@@ -1,4 +1,30 @@
 {
+ "id": "1792300000040",
+ "alias": "Climate — window open in the cold",
+ "description": "binary_sensor.climate_window_* (fresh air: VOC < 40 and the room's moisture falling toward outdoors while the flat keeps it; heating season only) held for 20 min: tell Vadim which room and how warm it still is. Cleared when it closes. Decision is in the sensors (cases in tests/climate); this only delivers.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.climate_window_kid1",
+    "binary_sensor.climate_window_bedroom"
+   ],
+   "to": "on",
+   "for": "00:20:00",
+   "id": "open"
+  },
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.climate_window_kid1",
+    "binary_sensor.climate_window_bedroom"
+   ],
+   "from": "on",
+   "to": "off",
+   "id": "closed"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
@@ -19,12 +45,12 @@
        "action": "notify.mobile_app_adult_phone_1",
        "continue_on_error": true,
        "data": {
-        "data": {
-         "group": "windows",
-         "tag": "window-{{ room }}"
-        },
+        "title": "Window open: {{ area_name('sensor.climate_temp_' ~ room) or room }}",
         "message": "Fresh air for 20 minutes now; the room is at {{ states('sensor.climate_temp_' ~ room) }} °C with {{ states('sensor.climate_temp_outdoor') | float(0) | round(0) | int }} °C outside.",
-        "title": "Window open: {{ area_name('sensor.climate_temp_' ~ room) or room }}"
+        "data": {
+         "tag": "window-{{ room }}",
+         "group": "windows"
+        }
        }
       }
      ]
@@ -41,10 +67,10 @@
        "action": "notify.mobile_app_adult_phone_1",
        "continue_on_error": true,
        "data": {
+        "message": "clear_notification",
         "data": {
          "tag": "window-{{ room }}"
-        },
-        "message": "clear_notification"
+        }
        }
       }
      ]
@@ -52,32 +78,6 @@
    ]
   }
  ],
- "alias": "Climate — window open in the cold",
- "conditions": [],
- "description": "binary_sensor.climate_window_* (fresh air: VOC < 40 and the room's moisture falling toward outdoors while the flat keeps it; heating season only) held for 20 min: tell Vadim which room and how warm it still is. Cleared when it closes. Decision is in the sensors (cases in tests/climate); this only delivers.",
- "id": "1792300000040",
- "max": 4,
  "mode": "parallel",
- "triggers": [
-  {
-   "entity_id": [
-    "binary_sensor.climate_window_kid1",
-    "binary_sensor.climate_window_bedroom"
-   ],
-   "for": "00:20:00",
-   "id": "open",
-   "to": "on",
-   "trigger": "state"
-  },
-  {
-   "entity_id": [
-    "binary_sensor.climate_window_kid1",
-    "binary_sensor.climate_window_bedroom"
-   ],
-   "from": "on",
-   "id": "closed",
-   "to": "off",
-   "trigger": "state"
-  }
- ]
+ "max": 4
 }

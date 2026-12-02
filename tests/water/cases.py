@@ -178,3 +178,93 @@ CASES += [
          expr="water_session_kind(53, water_session_rise([98.54, 76.1], [59.79, 95.94]), water_session_rise([41.61, 41.61], [40.51, 40.51]))",
          expect="shower", finding="2026-11-30: end-to-end with the evening's real numbers"),
 ]
+
+# water_session_span(readings): readings = [[unix time, m3], ...] from the trigger's from_state on.
+# Leading trickle intervals (< 3 L AND < 0.5 L/min) are dropped; the span runs from the reading
+# before the first kept interval to the last reading. minutes = from the END of the first kept
+# interval (the first change that is the session's own) to the last change, as before.
+# Returns JSON {litres, minutes, started}. Design: docs/humidity-and-airing.md.
+# 2026-12-02 20:03-20:39 (seconds from 19:33:59): a 2 L hand-wash opened the session, then two 1 L
+# draws, then two showers back to back.
+_D2 = "[[0, 525.487], [1745, 525.489], [2181, 525.490], [2617, 525.491], [3054, 525.531], [3491, 525.544], [3928, 525.561]]"
+# ... and the whole session, with the sink draws after the showers (20:46, 20:54, 21:01).
+_D2_FULL = _D2[:-1] + ", [4365, 525.563], [4803, 525.564], [5240, 525.566]]"
+# 2026-11-30 (seconds from 20:03:14): a slow shower whose first reading was 3 L after 23 min.
+_N30 = "[[0, 525.076], [1391, 525.079], [2317, 525.108], [2780, 525.117], [3242, 525.125], [4167, 525.132]]"
+CASES += [
+    dict(name="span: hand-wash draws before a shower are dropped",
+         expr="(water_session_span(%s) | from_json).litres" % _D2, expect="70",
+         finding="2026-12-02: a 2 L hand-wash opened the session 17 min before the shower"),
+    dict(name="span: minutes run from the shower's first reading",
+         expr="(water_session_span(%s) | from_json).minutes" % _D2, expect="15",
+         finding="2026-12-02: 20:24:53 to 20:39:27, not from 20:03"),
+    dict(name="span: started is the shower's first reading",
+         expr="(water_session_span(%s) | from_json).started" % _D2, expect="3054",
+         finding="2026-12-02"),
+    dict(name="span: a 3 L first reading after a long rest is kept",
+         expr="(water_session_span(%s) | from_json).litres" % _N30, expect="56",
+         finding="2026-11-30: the 3 L rule keeps a slow shower's start (0.13 L/min)"),
+    dict(name="span: 2.9 L slowly is a trickle",
+         expr="(water_session_span([[0, 1.0], [600, 1.0029], [700, 1.0329]]) | from_json).litres",
+         expect="30", finding="the 3 L rule from below (2.9 L at 0.29 L/min dropped)"),
+    dict(name="span: 2 L in 4.0 min is flow",
+         expr="(water_session_span([[0, 1.0], [240, 1.002], [700, 1.032]]) | from_json).litres",
+         expect="32", finding="the 0.5 L/min rule from above: the daytime cadence"),
+    dict(name="span: 2 L in 4.1 min is a trickle",
+         expr="(water_session_span([[0, 1.0], [246, 1.002], [700, 1.032]]) | from_json).litres",
+         expect="30", finding="the 0.5 L/min rule from below"),
+    dict(name="span: a daytime first reading of 2 L in 110 s is kept",
+         expr="(water_session_span([[0, 1.0], [110, 1.002], [220, 1.012]]) | from_json).litres",
+         expect="12", finding="design: 1.1 L/min is flow"),
+    dict(name="span: only trickles reports all of it",
+         expr="(water_session_span([[0, 1.0], [440, 1.001], [880, 1.002]]) | from_json).litres",
+         expect="2", finding="design: nothing disappears"),
+    dict(name="span: only trickles starts at the first change",
+         expr="(water_session_span([[0, 1.0], [440, 1.001], [880, 1.002]]) | from_json).started",
+         expect="440", finding="as before the fix"),
+    dict(name="span: a trickle after the flow is dropped too",
+         expr="(water_session_span([[0, 1.0], [440, 1.040], [880, 1.041]]) | from_json).litres",
+         expect="40", finding="2026-12-02: sink draws after the showers added 5 L and 21 min"),
+    dict(name="span: a trickle between flows stays in",
+         expr="(water_session_span([[0, 1.0], [440, 1.040], [880, 1.041], [1320, 1.081]]) | from_json).litres",
+         expect="81", finding="only the ends are trimmed; a pause inside a session is part of it"),
+    dict(name="span: the whole of 2026-12-02 evening is the showers",
+         expr="(water_session_span(%s) | from_json).litres" % _D2_FULL, expect="70",
+         finding="2026-12-02: the old session read 79 L / 58 min"),
+    dict(name="span: the whole evening's minutes are the showers'",
+         expr="(water_session_span(%s) | from_json).minutes" % _D2_FULL, expect="15",
+         finding="2026-12-02: 20:24:53 to 20:39:27"),
+    dict(name="span: a final 3 L reading is flow",
+         expr="(water_session_span([[0, 1.0], [440, 1.040], [880, 1.043]]) | from_json).litres",
+         expect="43", finding="the 3 L rule at the tail: a shower ending early in an interval"),
+    dict(name="span: a single reading is nothing",
+         expr="water_session_span([[0, 1.0]])", expect="",
+         finding="no interval, no span"),
+]
+
+# The run's two checks, once each (PR #93 review #3: the automation repeated them in its wait, its
+# append and its until, so editing one left two stale).
+CASES += [
+    dict(name="rose: a higher reading is a move", expr="water_meter_rose('525.566', 525.564)",
+         expect="true", finding="the append and the wait share it"),
+    dict(name="rose: the same reading is not", expr="water_meter_rose('525.564', 525.564)",
+         expect="false", finding="threshold straddle: heard but unchanged does not extend the run"),
+    dict(name="rose: a lower reading is not", expr="water_meter_rose('525.563', 525.564)",
+         expect="false", finding="a cumulative meter does not go back"),
+    dict(name="rose: no number is no move", expr="water_meter_rose('unavailable', 525.564)",
+         expect="false", finding="never a move from a missing reading"),
+    dict(name="rose: no last reading is no move", expr="water_meter_rose('525.566', none)",
+         expect="false", finding="an error in the wait would leave the run stuck until its timeout"),
+    dict(name="ended: 15.9 min still is not the end", expr="water_run_ended(true, 15.9, 100)",
+         expect="false", finding="the end rule from below"),
+    dict(name="ended: 16 min still is the end", expr="water_run_ended(true, 16, 100)",
+         expect="true", finding="the end rule from above"),
+    dict(name="ended: a meter that is gone ends it", expr="water_run_ended(false, 'unknown', 10)",
+         expect="true", finding="the entity removed must not hold the run for 3 h"),
+    dict(name="ended: 3 h exactly is not the end", expr="water_run_ended(true, 1, 10800)",
+         expect="false", finding="the 3-hour cap from below"),
+    dict(name="ended: past 3 h is the end", expr="water_run_ended(true, 1, 10801)",
+         expect="true", finding="the 3-hour cap from above"),
+    dict(name="ended: unknown stillness is not the end", expr="water_run_ended(true, 'unknown', 10)",
+         expect="false", finding="no number must not end a run early"),
+]

@@ -1,4 +1,17 @@
 {
+ "id": "1792300000092",
+ "alias": "Climate — wall rescue restore",
+ "description": "C2: every 5 min and at start, a wall-rescue warm-up past its end puts each target back to its old value, only where the target still holds the raised value (an operator change wins), then clears the stamp. A stamp that cannot be read is cleared too, so it cannot block later warm-ups. Restart-proof: the end is a timestamp, not a delay. A due stamp waits while either target is unreadable (at start the stamp can load first; clearing it then would strand the raise; review R2 F2).",
+ "triggers": [
+  {
+   "trigger": "time_pattern",
+   "minutes": "/5"
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start"
+  }
+ ],
  "actions": [
   {
    "repeat": {
@@ -12,9 +25,9 @@
     "sequence": [
      {
       "variables": {
+       "due": "{% set s = states('input_text.climate_wall_boost_' ~ repeat.item) %}{% set p = s.split('|') %}{{ s not in ['', 'unknown', 'unavailable'] and (p | count != 5 or not is_number(p[4]) or (now().timestamp() >= p[4] | float and is_number(states('input_number.climate_target_day_' ~ repeat.item)) and is_number(states('input_number.climate_target_night_' ~ repeat.item)))) }}",
        "back_d": "{% set p = states('input_text.climate_wall_boost_' ~ repeat.item).split('|') %}{% set c = states('input_number.climate_target_day_' ~ repeat.item) %}{{ p[0] | float if p | count == 5 and is_number(p[0]) and is_number(p[2]) and is_number(c) and c | float == p[2] | float else none }}",
-       "back_n": "{% set p = states('input_text.climate_wall_boost_' ~ repeat.item).split('|') %}{% set c = states('input_number.climate_target_night_' ~ repeat.item) %}{{ p[1] | float if p | count == 5 and is_number(p[1]) and is_number(p[3]) and is_number(c) and c | float == p[3] | float else none }}",
-       "due": "{% set s = states('input_text.climate_wall_boost_' ~ repeat.item) %}{% set p = s.split('|') %}{{ s not in ['', 'unknown', 'unavailable'] and (p | count != 5 or not is_number(p[4]) or (now().timestamp() >= p[4] | float and is_number(states('input_number.climate_target_day_' ~ repeat.item)) and is_number(states('input_number.climate_target_night_' ~ repeat.item)))) }}"
+       "back_n": "{% set p = states('input_text.climate_wall_boost_' ~ repeat.item).split('|') %}{% set c = states('input_number.climate_target_night_' ~ repeat.item) %}{{ p[1] | float if p | count == 5 and is_number(p[1]) and is_number(p[3]) and is_number(c) and c | float == p[3] | float else none }}"
       }
      },
      {
@@ -35,11 +48,11 @@
         "then": [
          {
           "action": "input_number.set_value",
-          "data": {
-           "value": "{{ back_d }}"
-          },
           "target": {
            "entity_id": "input_number.climate_target_day_{{ repeat.item }}"
+          },
+          "data": {
+           "value": "{{ back_d }}"
           }
          }
         ]
@@ -54,22 +67,22 @@
         "then": [
          {
           "action": "input_number.set_value",
-          "data": {
-           "value": "{{ back_n }}"
-          },
           "target": {
            "entity_id": "input_number.climate_target_night_{{ repeat.item }}"
+          },
+          "data": {
+           "value": "{{ back_n }}"
           }
          }
         ]
        },
        {
         "action": "input_text.set_value",
-        "data": {
-         "value": ""
-        },
         "target": {
          "entity_id": "input_text.climate_wall_boost_{{ repeat.item }}"
+        },
+        "data": {
+         "value": ""
         }
        }
       ]
@@ -78,18 +91,5 @@
    }
   }
  ],
- "alias": "Climate — wall rescue restore",
- "description": "C2: every 5 min and at start, a wall-rescue warm-up past its end puts each target back to its old value, only where the target still holds the raised value (an operator change wins), then clears the stamp. A stamp that cannot be read is cleared too, so it cannot block later warm-ups. Restart-proof: the end is a timestamp, not a delay. A due stamp waits while either target is unreadable (at start the stamp can load first; clearing it then would strand the raise; review R2 F2).",
- "id": "1792300000092",
- "mode": "single",
- "triggers": [
-  {
-   "minutes": "/5",
-   "trigger": "time_pattern"
-  },
-  {
-   "event": "start",
-   "trigger": "homeassistant"
-  }
- ]
+ "mode": "single"
 }

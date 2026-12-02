@@ -1,6 +1,8 @@
 {
+ "note": "Magic Areas options for every area, as configured on the instance (entry_ts dropped). Reference only; entity ids and area names are anonymised. Exported by tests/dashboards/export.py. Reasoning: docs/presence-lighting.md.",
  "areas": [
   {
+   "title": "Living Room",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -77,10 +79,10 @@
      "sleep_timeout": 5
     },
     "type": "interior"
-   },
-   "title": "Living Room"
+   }
   },
   {
+   "title": "Corridor",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -153,10 +155,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Corridor"
+   }
   },
   {
+   "title": "Guest Room",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -221,10 +223,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Guest Room"
+   }
   },
   {
+   "title": "Kitchen",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -305,10 +307,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Kitchen"
+   }
   },
   {
+   "title": "Laundry Room",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [],
@@ -364,10 +366,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Laundry Room"
+   }
   },
   {
+   "title": "Bedroom",
    "options": {
     "clear_timeout": 15,
     "exclude_entities": [],
@@ -428,10 +430,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Bedroom"
+   }
   },
   {
+   "title": "Closet",
    "options": {
     "clear_timeout": 10,
     "exclude_entities": [],
@@ -489,10 +491,10 @@
      "sleep_timeout": 5
     },
     "type": "interior"
-   },
-   "title": "Closet"
+   }
   },
   {
+   "title": "Bathroom",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -561,10 +563,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Bathroom"
+   }
   },
   {
+   "title": "Kids room 2",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [],
@@ -620,10 +622,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Kids room 2"
+   }
   },
   {
+   "title": "Kids room 1",
    "options": {
     "clear_timeout": 5,
     "exclude_entities": [],
@@ -689,10 +691,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Kids room 1"
+   }
   },
   {
+   "title": "Hallway",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [],
@@ -750,10 +752,10 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Hallway"
+   }
   },
   {
+   "title": "Shower",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [
@@ -822,14 +824,14 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Shower"
+   }
   },
   {
-   "options": {},
-   "title": "Tea Room"
+   "title": "Tea Room",
+   "options": {}
   },
   {
+   "title": "Stairs",
    "options": {
     "clear_timeout": 1,
     "exclude_entities": [],
@@ -889,9 +891,7 @@
      "sleep_timeout": 1
     },
     "type": "interior"
-   },
-   "title": "Stairs"
+   }
   }
- ],
- "note": "Magic Areas options for every area, as configured on the instance (entry_ts dropped). Reference only; entity ids and area names are anonymised. Exported by tests/dashboards/export.py. Reasoning: docs/presence-lighting.md."
+ ]
 }

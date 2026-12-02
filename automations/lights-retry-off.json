@@ -1,4 +1,32 @@
 {
+ "id": "1792300000003",
+ "alias": "Lights — retry an OFF that did not take",
+ "description": "Magic Areas turns every light off when a room clears. A light still on 90 s later that has not changed since the room cleared is a failed Zigbee OFF or a wrong state in HA (2026-10-25: MA then skipped the next turn-on). Send OFF once more. Unreachable bulbs and paused rooms are left alone; no notification.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_corridor_area_state",
+    "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_kitchen_area_state",
+    "binary_sensor.magic_areas_presence_tracking_laundry_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",
+    "binary_sensor.magic_areas_presence_tracking_closet_area_state",
+    "binary_sensor.magic_areas_presence_tracking_bathroom_area_state",
+    "binary_sensor.magic_areas_presence_tracking_kid2_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_kid1_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_hallway_area_state",
+    "binary_sensor.magic_areas_presence_tracking_shower_area_state",
+    "binary_sensor.magic_areas_presence_tracking_tea_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_stairs_area_state"
+   ],
+   "from": "on",
+   "to": "off",
+   "for": "00:01:30"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
@@ -24,39 +52,11 @@
   {
    "action": "logbook.log",
    "data": {
-    "message": "sent OFF again to {{ stuck | join(', ') }}: still on 90 s after {{ area }} cleared",
-    "name": "Lights retry"
+    "name": "Lights retry",
+    "message": "sent OFF again to {{ stuck | join(', ') }}: still on 90 s after {{ area }} cleared"
    }
   }
  ],
- "alias": "Lights — retry an OFF that did not take",
- "conditions": [],
- "description": "Magic Areas turns every light off when a room clears. A light still on 90 s later that has not changed since the room cleared is a failed Zigbee OFF or a wrong state in HA (2026-10-25: MA then skipped the next turn-on). Send OFF once more. Unreachable bulbs and paused rooms are left alone; no notification.",
- "id": "1792300000003",
- "max": 15,
  "mode": "parallel",
- "triggers": [
-  {
-   "entity_id": [
-    "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_corridor_area_state",
-    "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_kitchen_area_state",
-    "binary_sensor.magic_areas_presence_tracking_laundry_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",
-    "binary_sensor.magic_areas_presence_tracking_closet_area_state",
-    "binary_sensor.magic_areas_presence_tracking_bathroom_area_state",
-    "binary_sensor.magic_areas_presence_tracking_kid2_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_kid1_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_hallway_area_state",
-    "binary_sensor.magic_areas_presence_tracking_shower_area_state",
-    "binary_sensor.magic_areas_presence_tracking_tea_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_stairs_area_state"
-   ],
-   "for": "00:01:30",
-   "from": "on",
-   "to": "off",
-   "trigger": "state"
-  }
- ]
+ "max": 15
 }

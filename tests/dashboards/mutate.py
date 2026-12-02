@@ -474,7 +474,10 @@ def _flat(view):
 
 
 def _env(view):
-    return [c for c in _flat(view) if (c.get("card") or {}).get("title") == "Environment"]
+    """The Environment tiles: the grid generator with a 'Temperature' rule (untitled since
+    2026-12-02, when its title became a heading carrying the humidity line)."""
+    return [c for c in _flat(view) if (c.get("card") or {}).get("type") == "grid" and any(
+        (r.get("options") or {}).get("name") == "Temperature" for r in (c.get("filter") or {}).get("include") or [])]
 
 
 def m_camera_hand_listed(d):
@@ -504,6 +507,42 @@ def m_env_block_dropped(d):
             sec["cards"] = [x for x in sec["cards"] if x not in envs]
     _save(d, LOV, doc)
     return "C18"
+
+
+def _env_head(v):
+    return [c for c in _flat(v) if (c.get("card") or {}).get("heading") == "Environment"]
+
+
+def m_humidity_line_dropped(d):
+    """The room pages lose the humidity line badge (operator 2026-12-02: it lives there)."""
+    doc = _cfg(d, LOV)
+    for v in _rooms(doc):
+        for h in _env_head(v):
+            h["filter"]["include"] = [r for r in h["filter"]["include"] if "climate_humidity_line" not in str(r.get("entity_id"))]
+    _save(d, LOV, doc)
+    return "C51"
+
+
+def m_humidity_heading_orphaned(d):
+    """The Environment heading stops carrying the tile rules: an empty room shows a bare heading."""
+    doc = _cfg(d, LOV)
+    for v in _rooms(doc):
+        for h in _env_head(v):
+            h["filter"]["include"] = h["filter"]["include"][:1]
+    _save(d, LOV, doc)
+    return "C51"
+
+
+def m_environment_title_back(d):
+    """The tiles get their 'Environment' title back: two Environment labels on one page."""
+    doc = _cfg(d, LOV)
+    for v in _rooms(doc):
+        for c in _flat(v):
+            if (c.get("card") or {}).get("type") == "grid" and any(
+                    (r.get("options") or {}).get("name") == "Temperature" for r in (c.get("filter") or {}).get("include") or []):
+                c["card"]["title"] = "Environment"
+    _save(d, LOV, doc)
+    return "C51"
 
 
 def m_env_names_with_device(d):
@@ -1383,6 +1422,9 @@ MUTATIONS = [
     ("Home goes back to four columns", m_home_four_columns),
     ("the occupancy tile no longer opens details", m_occupancy_tile_not_tappable),
     ("room pages lose the Environment block", m_env_block_dropped),
+    ("room pages lose the humidity line badge", m_humidity_line_dropped),
+    ("the Environment heading orphaned in empty rooms", m_humidity_heading_orphaned),
+    ("the Environment title doubled", m_environment_title_back),
     ("environment readings need the label again", m_env_needs_label),
     ("the environment rule takes in power", m_env_rule_broadened),
     ("'All lights' given to a category group too", m_all_lights_doubled),

@@ -220,7 +220,25 @@ NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.
 # Formulas copied per room on purpose: run.py substitutes the reads in each sensor's own text and
 # cannot reach into an imported macro, so the copies stay, every case runs against each of them, and
 # this proves they are the same text after the per-room header (review #53 F2).
-COPIED_FAMILIES = (
+ROOM_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}")
+MINUTES_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set vol, area, height = [0-9.]+, [0-9.]+, [0-9.]+ %\}")
+# docs/humidity-and-airing.md: six per-room families, the decisions in custom_templates/humidity.jinja.
+HUMIDITY_FAMILIES = (
+    ("Climate absolute humidity ", ROOM_HEADER, ()),
+    ("Climate humidity trend ", ROOM_HEADER, ()),
+    ("Climate humidity verdict ", ROOM_HEADER, ()),
+    ("Climate airing effect ", ROOM_HEADER, ()),
+    ("Climate airing minutes ", MINUTES_HEADER, ()),
+    ("Climate humidity line ", ROOM_HEADER, ()),
+)
+# What each family reads per room, by concatenation ('sensor.climate_temp_' ~ room): REF skips those
+# as prefixes, so humidity_room_inputs() composes and probes them here instead.
+HUMIDITY_INPUTS = ("sensor.climate_temp_%s", "sensor.climate_humidity_%s", "sensor.climate_mould_%s",
+                   "sensor.climate_humidity_rate_%s", "sensor.climate_airing_effect_%s",
+                   "sensor.climate_airing_minutes_%s", "sensor.climate_humidity_verdict_%s",
+                   "sensor.climate_humidity_line_%s")
+
+COPIED_FAMILIES = HUMIDITY_FAMILIES + (
     ("Climate window ", WINDOW_HEADER, ("Climate window detector blind",)),
     ("Climate night target ", NIGHT_HEADER, ()),
     ("Climate CO2 window ", CO2_WINDOW_HEADER, ()),
@@ -246,7 +264,45 @@ def family_copies(prefix, header, exclude):
 
 
 def window_copies():
-    return family_copies(*COPIED_FAMILIES[0])
+    return family_copies(*[f for f in COPIED_FAMILIES if f[0] == "Climate window "][0])
+
+
+def humidity_room_inputs():
+    """Every humidity family covers the same rooms, and each room's composed inputs exist.
+
+    Also: the repo's custom_templates/humidity.jinja and water_meter.jinja are the deployed ones,
+    since the cases in tests/humidity/ and tests/water/ run against the deployed copy.
+    """
+    problems, rooms = [], {}
+    sensors = harness.load_sensor_templates()
+    for prefix, header, _ in HUMIDITY_FAMILIES:
+        got = set()
+        for title, tpl in sensors.items():
+            if title.startswith(prefix) and "::" not in title:
+                m = header.match(tpl)
+                if m:
+                    got.add(m.group(1))
+        rooms[prefix] = got
+    sets = {frozenset(v) for v in rooms.values()}
+    if len(sets) != 1:
+        problems.append("the humidity families cover different rooms: %s"
+                        % {k.strip(): sorted(v) for k, v in rooms.items()})
+    allrooms = sorted(set().union(*rooms.values()))
+    if not allrooms:
+        problems.append("no humidity sensors found")
+    ids = [pat % r for r in allrooms for pat in HUMIDITY_INPUTS]
+    for eid, res in probe(ids):
+        if res == "MISSING":
+            problems.append("%s is read by the humidity sensors but does not exist" % eid)
+    cfg = os.path.dirname(os.path.dirname(harness.ENTRIES))
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in ("humidity.jinja", "water_meter.jinja"):
+        repo = os.path.join(here, "..", "..", "custom_templates", name)
+        live = os.path.join(cfg, "custom_templates", name)
+        if not os.path.exists(live) or io.open(repo, encoding="utf-8").read() != io.open(
+                live, encoding="utf-8").read():
+            problems.append("custom_templates/%s differs from the deployed copy" % name)
+    return problems
 
 
 def mould_factors():
@@ -550,7 +606,7 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
-def mould_line_parity(banner=None, sensor=None, push_above=None):
+def mould_line_parity(banner=None, sensor=None, push_above=None, summary=None, rescue_ids=None):
     """The mould watch and act lines live in three places; they must agree (review 2026-12-01 F1).
 
     binary_sensor.climate_health_risk turns the Home banner on at the WATCH line; the banner lists
@@ -593,6 +649,39 @@ def mould_line_parity(banner=None, sensor=None, push_above=None):
     elif b_lines != {watch, push_above}:
         problems.append("the banner's lines %s are not the sensor's watch %s and the push's act %s"
                         % (sorted(b_lines), watch, push_above))
+    # The Climate view's one-line summary (2026-12-02 mould validation): it said 'damp wall' from
+    # 70 while the banner and the badge watch at 75, and 'Air it briefly' whatever the outdoor air.
+    if summary is None:
+        path = os.path.join(os.path.dirname(harness.ENTRIES), "lovelace.lovelace")
+        with io.open(path, encoding="utf-8") as fh:
+            cards = [c for c in _walk(json.load(fh)) if isinstance(c, dict)
+                     and "climate_mould_" in str(c.get("content", "")) and "ns.worst" in str(c.get("content", ""))]
+        summary = cards[0]["content"] if len(cards) == 1 else None
+        if summary is None:
+            problems.append("%d Climate view summaries read the mould figures, not one" % len(cards))
+            return problems
+    s_lines = set(int(x) for x in re.findall(r"ns\.worst >= (\d+)", summary))
+    if s_lines != {watch, push_above}:
+        problems.append("the Climate summary's lines %s are not the sensor's watch %s and the push's act %s"
+                        % (sorted(s_lines), watch, push_above))
+    if "airing_push" not in summary:
+        problems.append("the Climate summary's advice is not the room's own (airing_push)")
+    # A bath keeps the bathroom wall above 80 % for about 2 h (26.11: 85 %), so the 30-minute rescue
+    # would push after every bath; the 6-hour push still covers a bathroom that stays wet.
+    if rescue_ids is None:
+        import yaml
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
+        rescue_ids = set(e for t in autos.get("1792300000090", {}).get("triggers", [])
+                         for e in t.get("entity_id", []))
+        push_ids = set(e for t in autos.get("1792300000051", {}).get("triggers", [])
+                       for e in t.get("entity_id", []))
+    else:
+        rescue_ids, push_ids = rescue_ids
+    if "sensor.climate_mould_bathroom" in rescue_ids:
+        problems.append("the 30-minute wall rescue watches the bathroom: every bath would push")
+    if "sensor.climate_mould_bathroom" not in push_ids:
+        problems.append("the 6-hour mould push no longer watches the bathroom")
     return problems
 
 
@@ -648,6 +737,12 @@ def main():
             print("  COPIES          %s" % problem)
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
+    hum_problems = humidity_room_inputs()
+    for p in hum_problems:
+        print("  HUMIDITY        %s" % p)
+    if hum_problems:
+        return 1
+    print("  every humidity room's inputs exist, and the macros are the deployed ones")
     factor_problems = mould_factors()
     for p in factor_problems:
         print("  MOULD FACTOR    %s" % p)
@@ -681,7 +776,8 @@ def main():
         print("  MOULD LINES     %s" % p)
     if line_problems:
         return 1
-    print("  the banner, the health-risk sensor and the mould push use one watch line and one act line")
+    print("  the banner, the Climate summary, the health-risk sensor and the pushes use one watch line and one act line;"
+          " the summary's advice is the room's own; a bath does not trigger the 30-minute rescue")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:
