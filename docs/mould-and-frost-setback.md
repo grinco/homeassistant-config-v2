@@ -148,7 +148,12 @@ would need about 27 °C), so nothing heats a room above its targets unasked. Ins
 The Climate view's one-line summary uses the same lines as the banner: damp wall from the 75 % watch
 line (it said 70 until 2026-12-02), and at the 80 % act line it gives the worst room's own advice from
 `airing_push` (the room's minutes, or "outdoor air is as damp") instead of a fixed "air it briefly".
-`wiring.py` holds the summary to the health-risk sensor's watch line and the pushes' act line.
+`tests/climate/wiring.py` checks the Climate view's one-line summary against the health-risk sensor's
+75 % watch line and the 80 % act line of both pushes, in that order (the act branch must come first,
+or a wall at 82 % would read 'damp wall'). It finds the two pushes by alias and requires exactly one
+of each, so a re-created automation cannot make the bathroom check pass with nothing checked; a
+self-test feeds it a swapped summary and a renamed or missing rescue and expects each to fail
+(review 2026-12-02 M1, M2).
 
 If the walls stay wet, the next step is the dehumidifier from the basement (it has an HA integration):
 on at 75 % wall figure, off at 65 %, in the room that keeps tripping this.
