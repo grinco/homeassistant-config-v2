@@ -4157,3 +4157,49 @@ A(wr_back("restore: the night target goes back", "back_n", "19.0"))
 A(wr_back("restore: a night target the operator moved is left alone", "back_n", "None", n="'18.5'",
           finding="manual wins, night side"))
 A(wr_back("restore: a garbled stamp restores nothing", "back_d", "None", b="'garbage'"))
+
+
+# Humidity trend and airing advice (operator 2026-12-02, docs/humidity-and-airing.md). The decisions
+# are macros in custom_templates/humidity.jinja, tested in tests/humidity/; these cases test that each
+# room's helpers READ the right entities and carry the right geometry. Every read is substituted.
+HU_T, HU_H = "states('sensor.climate_temp_' ~ room)", "states('sensor.climate_humidity_' ~ room)"
+HU_M, HU_R = "states('sensor.climate_mould_' ~ room)", "states('sensor.climate_humidity_rate_' ~ room)"
+HU_OT, HU_OH = "states('sensor.climate_temp_outdoor')", "state_attr('weather.home', 'humidity')"
+# (room, stale-air minutes on 2026-12-02, damp-room minutes at 21 C/45 %/mould 95)
+_HU_ROOMS = (("living_room", "8", "5"), ("office", "8", "5"), ("bedroom", "3", "2"),
+             (K1["title"], "7", "4"), (K2["title"], "7", "4"))
+_HU_FIND = "operator 2026-12-02"
+for _r, _mins, _damp in _HU_ROOMS:
+    _alias = {K1["title"]: "kid1", K2["title"]: "kid2"}.get(_r, _r)
+    A(sensor_case("humidity %s: absolute humidity" % _alias, "6.78", {HU_T: "'21'", HU_H: "'37'"},
+                  finding=_HU_FIND, sensor="Climate absolute humidity " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: no temperature, unavailable" % _alias, "False",
+                  {HU_T: "'unavailable'", HU_H: "'37'"}, finding="never a fabricated number",
+                  sensor="Climate absolute humidity " + _r.replace("_", " ") + "::availability"))
+    A(sensor_case("humidity %s: trend reads the rate and the temperature" % _alias, "steady",
+                  {HU_R: "'0.44'", HU_T: "'24'"}, finding="one RH flip at 24 C is no trend",
+                  sensor="Climate humidity trend " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: trend gaining" % _alias, "gaining", {HU_R: "'0.44'", HU_T: "'21'"},
+                  finding=_HU_FIND, sensor="Climate humidity trend " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: verdict reads the mould figure" % _alias, "hurting",
+                  {HU_H: "'38'", HU_M: "'76'", HU_R: "'0.6'", HU_T: "'21'"},
+                  finding="the wall outranks the air: a wrong mould id reads 'helping'",
+                  sensor="Climate humidity verdict " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: verdict, a pot boiling in a dry room" % _alias, "helping",
+                  {HU_H: "'29'", HU_M: "'45'", HU_R: "'2.5'", HU_T: "'22'"},
+                  finding="operator 2026-12-02 (a)", sensor="Climate humidity verdict " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: airing effect on 2026-12-02" % _alias, "-19",
+                  {HU_T: "'21'", HU_H: "'37'", HU_OT: "'-3.2'", HU_OH: "86"},
+                  finding=_HU_FIND, sensor="Climate airing effect " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: no outdoor humidity, effect unavailable" % _alias, "False",
+                  {HU_T: "'21'", HU_H: "'37'", HU_OT: "'-3.2'", HU_OH: "None"},
+                  finding="never a fabricated number", sensor="Climate airing effect " + _r.replace("_", " ") + "::availability"))
+    A(sensor_case("humidity %s: minutes carry the room's own window" % _alias, _mins,
+                  {HU_T: "'21'", HU_H: "'37'", HU_M: "'50'", HU_OT: "'-3.2'", HU_OH: "86"},
+                  finding="design geometry table: bedroom 3, one VELUX 7, two or four VELUX 8",
+                  sensor="Climate airing minutes " + _r.replace("_", " ")))
+    A(sensor_case("humidity %s: minutes for a damp room use the mould figure" % _alias,
+                  _damp,
+                  {HU_T: "'21'", HU_H: "'45'", HU_M: "'95'", HU_OT: "'-3.2'", HU_OH: "86"},
+                  finding="a wrong mould id makes this room 'fine' and gives the stale-air burst",
+                  sensor="Climate airing minutes " + _r.replace("_", " ")))

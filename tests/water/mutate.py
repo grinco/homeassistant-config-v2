@@ -50,6 +50,16 @@ MUTATIONS = [
     ("kind: bath threshold 3", "(d_bath | float(0)) >= 4", "(d_bath | float(0)) >= 3"),
     ("kind: bath volume 30", "and l >= 40", "and l >= 30"),
     ("kind: bath before shower", "{%- if (d_shower | float(0)) >= 8 and l >= 10 -%}shower\n{%- elif (d_bath | float(0)) >= 4 and l >= 40 -%}bath", "{%- if (d_bath | float(0)) >= 4 and l >= 40 -%}bath\n{%- elif (d_shower | float(0)) >= 8 and l >= 10 -%}shower"),
+    ("span: leading trickles kept", "{%- if ns.k is none -%}{%- set ns.k = i -%}{%- endif -%}", "{%- set ns.k = 1 -%}"),
+    ("span: trailing trickles kept", "{%- set ns.j = i -%}", ""),
+    ("span: end at the last reading", "{%- set j = ns.j if ns.j is not none else (r | count) - 1 -%}", "{%- set j = (r | count) - 1 -%}"),
+    ("span: 3 L rule exclusive", "{%- if l >= 3 or", "{%- if l > 3 or"),
+    ("span: 3 L rule dropped", "{%- if l >= 3 or (mins", "{%- if (mins"),
+    ("span: rate rule dropped", " or (mins > 0 and l / mins >= 0.5)", ""),
+    ("span: rate 1 L/min", "l / mins >= 0.5", "l / mins >= 1"),
+    ("span: all-trickle run reported empty", "{%- set k = ns.k if ns.k is not none else 1 -%}", "{%- set k = ns.k if ns.k is not none else r | count - 1 -%}"),
+    ("span: start at the kept reading, not before it", "(r[j][1] | float - r[k - 1][1] | float)", "(r[j][1] | float - r[k][1] | float)"),
+    ("span: minutes from the first reading", "(r[j][0] | float - r[k][0] | float) / 60", "(r[j][0] | float - r[0][0] | float) / 60"),
     ("kind: dead sensor reads 100", "(d_shower | float(0))", "(d_shower | float(100))"),
 ]
 

@@ -132,6 +132,13 @@ RESOLVED_TITLES = (
     "Climate night target kid1", "Climate night target kid2",
     "Climate mould living room", "Climate mould office", "Climate mould corridor", "Climate mould bedroom",
     "Climate mould kid1", "Climate mould kid2", "Climate mould bathroom",
+    # docs/humidity-and-airing.md (2026-12-02)
+    "Climate absolute humidity living room", "Climate absolute humidity office", "Climate absolute humidity bedroom", "Climate absolute humidity kid1", "Climate absolute humidity kid2",
+    "Climate humidity rate living room", "Climate humidity rate office", "Climate humidity rate bedroom", "Climate humidity rate kid1", "Climate humidity rate kid2",
+    "Climate humidity trend living room", "Climate humidity trend office", "Climate humidity trend bedroom", "Climate humidity trend kid1", "Climate humidity trend kid2",
+    "Climate humidity verdict living room", "Climate humidity verdict office", "Climate humidity verdict bedroom", "Climate humidity verdict kid1", "Climate humidity verdict kid2",
+    "Climate airing effect living room", "Climate airing effect office", "Climate airing effect bedroom", "Climate airing effect kid1", "Climate airing effect kid2",
+    "Climate airing minutes living room", "Climate airing minutes office", "Climate airing minutes bedroom", "Climate airing minutes kid1", "Climate airing minutes kid2",
 )
 RESOLVED_NOTE = (
     "Resolved per-room sensors, the floor/household and power aggregates derived from them, "

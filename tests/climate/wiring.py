@@ -220,7 +220,22 @@ NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.
 # Formulas copied per room on purpose: run.py substitutes the reads in each sensor's own text and
 # cannot reach into an imported macro, so the copies stay, every case runs against each of them, and
 # this proves they are the same text after the per-room header (review #53 F2).
-COPIED_FAMILIES = (
+ROOM_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}")
+MINUTES_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set vol, area, height = [0-9.]+, [0-9.]+, [0-9.]+ %\}")
+# docs/humidity-and-airing.md: five per-room families, the decisions in custom_templates/humidity.jinja.
+HUMIDITY_FAMILIES = (
+    ("Climate absolute humidity ", ROOM_HEADER, ()),
+    ("Climate humidity trend ", ROOM_HEADER, ()),
+    ("Climate humidity verdict ", ROOM_HEADER, ()),
+    ("Climate airing effect ", ROOM_HEADER, ()),
+    ("Climate airing minutes ", MINUTES_HEADER, ()),
+)
+# What each family reads per room, by concatenation ('sensor.climate_temp_' ~ room): REF skips those
+# as prefixes, so humidity_room_inputs() composes and probes them here instead.
+HUMIDITY_INPUTS = ("sensor.climate_temp_%s", "sensor.climate_humidity_%s", "sensor.climate_mould_%s",
+                   "sensor.climate_humidity_rate_%s")
+
+COPIED_FAMILIES = HUMIDITY_FAMILIES + (
     ("Climate window ", WINDOW_HEADER, ("Climate window detector blind",)),
     ("Climate night target ", NIGHT_HEADER, ()),
     ("Climate CO2 window ", CO2_WINDOW_HEADER, ()),
@@ -246,7 +261,45 @@ def family_copies(prefix, header, exclude):
 
 
 def window_copies():
-    return family_copies(*COPIED_FAMILIES[0])
+    return family_copies(*[f for f in COPIED_FAMILIES if f[0] == "Climate window "][0])
+
+
+def humidity_room_inputs():
+    """Every humidity family covers the same rooms, and each room's composed inputs exist.
+
+    Also: the repo's custom_templates/humidity.jinja and water_meter.jinja are the deployed ones,
+    since the cases in tests/humidity/ and tests/water/ run against the deployed copy.
+    """
+    problems, rooms = [], {}
+    sensors = harness.load_sensor_templates()
+    for prefix, header, _ in HUMIDITY_FAMILIES:
+        got = set()
+        for title, tpl in sensors.items():
+            if title.startswith(prefix) and "::" not in title:
+                m = header.match(tpl)
+                if m:
+                    got.add(m.group(1))
+        rooms[prefix] = got
+    sets = {frozenset(v) for v in rooms.values()}
+    if len(sets) != 1:
+        problems.append("the humidity families cover different rooms: %s"
+                        % {k.strip(): sorted(v) for k, v in rooms.items()})
+    allrooms = sorted(set().union(*rooms.values()))
+    if not allrooms:
+        problems.append("no humidity sensors found")
+    ids = [pat % r for r in allrooms for pat in HUMIDITY_INPUTS]
+    for eid, res in probe(ids):
+        if res == "MISSING":
+            problems.append("%s is read by the humidity sensors but does not exist" % eid)
+    cfg = os.path.dirname(os.path.dirname(harness.ENTRIES))
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in ("humidity.jinja", "water_meter.jinja"):
+        repo = os.path.join(here, "..", "..", "custom_templates", name)
+        live = os.path.join(cfg, "custom_templates", name)
+        if not os.path.exists(live) or io.open(repo, encoding="utf-8").read() != io.open(
+                live, encoding="utf-8").read():
+            problems.append("custom_templates/%s differs from the deployed copy" % name)
+    return problems
 
 
 def mould_factors():
@@ -648,6 +701,12 @@ def main():
             print("  COPIES          %s" % problem)
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
+    hum_problems = humidity_room_inputs()
+    for p in hum_problems:
+        print("  HUMIDITY        %s" % p)
+    if hum_problems:
+        return 1
+    print("  every humidity room's inputs exist, and the macros are the deployed ones")
     factor_problems = mould_factors()
     for p in factor_problems:
         print("  MOULD FACTOR    %s" % p)

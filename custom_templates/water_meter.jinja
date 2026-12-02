@@ -102,3 +102,32 @@ unknown
 {{- [((hi | max) - (lo | min)) | round(1), 0] | max -}}
 {%- else -%}0{%- endif -%}
 {%- endmacro -%}
+
+{#- One run of water, from its readings [[unix time, m3], ...] (the trigger's from_state first).
+    TRICKLE intervals - under 3 L AND under 0.5 L/min - are dropped at both ends: a hand-wash
+    that opened the session before a shower, and the sink after it, are not the shower
+    (2026-12-02: 79 L / 58 min recorded for 70 L / 15 min of showers). Everything from the
+    first to the last other interval is kept, trickles between them included. litres = the
+    last kept reading minus the reading before the first kept interval; minutes and started
+    run from the first kept interval's own reading (its first change) to the last kept one.
+    A run of trickles only is reported whole. Returns JSON {litres, minutes, started}, or ''
+    with fewer than two readings. -#}
+{%- macro water_session_span(readings) -%}
+{%- set r = readings | default([], true) | list -%}
+{%- if r | count >= 2 -%}
+  {%- set ns = namespace(k=none, j=none) -%}
+  {%- for i in range(1, r | count) -%}
+    {%- set l = ((r[i][1] | float - r[i - 1][1] | float) * 1000) | round(1) -%}
+    {%- set mins = (r[i][0] | float - r[i - 1][0] | float) / 60 -%}
+    {%- if l >= 3 or (mins > 0 and l / mins >= 0.5) -%}
+      {%- if ns.k is none -%}{%- set ns.k = i -%}{%- endif -%}
+      {%- set ns.j = i -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- set k = ns.k if ns.k is not none else 1 -%}
+  {%- set j = ns.j if ns.j is not none else (r | count) - 1 -%}
+{{- {'litres': ((r[j][1] | float - r[k - 1][1] | float) * 1000) | round(0) | int,
+     'minutes': [((r[j][0] | float - r[k][0] | float) / 60) | round(0) | int, 0] | max,
+     'started': r[k][0]} | to_json -}}
+{%- endif -%}
+{%- endmacro -%}

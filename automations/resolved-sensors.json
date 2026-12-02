@@ -880,6 +880,306 @@
     "unit_of_measurement": "%"
    },
    "title": "Climate mould bathroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'living_room' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
+    },
+    "name": "Climate absolute humidity living room",
+    "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "g/m³"
+   },
+   "title": "Climate absolute humidity living room"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'office' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
+    },
+    "name": "Climate absolute humidity office",
+    "state": "{% set room = 'office' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "g/m³"
+   },
+   "title": "Climate absolute humidity office"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
+    },
+    "name": "Climate absolute humidity bedroom",
+    "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "g/m³"
+   },
+   "title": "Climate absolute humidity bedroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid1' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
+    },
+    "name": "Climate absolute humidity kid1",
+    "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "g/m³"
+   },
+   "title": "Climate absolute humidity kid1"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid2' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
+    },
+    "name": "Climate absolute humidity kid2",
+    "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "g/m³"
+   },
+   "title": "Climate absolute humidity kid2"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity trend living room",
+    "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity trend living room"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity trend office",
+    "state": "{% set room = 'office' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity trend office"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity trend bedroom",
+    "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity trend bedroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity trend kid1",
+    "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity trend kid1"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity trend kid2",
+    "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity trend kid2"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity verdict living room",
+    "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity verdict living room"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity verdict office",
+    "state": "{% set room = 'office' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity verdict office"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity verdict bedroom",
+    "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity verdict bedroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity verdict kid1",
+    "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity verdict kid1"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "name": "Climate humidity verdict kid2",
+    "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
+    "template_type": "sensor"
+   },
+   "title": "Climate humidity verdict kid2"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'living_room' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
+    },
+    "name": "Climate airing effect living room",
+    "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   },
+   "title": "Climate airing effect living room"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'office' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
+    },
+    "name": "Climate airing effect office",
+    "state": "{% set room = 'office' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   },
+   "title": "Climate airing effect office"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
+    },
+    "name": "Climate airing effect bedroom",
+    "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   },
+   "title": "Climate airing effect bedroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid1' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
+    },
+    "name": "Climate airing effect kid1",
+    "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   },
+   "title": "Climate airing effect kid1"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid2' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
+    },
+    "name": "Climate airing effect kid2",
+    "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   },
+   "title": "Climate airing effect kid2"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'living_room' %}{% set vol, area, height = 104, 1.4, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
+    },
+    "name": "Climate airing minutes living room",
+    "state": "{% set room = 'living_room' %}{% set vol, area, height = 104, 1.4, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "min"
+   },
+   "title": "Climate airing minutes living room"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'office' %}{% set vol, area, height = 51, 0.7, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
+    },
+    "name": "Climate airing minutes office",
+    "state": "{% set room = 'office' %}{% set vol, area, height = 51, 0.7, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "min"
+   },
+   "title": "Climate airing minutes office"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'bedroom' %}{% set vol, area, height = 28, 1.0, 1.25 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
+    },
+    "name": "Climate airing minutes bedroom",
+    "state": "{% set room = 'bedroom' %}{% set vol, area, height = 28, 1.0, 1.25 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "min"
+   },
+   "title": "Climate airing minutes bedroom"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid1' %}{% set vol, area, height = 24, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
+    },
+    "name": "Climate airing minutes kid1",
+    "state": "{% set room = 'kid1' %}{% set vol, area, height = 24, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "min"
+   },
+   "title": "Climate airing minutes kid1"
+  },
+  {
+   "domain": "template",
+   "options": {
+    "additional_options": {
+     "availability": "{% set room = 'kid2' %}{% set vol, area, height = 23, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
+    },
+    "name": "Climate airing minutes kid2",
+    "state": "{% set room = 'kid2' %}{% set vol, area, height = 23, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "min"
+   },
+   "title": "Climate airing minutes kid2"
   }
  ],
  "note": "Resolved per-room sensors, the floor/household and power aggregates derived from them, the climate health-risk binary sensor, and the roll-ups Home's Needs attention reads. Reference only; entity ids are anonymised. Exported by tests/dashboards/export.py. 2026-10-07: 'Lighting daylight' (on = bright enough, no lights) is the dark entity Magic Areas reads before switching a room's lights on; the bathroom's and shower's readings are Magic Areas aggregates (one sensor each, lint C20), not template sensors. 2026-10-09: 'Any safety alarm' rolls up every leak/smoke/gas/CO/safety binary sensor in the house for Home's Needs attention; it excludes itself so it cannot latch. 2026-10-12: 'Any low battery' lists every battery under 20 % that a person replaces (phones, the car and vacuums are skipped; by entity id since 2026-10-20, so Home can make each one a tile), 'Lighting left on' the lights still on; both say 'none' when there is nothing to say. 2026-10-14: 'Any safety sensor silent' names a safety sensor unavailable for 30 minutes. 2026-10-20: 'Lighting living room bright', 'Lighting kitchen dark' and 'Lighting hallway bright' are the dark entities Magic Areas reads for the open space and the hallway: the room's own lux in real time, with outdoor daylight only as the fallback (docs/presence-lighting.md). 2026-10-20: 'Any low battery' is the ONE battery list; the binary 'Any battery low' and the Home card's own copy (15 %, a volvo substring skip) are gone (lint C29). 'Lighting night' is the helper dashboards read for night; the automations keep their own copy of the same expression (tests/climate/harness.py NIGHT_CONSUMERS). 2026-10-21: the kitchen reads 'Lighting living room bright' natively as its dark entity (one open space), so 'Lighting kitchen dark' is no longer exported or read. 'Lighting bedroom sleep' (night, or before noon) is the bedroom's sleep entity: no lamps when someone turns over in bed after the alarm leaves Night at 06:00. 2026-10-25: 'Lighting corridor presence' (some corridor sensor other than the stairs one sees someone) is the corridor's accent entity: the stairs sensor lights the corridor light, and only the corridor proper lights the entrance light."
