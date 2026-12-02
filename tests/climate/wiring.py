@@ -606,7 +606,11 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
-def mould_line_parity(banner=None, sensor=None, push_above=None, summary=None, rescue_ids=None):
+PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
+RESCUE_30M = "Climate — wall rescue offer"  # 1792300000090, the 30-minute offer
+
+
+def mould_line_parity(banner=None, sensor=None, autos=None, summary=None):
     """The mould watch and act lines live in three places; they must agree (review 2026-12-01 F1).
 
     binary_sensor.climate_health_risk turns the Home banner on at the WATCH line; the banner lists
@@ -627,17 +631,25 @@ def mould_line_parity(banner=None, sensor=None, push_above=None, summary=None, r
                             % len(cards))
             return problems
         banner = cards[0]["content"] if cards else ""
-    if push_above is None:
+    if autos is None:
         import yaml
         with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
-            autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
-        # the 6-hour mould push and the 30-minute wall rescue offer act on the same line
-        aboves = set(t.get("above") for i in ("1792300000051", "1792300000090")
-                     for t in autos.get(i, {}).get("triggers", []))
-        if len(aboves) != 1:
-            problems.append("the mould push and the wall rescue act on different lines %s" % sorted(aboves, key=str))
+            autos = yaml.safe_load(fh)
+    # By alias, not id, and exactly one of each: an id lookup that misses reads as no triggers, and
+    # 'the bathroom is not in the rescue' then passes with nothing checked (review 2026-12-02 M1).
+    found = {}
+    for alias in (PUSH_6H, RESCUE_30M):
+        hits = [a for a in autos if a.get("alias") == alias]
+        if len(hits) != 1:
+            problems.append("%d automations are called '%s', not one" % (len(hits), alias))
             return problems
-        push_above = aboves.pop()
+        found[alias] = hits[0]
+    # the 6-hour mould push and the 30-minute wall rescue offer act on the same line
+    aboves = set(t.get("above") for a in found.values() for t in a.get("triggers", []))
+    if len(aboves) != 1:
+        problems.append("the mould push and the wall rescue act on different lines %s" % sorted(aboves, key=str))
+        return problems
+    push_above = aboves.pop()
     s_watch = set(int(x) for x in re.findall(r"float\(-1\) >= (\d+)", sensor))
     b_lines = set(int(x) for x in re.findall(r"\bv >= (\d+)", banner))
     if len(s_watch) != 1:
@@ -660,30 +672,54 @@ def mould_line_parity(banner=None, sensor=None, push_above=None, summary=None, r
         if summary is None:
             problems.append("%d Climate view summaries read the mould figures, not one" % len(cards))
             return problems
-    s_lines = set(int(x) for x in re.findall(r"ns\.worst >= (\d+)", summary))
-    if s_lines != {watch, push_above}:
-        problems.append("the Climate summary's lines %s are not the sensor's watch %s and the push's act %s"
-                        % (sorted(s_lines), watch, push_above))
+    # In order: the first branch that matches wins, so the act line must come before the watch line,
+    # or a wall at 82 % reads 'damp wall' and never gets the advice (review 2026-12-02 M2).
+    s_lines = [int(x) for x in re.findall(r"ns\.worst >= (\d+)", summary)]
+    if s_lines != [push_above, watch]:
+        problems.append("the Climate summary's lines are %s; they must be the push's act %s, then the "
+                        "sensor's watch %s, in that order" % (s_lines, push_above, watch))
     if "airing_push" not in summary:
         problems.append("the Climate summary's advice is not the room's own (airing_push)")
     # A bath keeps the bathroom wall above 80 % for about 2 h (26.11: 85 %), so the 30-minute rescue
     # would push after every bath; the 6-hour push still covers a bathroom that stays wet.
-    if rescue_ids is None:
-        import yaml
-        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
-            autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
-        rescue_ids = set(e for t in autos.get("1792300000090", {}).get("triggers", [])
-                         for e in t.get("entity_id", []))
-        push_ids = set(e for t in autos.get("1792300000051", {}).get("triggers", [])
-                       for e in t.get("entity_id", []))
-    else:
-        rescue_ids, push_ids = rescue_ids
+    rescue_ids = set(e for t in found[RESCUE_30M].get("triggers", []) for e in t.get("entity_id", []))
+    push_ids = set(e for t in found[PUSH_6H].get("triggers", []) for e in t.get("entity_id", []))
     if "sensor.climate_mould_bathroom" in rescue_ids:
         problems.append("the 30-minute wall rescue watches the bathroom: every bath would push")
     if "sensor.climate_mould_bathroom" not in push_ids:
         problems.append("the 6-hour mould push no longer watches the bathroom")
     return problems
 
+
+
+def mould_line_selftest():
+    """mould_line_parity on invented inputs: it must pass the right ones and fail each wrong one
+    (review 2026-12-02 M1, M2). Returns a list of cases that came out wrong."""
+    sensor = "{{ states('sensor.climate_mould_x') | float(-1) >= 75 }}"
+    banner = "{% if v >= 80 %}mould grows{% elif v >= 75 %}damp{% endif %} ns.mould"
+    good = ("{% from 'humidity.jinja' import airing_push %}{% if ns.worst < 0 %}none"
+            "{% elif ns.worst >= 80 %}{{ airing_push(1, 2) }}{% elif ns.worst >= 75 %}damp{% endif %}")
+    swapped = good.replace("ns.worst >= 80", "ns.worst >= @").replace("ns.worst >= 75", "ns.worst >= 80") \
+        .replace("ns.worst >= @", "ns.worst >= 75")
+
+    def auto(i, alias, ids):
+        return {"id": i, "alias": alias, "triggers": [{"trigger": "numeric_state", "entity_id": ids, "above": 80}]}
+    bath, bed = "sensor.climate_mould_bathroom", "sensor.climate_mould_bedroom"
+    push = auto("1792300000051", "Climate — mould risk", [bath, bed])
+    rescue = auto("1792300000090", "Climate — wall rescue offer", [bed])
+    cases = [
+        ("right inputs pass", [push, rescue], good, False),
+        ("M2: the 75 branch before the 80 branch", [push, rescue], swapped, True),
+        ("M1: the 30-minute rescue re-created under a new id, watching the bathroom",
+         [push, dict(auto("1799999999999", "Climate — wall rescue offer", [bath, bed]))], good, True),
+        ("M1: the 30-minute rescue gone", [push], good, True),
+    ]
+    wrong = []
+    for name, autos, summary, should_fail in cases:
+        got = mould_line_parity(banner=banner, sensor=sensor, autos=autos, summary=summary)
+        if bool(got) != should_fail:
+            wrong.append("%s: expected %s, got %s" % (name, "a problem" if should_fail else "none", got or "none"))
+    return wrong
 
 def main():
     missing, extra = digest_meters()
@@ -771,7 +807,7 @@ def main():
         return 1
     print("  the leak meter counts every metered socket and air conditioner in its rooms, and averages only air sensors")
 
-    line_problems = mould_line_parity()
+    line_problems = ["self-test: " + w for w in mould_line_selftest()] or mould_line_parity()
     for p in line_problems:
         print("  MOULD LINES     %s" % p)
     if line_problems:
