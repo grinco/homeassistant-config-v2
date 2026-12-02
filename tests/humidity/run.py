@@ -20,7 +20,7 @@ def lit(v):
 from cases import CASES  # noqa: E402
 
 SEP = "\n@@@\n"
-IMPORT = "{% from 'humidity.jinja' import abs_humidity, humidity_need, humidity_trend, humidity_verdict, airing_effect, airing_minutes, airing_line %}"
+IMPORT = "{% from 'humidity.jinja' import abs_humidity, humidity_need, humidity_trend, humidity_verdict, airing_effect, airing_minutes, airing_line, airing_push %}"
 
 
 def build(cases):

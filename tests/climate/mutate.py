@@ -828,6 +828,15 @@ BUGS = [
   lambda t: t.replace("t | count >= 6", "t | count >= 1"), "1792300000050"),
  ("frost: the warmest hour kept", "expr2", "lo",
   lambda t: t.replace("{{ t | min if", "{{ t | max if"), "1792300000050"),
+ # 2026-12-02 the damp-wall pushes give the room's own airing minutes
+ ("mould push: the corner reads helpers named '<kid1>_corner'", "expr2", "hroom",
+  lambda t: t.replace(" | replace('_corner', '')", ""), "1792300000051"),
+ ("mould push: effect and minutes swapped", "expr2", "advice",
+  lambda t: t.replace("airing_push(states('sensor.climate_airing_effect_' ~ hroom), states('sensor.climate_airing_minutes_' ~ hroom))",
+                      "airing_push(states('sensor.climate_airing_minutes_' ~ hroom), states('sensor.climate_airing_effect_' ~ hroom))"), "1792300000051"),
+ ("wall rescue: effect and minutes swapped", "expr2", "advice",
+  lambda t: t.replace("airing_push(states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room))",
+                      "airing_push(states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_airing_effect_' ~ room))"), "1792300000090"),
  # 2026-12-01 C2 wall rescue
  ("wall rescue: the button offered for a room with no targets", "expr2", "can_warm",
   lambda t: t.replace(_WR_ROOMS, ""), "1792300000090"),

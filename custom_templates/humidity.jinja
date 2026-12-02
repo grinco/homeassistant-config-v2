@@ -108,3 +108,13 @@
   {%- endif -%}
 {%- endif -%}
 {%- endmacro -%}
+
+{#- The first sentence of a damp-wall push (the wall is at 80 %+, so the room needs drier air):
+    the room's own minutes when outdoor air is drier, a warning when it is as damp, and the old
+    5 minutes when the room has no airing helpers or one is not a number (operator 2026-12-02). -#}
+{%- macro airing_push(effect, minutes) -%}
+{%- if effect | is_number and effect | float >= 0 -%}Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry.
+{%- elif effect | is_number and minutes | is_number and minutes | float > 0 -%}Open the window wide for {{ minutes | int }} minutes, then close it.
+{%- else -%}Open the window wide for 5 minutes, then close it.
+{%- endif -%}
+{%- endmacro -%}

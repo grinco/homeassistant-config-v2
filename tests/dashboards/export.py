@@ -354,7 +354,7 @@ def main():
     by_title = {}
     for e in entries:
         pub = scrub(e.get("title") or "", specific, general)
-        if pub in RESOLVED_TITLES and e.get("domain") in ("template", "min_max", "mold_indicator", "statistics"):
+        if pub in RESOLVED_TITLES and e.get("domain") in ("template", "min_max", "mold_indicator", "statistics", "derivative"):
             by_title[pub] = {"domain": e["domain"], "title": e.get("title"),
                              "options": e.get("options") or {}}
     gone = [t for t in RESOLVED_TITLES if t not in by_title]
@@ -382,11 +382,12 @@ def main():
     else:
         payload[SCHEDULE] = {"note": SCHEDULE_NOTE, "schedule": night[0]}
 
-    # The button-card templates keep their own key order (a YAML file people read top to bottom),
+    # Everything keeps the live key order (a variables block runs top to bottom; sorted until
+    # 2026-12-02, see key_order_changes). The button-card templates keep their own key order (a YAML file people read top to bottom),
     # so they are scrubbed as a separate text under the same canary and leak checks.
     templates = json.dumps({"button_card_templates": cfg.get("button_card_templates") or {}},
                            ensure_ascii=False)
-    raw = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n" + templates
+    raw = json.dumps(payload, ensure_ascii=False, indent=1) + "\n" + templates
     before = dict((w, raw.count(w)) for w in CANARIES)
     clean = scrub(raw, specific, general)
     after = dict((w, clean.count(w)) for w in CANARIES)
@@ -436,6 +437,14 @@ def main():
         written.append(fname)
 
     print("canaries unmoved (%d words), zero original terms in the output" % len(CANARIES))
+    if check_only:
+        reordered = key_order_changes(auto_payload, lambda k: scrub(k, specific, general))
+        if reordered:
+            print("KEY ORDER - an exported automation lists keys in a different order than the live one;")
+            print("a variables block runs top to bottom, so the export would not deploy as it is:")
+            for r in reordered:
+                print("   %s" % r)
+            return 1
     fixtures_result = export_fixtures(specific, general, tokens, check_only)
     if fixtures_result is None:
         return 1
@@ -451,6 +460,36 @@ def main():
     for w in written:
         print("  wrote %s" % w)
     return 0
+
+
+def key_order_changes(live_autos, scrubbed):
+    """Every mapping in each exported automation must list its keys in the live file's order.
+    HA renders a variables block top to bottom, so a sorted export (until 2026-12-02) put
+    'kind' before the 'litres' it reads, and deploying it as written would break the run."""
+    out = []
+
+    def walk(live, exported, path):
+        if isinstance(live, dict) and isinstance(exported, dict):
+            keys = [scrubbed(str(k)) for k in live]
+            if keys != [str(k) for k in exported]:
+                out.append(path or "/")
+            for k, sk in zip(live, keys):
+                if sk in exported:
+                    walk(live[k], exported[sk], path + "/" + sk)
+        elif isinstance(live, list) and isinstance(exported, list):
+            for i, (a, b) in enumerate(zip(live, exported)):
+                walk(a, b, "%s/%d" % (path, i))
+
+    for fname, live in sorted(live_autos.items()):
+        target = os.path.join(AUTO_OUT, fname)
+        if not os.path.exists(target):
+            continue
+        with io.open(target, encoding="utf-8") as fh:
+            exported = json.load(fh)
+        before = len(out)
+        walk(live, exported, "")
+        out[before:] = ["%s %s" % (fname, p) for p in out[before:]][:3]
+    return out
 
 
 if __name__ == "__main__":

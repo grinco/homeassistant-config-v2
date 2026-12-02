@@ -1,48 +1,55 @@
 {
+ "id": "1792300000020",
+ "alias": "House — leak meter",
+ "description": "The radiators drop to the Away floor 30 min into Away (Climate - radiators), so the snapshot (input_text.leak_meter_snapshot, survives a restart) is taken an hour after that, at 1 h 30 min; the run ends when Away ends or when arrival pre-heat turns the heating back on, whichever is first (2026-11-25: the first live run started on warm radiators and ended 37 min into pre-heat, and stored three rooms 3-10x too airtight; tests/climate/wiring.py checks both timings against the radiators). A room with several air sensors (room_temps; not AC units, valves or chip temperatures) is read as their mean, the others by their climate_temp_ sensor (2026-11-27). At the end: per room the % of its indoor-outdoor gap lost per hour, per CO2 room the air changes per hour. Socket heat (2026-11-27, operator: the office rack, the living-room PoE): each room's metered sockets (rooms_heat; a battery's net charge is not heat) are read at both ends (input_text.leak_meter_heat) and their mean watts move the point the room cools toward from outdoors to outdoors + W / H, H = the room's heat loss in W/K from the 1997 radiator sizing (ua; docs/heating-energy-rating.md). A room whose own sockets hold it within 3 C of its temperature is kept warm, not measured. A metered room whose meters could not be read is not measured (no meter), nor is one whose air conditioner drew over 50 W (AC on). wiring.py checks every metered socket in a measured room is listed. Stored in input_number.leak_k_* / leak_ach_*; summary in input_text.leak_meter_verdict. A room >= 2x the flat's median and >= 1.8x its own last run = probably a window open: push to Vadim, and that run is not stored as its baseline. Templates because the decay maths has no native helper. A room that cooled to climate_away_min + 0.5 C was heated from then on and is reported kept warm, not measured (review #49 F5). Both floors share air over the open stairs, so a window anywhere also raises its neighbours' loss; the median absorbs some of it (F6). A skipped run writes its reason to the verdict (F4). Accepted: a restart in the first hour of Away loses that run's snapshot (F3), baselines do not age (F7), unmetered heat (the fridge in the living room) is not counted.",
+ "triggers": [
+  {
+   "entity_id": "alarm_control_panel.home",
+   "for": "01:30:00",
+   "id": "start",
+   "to": "armed_away",
+   "trigger": "state"
+  },
+  {
+   "entity_id": "alarm_control_panel.home",
+   "from": "armed_away",
+   "id": "end",
+   "to": [
+    "disarmed",
+    "armed_home",
+    "armed_night"
+   ],
+   "trigger": "state"
+  },
+  {
+   "entity_id": "input_boolean.climate_arrival_preheat",
+   "id": "end",
+   "to": "on",
+   "trigger": "state"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
-    "room_temps": {
-     "living_room": [
-      "sensor.meter_pro_co2_b5be_temperature",
-      "sensor.livingroom_thermostat_livingroom_thermostat_temperature"
-     ],
-     "office": [
-      "sensor.meter_pro_co2_5fe9_temperature",
-      "sensor.janka_s_desk_temperature"
-     ],
-     "kid1": [
-      "sensor.indoor_outdoor_meter_228b_temperature",
-      "sensor.kid1_air_quality_temperature"
-     ]
-    },
     "rooms_heat": {
-     "bedroom": {
-      "ac": "sensor.bedroom_ac_energy",
+     "office": {
       "add": [
-       "sensor.torchere_energy",
-       "sensor.prague_hue_energy",
-       "sensor.bedroom_dual_switch_energy",
-       "sensor.innr_plug_energy",
-       "sensor.aladdin_energy"
+       "sensor.mini_rack_energy",
+       "sensor.solix_battery_out_energy",
+       "sensor.jankas_desk_energy",
+       "sensor.vadim_s_desk_energy",
+       "sensor.hugo_energy",
+       "sensor.office_main_energy",
+       "sensor.presence_sensor_fp2_5041_energy",
+       "sensor.guest_room_solix_c2000_gen_2_solix_solar_energy"
       ],
-      "sub": []
-     },
-     "corridor": {
-      "ac": "",
-      "add": [
-       "sensor.entrance_light_energy",
-       "sensor.corridor_light_energy"
+      "sub": [
+       "sensor.solix_battery_in_energy"
       ],
-      "sub": []
-     },
-     "kid2": {
-      "ac": "sensor.kid2_room_ac_energy",
-      "add": [],
-      "sub": []
+      "ac": "sensor.office_ac_energy"
      },
      "living_room": {
-      "ac": "sensor.living_room_ac_energy",
       "add": [
        "sensor.unifi_poe_network_energy",
        "sensor.living_room_tv_socket_total_energy",
@@ -56,42 +63,65 @@
        "sensor.ktl_energy",
        "sensor.ktr_energy"
       ],
-      "sub": []
+      "sub": [],
+      "ac": "sensor.living_room_ac_energy"
      },
-     "office": {
-      "ac": "sensor.office_ac_energy",
+     "bedroom": {
       "add": [
-       "sensor.mini_rack_energy",
-       "sensor.solix_battery_out_energy",
-       "sensor.jankas_desk_energy",
-       "sensor.vadim_s_desk_energy",
-       "sensor.hugo_energy",
-       "sensor.office_main_energy",
-       "sensor.presence_sensor_fp2_5041_energy",
-       "sensor.guest_room_solix_c2000_gen_2_solix_solar_energy"
+       "sensor.torchere_energy",
+       "sensor.prague_hue_energy",
+       "sensor.bedroom_dual_switch_energy",
+       "sensor.innr_plug_energy",
+       "sensor.aladdin_energy"
       ],
-      "sub": [
-       "sensor.solix_battery_in_energy"
-      ]
+      "sub": [],
+      "ac": "sensor.bedroom_ac_energy"
      },
      "kid1": {
-      "ac": "sensor.kid1_room_ac_energy",
       "add": [
        "sensor.kid1_main_energy",
        "sensor.0x00178801091dac3e_energy",
        "sensor.0x00178801091dac48_energy",
        "sensor.kid1_desk_socket_energy"
       ],
-      "sub": []
+      "sub": [],
+      "ac": "sensor.kid1_room_ac_energy"
+     },
+     "kid2": {
+      "add": [],
+      "sub": [],
+      "ac": "sensor.kid2_room_ac_energy"
+     },
+     "corridor": {
+      "add": [
+       "sensor.entrance_light_energy",
+       "sensor.corridor_light_energy"
+      ],
+      "sub": [],
+      "ac": ""
      }
     },
     "ua": {
-     "bedroom": 22,
-     "corridor": 31,
-     "kid2": 9,
      "living_room": 61,
      "office": 23,
-     "kid1": 9
+     "bedroom": 22,
+     "kid1": 9,
+     "kid2": 9,
+     "corridor": 31
+    },
+    "room_temps": {
+     "office": [
+      "sensor.meter_pro_co2_5fe9_temperature",
+      "sensor.janka_s_desk_temperature"
+     ],
+     "living_room": [
+      "sensor.meter_pro_co2_b5be_temperature",
+      "sensor.livingroom_thermostat_livingroom_thermostat_temperature"
+     ],
+     "kid1": [
+      "sensor.indoor_outdoor_meter_228b_temperature",
+      "sensor.kid1_air_quality_temperature"
+     ]
     }
    }
   },
@@ -163,17 +193,6 @@
        ]
       },
       {
-       "else": [
-        {
-         "action": "input_text.set_value",
-         "data": {
-          "value": ""
-         },
-         "target": {
-          "entity_id": "input_text.leak_meter_heat"
-         }
-        }
-       ],
        "if": [
         {
          "condition": "template",
@@ -183,11 +202,22 @@
        "then": [
         {
          "action": "input_text.set_value",
-         "data": {
-          "value": "{{ heat_now | to_json }}"
-         },
          "target": {
           "entity_id": "input_text.leak_meter_heat"
+         },
+         "data": {
+          "value": "{{ heat_now | to_json }}"
+         }
+        }
+       ],
+       "else": [
+        {
+         "action": "input_text.set_value",
+         "target": {
+          "entity_id": "input_text.leak_meter_heat"
+         },
+         "data": {
+          "value": ""
          }
         }
        ]
@@ -208,8 +238,8 @@
      "sequence": [
       {
        "variables": {
-        "heat_snap": "{{ states('input_text.leak_meter_heat') | from_json(none) }}",
-        "snap": "{{ states('input_text.leak_meter_snapshot') | from_json(none) }}"
+        "snap": "{{ states('input_text.leak_meter_snapshot') | from_json(none) }}",
+        "heat_snap": "{{ states('input_text.leak_meter_heat') | from_json(none) }}"
        }
       },
       {
@@ -233,11 +263,11 @@
       },
       {
        "action": "input_text.set_value",
-       "data": {
-        "value": ""
-       },
        "target": {
         "entity_id": "input_text.leak_meter_heat"
+       },
+       "data": {
+        "value": ""
        }
       },
       {
@@ -350,35 +380,5 @@
    ]
   }
  ],
- "alias": "House — leak meter",
- "conditions": [],
- "description": "The radiators drop to the Away floor 30 min into Away (Climate - radiators), so the snapshot (input_text.leak_meter_snapshot, survives a restart) is taken an hour after that, at 1 h 30 min; the run ends when Away ends or when arrival pre-heat turns the heating back on, whichever is first (2026-11-25: the first live run started on warm radiators and ended 37 min into pre-heat, and stored three rooms 3-10x too airtight; tests/climate/wiring.py checks both timings against the radiators). A room with several air sensors (room_temps; not AC units, valves or chip temperatures) is read as their mean, the others by their climate_temp_ sensor (2026-11-27). At the end: per room the % of its indoor-outdoor gap lost per hour, per CO2 room the air changes per hour. Socket heat (2026-11-27, operator: the office rack, the living-room PoE): each room's metered sockets (rooms_heat; a battery's net charge is not heat) are read at both ends (input_text.leak_meter_heat) and their mean watts move the point the room cools toward from outdoors to outdoors + W / H, H = the room's heat loss in W/K from the 1997 radiator sizing (ua; docs/heating-energy-rating.md). A room whose own sockets hold it within 3 C of its temperature is kept warm, not measured. A metered room whose meters could not be read is not measured (no meter), nor is one whose air conditioner drew over 50 W (AC on). wiring.py checks every metered socket in a measured room is listed. Stored in input_number.leak_k_* / leak_ach_*; summary in input_text.leak_meter_verdict. A room >= 2x the flat's median and >= 1.8x its own last run = probably a window open: push to Vadim, and that run is not stored as its baseline. Templates because the decay maths has no native helper. A room that cooled to climate_away_min + 0.5 C was heated from then on and is reported kept warm, not measured (review #49 F5). Both floors share air over the open stairs, so a window anywhere also raises its neighbours' loss; the median absorbs some of it (F6). A skipped run writes its reason to the verdict (F4). Accepted: a restart in the first hour of Away loses that run's snapshot (F3), baselines do not age (F7), unmetered heat (the fridge in the living room) is not counted.",
- "id": "1792300000020",
- "mode": "queued",
- "triggers": [
-  {
-   "entity_id": "alarm_control_panel.home",
-   "for": "01:30:00",
-   "id": "start",
-   "to": "armed_away",
-   "trigger": "state"
-  },
-  {
-   "entity_id": "alarm_control_panel.home",
-   "from": "armed_away",
-   "id": "end",
-   "to": [
-    "disarmed",
-    "armed_home",
-    "armed_night"
-   ],
-   "trigger": "state"
-  },
-  {
-   "entity_id": "input_boolean.climate_arrival_preheat",
-   "id": "end",
-   "to": "on",
-   "trigger": "state"
-  }
- ]
+ "mode": "queued"
 }

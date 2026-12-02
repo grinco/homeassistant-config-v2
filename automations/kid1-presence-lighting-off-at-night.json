@@ -1,4 +1,21 @@
 {
+ "id": "1796064864477",
+ "alias": "Kids room 1: presence lighting off at night",
+ "description": "Operator 2026-11-30: Magic Areas light control off at night (binary_sensor.lighting_night on), back on when night ends, so presence never switches the lamps on or off over a sleeping child. Switching control on by hand during the night is respected until morning (full control: the accent group includes the sleep state). The accent group acts on occupancy only (clear to occupied), never on secondary-state changes: Magic Areas sees night start and end in the same instant as this automation and would act first. Triggers name only to: so an edge through unavailable (a restart) is not missed; after a restart at night control goes off again.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.lighting_night",
+   "to": "on",
+   "id": "night"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.lighting_night",
+   "to": "off",
+   "id": "morning"
+  }
+ ],
  "actions": [
   {
    "choose": [
@@ -37,22 +54,5 @@
    ]
   }
  ],
- "alias": "Kids room 1: presence lighting off at night",
- "description": "Operator 2026-11-30: Magic Areas light control off at night (binary_sensor.lighting_night on), back on when night ends, so presence never switches the lamps on or off over a sleeping child. Switching control on by hand during the night is respected until morning (full control: the accent group includes the sleep state). The accent group acts on occupancy only (clear to occupied), never on secondary-state changes: Magic Areas sees night start and end in the same instant as this automation and would act first. Triggers name only to: so an edge through unavailable (a restart) is not missed; after a restart at night control goes off again.",
- "id": "1796064864477",
- "mode": "queued",
- "triggers": [
-  {
-   "entity_id": "binary_sensor.lighting_night",
-   "id": "night",
-   "to": "on",
-   "trigger": "state"
-  },
-  {
-   "entity_id": "binary_sensor.lighting_night",
-   "id": "morning",
-   "to": "off",
-   "trigger": "state"
-  }
- ]
+ "mode": "queued"
 }

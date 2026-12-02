@@ -1,30 +1,21 @@
 {
- "actions": [
+ "id": "1793000000002",
+ "alias": "Water — used while away",
+ "description": "The meter's counter rose while the house has been armed Away for 30 min (the grace covers a last flush and the cistern refilling). A running dishwasher is expected and skipped. One note, then quiet for an hour. Vadim only, via mobile_app so the push mirror keeps it in the bell. docs/utilities-tracking-design.md.",
+ "triggers": [
   {
-   "action": "notify.mobile_app_adult_phone_1",
-   "data": {
-    "data": {
-     "tag": "water-while-away"
-    },
-    "message": "{{ ((trigger.to_state.state | float - trigger.from_state.state | float) * 1000) | round(0) | int }} L just went through the meter and the house is armed Away. A leak, or someone at home?",
-    "title": "Water: running while away"
-   }
-  },
-  {
-   "delay": {
-    "hours": 1
-   }
+   "trigger": "state",
+   "entity_id": "sensor.water_meter_total"
   }
  ],
- "alias": "Water — used while away",
  "conditions": [
   {
    "condition": "state",
    "entity_id": "alarm_control_panel.home",
+   "state": "armed_away",
    "for": {
     "minutes": 30
-   },
-   "state": "armed_away"
+   }
   },
   {
    "condition": "template",
@@ -41,14 +32,23 @@
    ]
   }
  ],
- "description": "The meter's counter rose while the house has been armed Away for 30 min (the grace covers a last flush and the cistern refilling). A running dishwasher is expected and skipped. One note, then quiet for an hour. Vadim only, via mobile_app so the push mirror keeps it in the bell. docs/utilities-tracking-design.md.",
- "id": "1793000000002",
- "max_exceeded": "silent",
- "mode": "single",
- "triggers": [
+ "actions": [
   {
-   "entity_id": "sensor.water_meter_total",
-   "trigger": "state"
+   "action": "notify.mobile_app_adult_phone_1",
+   "data": {
+    "title": "Water: running while away",
+    "message": "{{ ((trigger.to_state.state | float - trigger.from_state.state | float) * 1000) | round(0) | int }} L just went through the meter and the house is armed Away. A leak, or someone at home?",
+    "data": {
+     "tag": "water-while-away"
+    }
+   }
+  },
+  {
+   "delay": {
+    "hours": 1
+   }
   }
- ]
+ ],
+ "mode": "single",
+ "max_exceeded": "silent"
 }

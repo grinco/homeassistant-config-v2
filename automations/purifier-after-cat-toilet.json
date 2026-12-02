@@ -1,9 +1,29 @@
 {
+ "id": "1789947000001",
+ "alias": "Purifier — run after the cat toilet",
+ "description": "v6. Runs the corridor purifier after a cat visit for up to ~28 minutes, ending early only if the trusted PM2.5 reading rose and came back down. Ownership is claimed BEFORE the fan is commanded, a new run first cancels any stop still in flight from the run it restarted, the start is retried until the fan has held 'on' for 15 s, and every stop goes through script.purifier_stop_reliably, which waits out the miio link's frequent 'unavailable' dropouts and retries until the fan reports off. 'Unreachable' is never read as 'off'.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "sensor.cat_toilet_excretion_times_day",
+   "id": "visit"
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start",
+   "id": "boot"
+  },
+  {
+   "trigger": "event",
+   "event_type": "automation_reloaded",
+   "id": "boot"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "choose": [
     {
-     "alias": "Recover a run killed by a restart OR a reload",
      "conditions": [
       {
        "condition": "trigger",
@@ -32,40 +52,40 @@
         },
         {
          "action": "input_text.set_value",
-         "data": {
-          "value": "{{ now().strftime('%m-%d %H:%M') }} recovered a stranded run{{ '' if is_state('fan.corridor_xiaomi_air_purifier','off') else ' - FAN DID NOT CONFIRM OFF' }}"
-         },
          "target": {
           "entity_id": "input_text.purifier_last_run"
+         },
+         "data": {
+          "value": "{{ now().strftime('%m-%d %H:%M') }} recovered a stranded run{{ '' if is_state('fan.corridor_xiaomi_air_purifier','off') else ' - FAN DID NOT CONFIRM OFF' }}"
          }
         }
        ]
       }
-     ]
+     ],
+     "alias": "Recover a run killed by a restart OR a reload"
     }
    ],
    "default": [
     {
-     "alias": "Was this actually a cat visit?",
      "variables": {
       "cooldown": 1800,
       "stop_ts": "{{ state_attr('input_datetime.purifier_manual_stop','timestamp') | float(0) }}",
       "visit_happened": "{{ trigger.id == 'visit' and (trigger.from_state.state | float(-1)) >= 0 and (states('sensor.cat_toilet_excretion_times_day') | float(-1)) > (trigger.from_state.state | float(-1)) }}"
-     }
+     },
+     "alias": "Was this actually a cat visit?"
     },
     {
-     "alias": "visit_happened",
      "condition": "template",
-     "value_template": "{{ visit_happened }}"
+     "value_template": "{{ visit_happened }}",
+     "alias": "visit_happened"
     },
     {
      "variables": {
-      "already_running": "{{ is_state('fan.corridor_xiaomi_air_purifier','on') and not is_state('input_boolean.purifier_auto_run','on') }}",
-      "manual_cooldown": "{{ stop_ts > 1000000000 and (now().timestamp() - stop_ts) < cooldown }}"
+      "manual_cooldown": "{{ stop_ts > 1000000000 and (now().timestamp() - stop_ts) < cooldown }}",
+      "already_running": "{{ is_state('fan.corridor_xiaomi_air_purifier','on') and not is_state('input_boolean.purifier_auto_run','on') }}"
      }
     },
     {
-     "alias": "Never take over a fan somebody else started - but SAY SO, because a stranded fan would otherwise silence this automation permanently",
      "if": [
       {
        "condition": "template",
@@ -75,46 +95,46 @@
      "then": [
       {
        "action": "input_text.set_value",
-       "data": {
-        "value": "{{ now().strftime('%m-%d %H:%M') }} skipped - fan already on and not ours"
-       },
        "target": {
         "entity_id": "input_text.purifier_last_run"
+       },
+       "data": {
+        "value": "{{ now().strftime('%m-%d %H:%M') }} skipped - fan already on and not ours"
        }
       },
       {
        "stop": "the purifier is already running and we do not own it"
       }
-     ]
+     ],
+     "alias": "Never take over a fan somebody else started - but SAY SO, because a stranded fan would otherwise silence this automation permanently"
     },
     {
-     "alias": "not_manual_cooldown",
      "condition": "template",
-     "value_template": "{{ not manual_cooldown }}"
+     "value_template": "{{ not manual_cooldown }}",
+     "alias": "not_manual_cooldown"
     },
     {
      "variables": {
-      "corridor_before": "{{ states('sensor.climate_temp_corridor') | float(-99) }}",
       "pm_before": "{{ states('sensor.corridor_xiaomi_air_purifier_pm2_5') | float(-1) }}",
+      "corridor_before": "{{ states('sensor.climate_temp_corridor') | float(-99) }}",
       "started_at": "{{ now().timestamp() }}"
      }
     },
     {
      "action": "script.turn_off",
-     "alias": "Cancel a stop still in flight from the run this visit restarted - left running, it would fight our start and look like a person switching the fan off",
      "target": {
       "entity_id": "script.purifier_stop_reliably"
-     }
+     },
+     "alias": "Cancel a stop still in flight from the run this visit restarted - left running, it would fight our start and look like a person switching the fan off"
     },
     {
      "action": "input_boolean.turn_on",
-     "alias": "Claim ownership BEFORE commanding the fan - a second visit restarts this run, and an unowned running fan is 'somebody else's' to the restarted run",
      "target": {
       "entity_id": "input_boolean.purifier_auto_run"
-     }
+     },
+     "alias": "Claim ownership BEFORE commanding the fan - a second visit restarts this run, and an unowned running fan is 'somebody else's' to the restarted run"
     },
     {
-     "alias": "Start, and keep re-commanding until the fan has HELD on for 15 s - ~2 min if the device answers, up to ~5 min while it is unreachable, so a visit inside a dropout is not judged on a fan nobody could reach",
      "repeat": {
       "sequence": [
        {
@@ -133,10 +153,10 @@
         "then": [
          {
           "action": "fan.turn_on",
-          "continue_on_error": true,
           "target": {
            "entity_id": "fan.corridor_xiaomi_air_purifier"
-          }
+          },
+          "continue_on_error": true
          }
         ]
        },
@@ -153,10 +173,10 @@
          {
           "condition": "state",
           "entity_id": "fan.corridor_xiaomi_air_purifier",
+          "state": "on",
           "for": {
            "seconds": 15
-          },
-          "state": "on"
+          }
          },
          {
           "condition": "and",
@@ -187,16 +207,16 @@
         ]
        }
       ]
-     }
+     },
+     "alias": "Start, and keep re-commanding until the fan has HELD on for 15 s - ~2 min if the device answers, up to ~5 min while it is unreachable, so a visit inside a dropout is not judged on a fan nobody could reach"
     },
     {
-     "alias": "Confirmed running? Unreachable is not off",
      "variables": {
       "we_started": "{{ states('fan.corridor_xiaomi_air_purifier') != 'off' }}"
-     }
+     },
+     "alias": "Confirmed running? Unreachable is not off"
     },
     {
-     "alias": "Give up - through the reliable stop, so a fan that starts late is still switched off",
      "if": [
       {
        "condition": "template",
@@ -216,51 +236,50 @@
       },
       {
        "action": "input_text.set_value",
-       "data": {
-        "value": "{{ now().strftime('%m-%d %H:%M') }} FAILED TO START{{ '' if is_state('fan.corridor_xiaomi_air_purifier','off') else ' - FAN DID NOT CONFIRM OFF' }}"
-       },
        "target": {
         "entity_id": "input_text.purifier_last_run"
+       },
+       "data": {
+        "value": "{{ now().strftime('%m-%d %H:%M') }} FAILED TO START{{ '' if is_state('fan.corridor_xiaomi_air_purifier','off') else ' - FAN DID NOT CONFIRM OFF' }}"
        }
       },
       {
        "stop": "fan never confirmed running"
       }
-     ]
+     ],
+     "alias": "Give up - through the reliable stop, so a fan that starts late is still switched off"
     },
     {
      "action": "fan.set_preset_mode",
-     "continue_on_error": true,
+     "target": {
+      "entity_id": "fan.corridor_xiaomi_air_purifier"
+     },
      "data": {
       "preset_mode": "Favorite"
      },
-     "target": {
-      "entity_id": "fan.corridor_xiaomi_air_purifier"
-     }
+     "continue_on_error": true
     },
     {
-     "alias": "Let the sensor sample - still done while untrusted, because it is the evidence that would show the sensor recovering",
      "delay": {
       "minutes": 3
-     }
+     },
+     "alias": "Let the sensor sample - still done while untrusted, because it is the evidence that would show the sensor recovering"
     },
     {
      "variables": {
-      "corridor_after": "{{ states('sensor.climate_temp_corridor') | float(-99) }}",
-      "pm_after_settle": "{{ states('sensor.corridor_xiaomi_air_purifier_pm2_5') | float(-1) }}"
+      "pm_after_settle": "{{ states('sensor.corridor_xiaomi_air_purifier_pm2_5') | float(-1) }}",
+      "corridor_after": "{{ states('sensor.climate_temp_corridor') | float(-99) }}"
      }
     },
     {
-     "alias": "Is the reading allowed a vote at all, and did it actually rise?",
      "variables": {
       "pm_usable": "{{ is_state('input_boolean.purifier_pm25_trusted','on') and pm_after_settle >= 2 }}"
-     }
+     },
+     "alias": "Is the reading allowed a vote at all, and did it actually rise?"
     },
     {
-     "alias": "No usable reading: the sensor gets no vote, run the full window. 'human' needs from: on - a reconnect reporting off is not a person",
      "choose": [
       {
-       "alias": "Trusted and responsive: wait for it to come back down",
        "conditions": [
         {
          "condition": "template",
@@ -269,74 +288,76 @@
        ],
        "sequence": [
         {
-         "continue_on_timeout": true,
-         "timeout": {
-          "minutes": 25
-         },
          "wait_for_trigger": [
           {
-           "below": 2,
+           "trigger": "numeric_state",
            "entity_id": "sensor.corridor_xiaomi_air_purifier_pm2_5",
+           "below": 2,
            "for": {
             "minutes": 2
            },
-           "id": "cleared",
-           "trigger": "numeric_state"
+           "id": "cleared"
           },
           {
+           "trigger": "state",
            "entity_id": "fan.corridor_xiaomi_air_purifier",
+           "from": "on",
+           "to": "off",
            "for": {
             "seconds": 15
            },
-           "from": "on",
-           "id": "human",
-           "to": "off",
-           "trigger": "state"
+           "id": "human"
           }
-         ]
+         ],
+         "timeout": {
+          "minutes": 25
+         },
+         "continue_on_timeout": true
         }
-       ]
+       ],
+       "alias": "Trusted and responsive: wait for it to come back down"
       }
      ],
      "default": [
       {
-       "continue_on_timeout": true,
-       "timeout": {
-        "minutes": 25
-       },
        "wait_for_trigger": [
         {
+         "trigger": "state",
          "entity_id": "fan.corridor_xiaomi_air_purifier",
+         "from": "on",
+         "to": "off",
          "for": {
           "seconds": 15
          },
-         "from": "on",
-         "id": "human",
-         "to": "off",
-         "trigger": "state"
+         "id": "human"
         }
-       ]
+       ],
+       "timeout": {
+        "minutes": 25
+       },
+       "continue_on_timeout": true
       }
-     ]
+     ],
+     "alias": "No usable reading: the sensor gets no vote, run the full window. 'human' needs from: on - a reconnect reporting off is not a person"
     },
     {
      "variables": {
-      "outcome": "{% if wait.trigger is not none and wait.trigger.id == 'human' %}stopped by hand{% elif wait.trigger is not none %}cleared{% else %}full window{% endif %}",
-      "stopped_by_human": "{{ wait.trigger is not none and wait.trigger.id == 'human' }}"
+      "stopped_by_human": "{{ wait.trigger is not none and wait.trigger.id == 'human' }}",
+      "outcome": "{% if wait.trigger is not none and wait.trigger.id == 'human' %}stopped by hand{% elif wait.trigger is not none %}cleared{% else %}full window{% endif %}"
      }
     },
     {
-     "alias": "Unreachable is not off: stop unless a person already did",
      "variables": {
       "we_may_stop": "{{ not stopped_by_human and states('fan.corridor_xiaomi_air_purifier') != 'off' }}"
-     }
+     },
+     "alias": "Unreachable is not off: stop unless a person already did"
     },
     {
      "if": [
       {
-       "alias": "we_may_stop",
        "condition": "template",
-       "value_template": "{{ we_may_stop }}"
+       "value_template": "{{ we_may_stop }}",
+       "alias": "we_may_stop"
       }
      ],
      "then": [
@@ -347,7 +368,6 @@
      ]
     },
     {
-     "alias": "Remember the manual stop so the next cat cannot undo it",
      "if": [
       {
        "condition": "template",
@@ -357,14 +377,15 @@
      "then": [
       {
        "action": "input_datetime.set_datetime",
-       "data": {
-        "datetime": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
-       },
        "target": {
         "entity_id": "input_datetime.purifier_manual_stop"
+       },
+       "data": {
+        "datetime": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
        }
       }
-     ]
+     ],
+     "alias": "Remember the manual stop so the next cat cannot undo it"
     },
     {
      "action": "input_boolean.turn_off",
@@ -374,38 +395,17 @@
     },
     {
      "action": "input_text.set_value",
-     "alias": "One line of evidence per run",
+     "target": {
+      "entity_id": "input_text.purifier_last_run"
+     },
      "data": {
       "value": "{{ now().strftime('%m-%d %H:%M') }} {{ outcome }}{{ '' if is_state('fan.corridor_xiaomi_air_purifier','off') else ' - FAN DID NOT CONFIRM OFF' }} | {{ ((now().timestamp() - started_at) / 60) | round(0) | int }}min | pm {{ pm_before | int }}>{{ pm_after_settle | int }}>{{ states('sensor.corridor_xiaomi_air_purifier_pm2_5') }}{% if not is_state('input_boolean.purifier_pm25_trusted','on') %} (untrusted{{ ' - MOVED, worth rechecking' if pm_after_settle >= 2 else '' }}){% elif not pm_usable %} UNRESPONSIVE{% endif %} | corridor {{ corridor_before | round(1) }}>{{ corridor_after | round(1) }}"
      },
-     "target": {
-      "entity_id": "input_text.purifier_last_run"
-     }
+     "alias": "One line of evidence per run"
     }
    ]
   }
  ],
- "alias": "Purifier — run after the cat toilet",
- "conditions": [],
- "description": "v6. Runs the corridor purifier after a cat visit for up to ~28 minutes, ending early only if the trusted PM2.5 reading rose and came back down. Ownership is claimed BEFORE the fan is commanded, a new run first cancels any stop still in flight from the run it restarted, the start is retried until the fan has held 'on' for 15 s, and every stop goes through script.purifier_stop_reliably, which waits out the miio link's frequent 'unavailable' dropouts and retries until the fan reports off. 'Unreachable' is never read as 'off'.",
- "id": "1789947000001",
- "max_exceeded": "silent",
  "mode": "restart",
- "triggers": [
-  {
-   "entity_id": "sensor.cat_toilet_excretion_times_day",
-   "id": "visit",
-   "trigger": "state"
-  },
-  {
-   "event": "start",
-   "id": "boot",
-   "trigger": "homeassistant"
-  },
-  {
-   "event_type": "automation_reloaded",
-   "id": "boot",
-   "trigger": "event"
-  }
- ]
+ "max_exceeded": "silent"
 }

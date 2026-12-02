@@ -1,123 +1,128 @@
 {
- "dense_section_placement": true,
+ "title": "Energy",
+ "path": "energy",
+ "type": "sections",
  "icon": "mdi:lightning-bolt",
  "max_columns": 3,
- "path": "energy",
  "sections": [
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Load now",
-     "icon": "mdi:speedometer",
-     "type": "heading"
+     "icon": "mdi:speedometer"
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "input_number.energy_yesterday",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:lightning-bolt",
      "name": "Metered yesterday",
-     "template": "vg_stat",
-     "type": "custom:button-card",
-     "visibility": [
-      {
-       "above": 0,
-       "condition": "numeric_state",
-       "entity": "input_number.energy_yesterday_meters"
-      }
-     ]
-    },
-    {
-     "entity": "input_number.energy_yesterday_ac",
+     "icon": "mdi:lightning-bolt",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:air-conditioner",
-     "name": "ACs yesterday",
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "input_number.energy_yesterday_meters"
+       "entity": "input_number.energy_yesterday_meters",
+       "above": 0
       }
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "input_number.energy_yesterday_ac",
+     "name": "ACs yesterday",
+     "icon": "mdi:air-conditioner",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "input_number.energy_yesterday_meters",
+       "above": 0
+      }
+     ]
+    },
+    {
+     "type": "custom:mini-graph-card",
      "entities": [
       {
-       "color": "#4caf50",
        "entity": "sensor.ac_power_total",
-       "name": "All air conditioners"
+       "name": "All air conditioners",
+       "color": "#4caf50"
       }
      ],
+     "icon": "mdi:lightning-bolt",
+     "hours_to_show": 24,
+     "points_per_hour": 4,
+     "line_width": 2,
+     "height": 140,
+     "lower_bound": 0,
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": true,
+      "labels": true,
+      "legend": false,
+      "fill": "fade",
+      "extrema": true
+     },
      "grid_options": {
       "columns": 12,
       "rows": "auto"
-     },
-     "height": 140,
-     "hours_to_show": 24,
-     "icon": "mdi:lightning-bolt",
-     "line_width": 2,
-     "lower_bound": 0,
-     "points_per_hour": 4,
-     "show": {
-      "extrema": true,
-      "fill": "fade",
-      "icon": true,
-      "labels": true,
-      "legend": false,
-      "name": true,
-      "state": true
-     },
-     "type": "custom:mini-graph-card"
+     }
     },
     {
-     "color": "amber",
+     "type": "tile",
      "entity": "sensor.all_lights_power",
-     "features": [
-      {
-       "hours_to_show": 24,
-       "type": "trend-graph"
-      }
-     ],
+     "name": "Lights (modelled)",
+     "icon": "mdi:lightbulb-group",
+     "color": "amber",
      "grid_options": {
       "columns": 12
      },
-     "icon": "mdi:lightbulb-group",
-     "name": "Lights (modelled)",
-     "type": "tile"
-    },
-    {
-     "heading": "Per air conditioner",
-     "heading_style": "subtitle",
-     "icon": "mdi:air-conditioner",
-     "type": "heading"
-    },
-    {
-     "content": "All air conditioners are off.",
-     "text_only": true,
-     "type": "markdown",
-     "visibility": [
+     "features": [
       {
-       "below": 10,
-       "condition": "numeric_state",
-       "entity": "sensor.ac_power_total"
+       "type": "trend-graph",
+       "hours_to_show": 24
       }
      ]
     },
     {
+     "type": "heading",
+     "heading": "Per air conditioner",
+     "heading_style": "subtitle",
+     "icon": "mdi:air-conditioner"
+    },
+    {
+     "type": "markdown",
+     "text_only": true,
+     "content": "All air conditioners are off.",
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.ac_power_total",
+       "below": 10
+      }
+     ]
+    },
+    {
+     "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_living_room",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:air-conditioner",
      "name": "Living room",
+     "icon": "mdi:air-conditioner",
+     "template": "vg_meter",
+     "variables": {
+      "max": 1500,
+      "tint": "orange"
+     },
      "styles": {
       "icon": [
        {
@@ -128,28 +133,28 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 1500,
-      "tint": "orange"
-     },
-     "visibility": [
-      {
-       "above": 10,
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_living_room"
-      }
-     ]
-    },
-    {
-     "entity": "sensor.climate_ac_power_office",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:air-conditioner",
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.climate_ac_power_living_room",
+       "above": 10
+      }
+     ]
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.climate_ac_power_office",
      "name": "Office",
+     "icon": "mdi:air-conditioner",
+     "template": "vg_meter",
+     "variables": {
+      "max": 1500,
+      "tint": "indigo"
+     },
      "styles": {
       "icon": [
        {
@@ -160,28 +165,28 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 1500,
-      "tint": "indigo"
-     },
-     "visibility": [
-      {
-       "above": 10,
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_office"
-      }
-     ]
-    },
-    {
-     "entity": "sensor.climate_ac_power_bedroom",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:air-conditioner",
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.climate_ac_power_office",
+       "above": 10
+      }
+     ]
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.climate_ac_power_bedroom",
      "name": "Bedroom",
+     "icon": "mdi:air-conditioner",
+     "template": "vg_meter",
+     "variables": {
+      "max": 1500,
+      "tint": "purple"
+     },
      "styles": {
       "icon": [
        {
@@ -192,28 +197,28 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 1500,
-      "tint": "purple"
-     },
-     "visibility": [
-      {
-       "above": 10,
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_bedroom"
-      }
-     ]
-    },
-    {
-     "entity": "sensor.climate_ac_power_kid1",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:air-conditioner",
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.climate_ac_power_bedroom",
+       "above": 10
+      }
+     ]
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.climate_ac_power_kid1",
      "name": "Kids room 1",
+     "icon": "mdi:air-conditioner",
+     "template": "vg_meter",
+     "variables": {
+      "max": 1500,
+      "tint": "pink"
+     },
      "styles": {
       "icon": [
        {
@@ -224,28 +229,28 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 1500,
-      "tint": "pink"
-     },
-     "visibility": [
-      {
-       "above": 10,
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_kid1"
-      }
-     ]
-    },
-    {
-     "entity": "sensor.climate_ac_power_kid2",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:air-conditioner",
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.climate_ac_power_kid1",
+       "above": 10
+      }
+     ]
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.climate_ac_power_kid2",
      "name": "Kids room 2",
+     "icon": "mdi:air-conditioner",
+     "template": "vg_meter",
+     "variables": {
+      "max": 1500,
+      "tint": "cyan"
+     },
      "styles": {
       "icon": [
        {
@@ -256,168 +261,165 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 1500,
-      "tint": "cyan"
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
      },
      "visibility": [
       {
-       "above": 10,
        "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_kid2"
+       "entity": "sensor.climate_ac_power_kid2",
+       "above": 10
       }
      ]
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Sockets",
-     "icon": "mdi:power-socket-de",
-     "type": "heading"
+     "icon": "mdi:power-socket-de"
     },
     {
+     "type": "custom:mini-graph-card",
      "entities": [
       {
-       "color": "#00bcd4",
        "entity": "sensor.socket_power_total",
-       "name": "All sockets"
+       "name": "All sockets",
+       "color": "#00bcd4"
       }
      ],
+     "icon": "mdi:lightning-bolt",
+     "hours_to_show": 24,
+     "points_per_hour": 4,
+     "line_width": 2,
+     "height": 140,
+     "lower_bound": 0,
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": true,
+      "labels": true,
+      "legend": false,
+      "fill": "fade",
+      "extrema": true
+     },
      "grid_options": {
       "columns": 12,
       "rows": "auto"
-     },
-     "height": 140,
-     "hours_to_show": 24,
-     "icon": "mdi:lightning-bolt",
-     "line_width": 2,
-     "lower_bound": 0,
-     "points_per_hour": 4,
-     "show": {
-      "extrema": true,
-      "fill": "fade",
-      "icon": true,
-      "labels": true,
-      "legend": false,
-      "name": true,
-      "state": true
-     },
-     "type": "custom:mini-graph-card"
+     }
     },
     {
+     "type": "custom:auto-entities",
      "card": {
       "type": "vertical-stack"
      },
      "card_param": "cards",
+     "show_empty": false,
+     "sockets": {
+      "sensor.living_room_tv_socket_power": {
+       "name": "TV",
+       "icon": "mdi:television-classic",
+       "color": "#ffc107",
+       "max": 300,
+       "chart": "amber"
+      },
+      "sensor.media_corner_power": {
+       "name": "Media corner",
+       "icon": "mdi:audio-video",
+       "color": "#e91e63",
+       "max": 150,
+       "chart": "red"
+      },
+      "sensor.downstairs_toilet_power": {
+       "name": "Toilet down",
+       "icon": "mdi:toilet",
+       "color": "#03a9f4",
+       "max": 1600,
+       "chart": "teal"
+      },
+      "sensor.upstairs_toilet_power": {
+       "name": "Toilet up",
+       "icon": "mdi:toilet",
+       "color": "#00bcd4",
+       "max": 1000,
+       "chart": "brown"
+      },
+      "sensor.mini_rack_power": {
+       "name": "Mini rack",
+       "icon": "mdi:server",
+       "color": "#ff5722",
+       "max": 150,
+       "chart": "deep-orange"
+      },
+      "sensor.unifi_poe_network_power": {
+       "name": "PoE network",
+       "icon": "mdi:server-network",
+       "color": "#607d8b",
+       "max": 60,
+       "chart": "blue-grey"
+      }
+     },
      "filter": {
       "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set out = namespace(l=[], idle=[]) -%}\n{%- for s in ns.s -%}{%- set o = ov.get(s.power, {}) -%}\n{%- if not is_number(states(s.power)) or states(s.power) | float(0) >= 2 -%}\n{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_socket', 'entity': s.power, 'name': o.get('name') or s.name, 'icon': o.get('icon') or 'mdi:power-socket-de', 'variables': {'sw': s.switch, 'base': o.get('color') or 'var(--primary-color)', 'max': o.get('max') or 200, 'tint': 'var(--primary-color)'}}] -%}\n{%- else -%}{%- set out.idle = out.idle + [o.get('name') or s.name] -%}{%- endif -%}\n{%- endfor -%}\n{{ ([{'type': 'grid', 'columns': 2, 'square': false, 'cards': out.l}] if out.l else []) + ([{'type': 'markdown', 'text_only': true, 'content': '**' ~ (out.idle | count) ~ ' idle** · ' ~ (out.idle | join(' · '))}] if out.idle else []) }}"
      },
      "grid_options": {
       "columns": "full"
-     },
-     "show_empty": false,
-     "sockets": {
-      "sensor.downstairs_toilet_power": {
-       "chart": "teal",
-       "color": "#03a9f4",
-       "icon": "mdi:toilet",
-       "max": 1600,
-       "name": "Toilet down"
-      },
-      "sensor.living_room_tv_socket_power": {
-       "chart": "amber",
-       "color": "#ffc107",
-       "icon": "mdi:television-classic",
-       "max": 300,
-       "name": "TV"
-      },
-      "sensor.media_corner_power": {
-       "chart": "red",
-       "color": "#e91e63",
-       "icon": "mdi:audio-video",
-       "max": 150,
-       "name": "Media corner"
-      },
-      "sensor.mini_rack_power": {
-       "chart": "deep-orange",
-       "color": "#ff5722",
-       "icon": "mdi:server",
-       "max": 150,
-       "name": "Mini rack"
-      },
-      "sensor.unifi_poe_network_power": {
-       "chart": "blue-grey",
-       "color": "#607d8b",
-       "icon": "mdi:server-network",
-       "max": 60,
-       "name": "PoE network"
-      },
-      "sensor.upstairs_toilet_power": {
-       "chart": "brown",
-       "color": "#00bcd4",
-       "icon": "mdi:toilet",
-       "max": 1000,
-       "name": "Toilet up"
-      }
-     },
-     "type": "custom:auto-entities"
+     }
     },
     {
+     "type": "heading",
      "heading": "Unmetered outlets",
      "heading_style": "subtitle",
-     "icon": "mdi:power-plug-outline",
-     "type": "heading"
+     "icon": "mdi:power-plug-outline"
     },
     {
+     "type": "custom:auto-entities",
      "card": {
+      "type": "grid",
       "columns": 2,
-      "square": false,
-      "type": "grid"
+      "square": false
      },
      "card_param": "cards",
+     "show_empty": false,
+     "outlets": {
+      "switch.living_room_tv_socket_switchbot_bridge": {
+       "name": "Switchbot bridge",
+       "icon": "mdi:bridge"
+      }
+     },
      "filter": {
       "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set mains = ns.s | map(attribute='switch') | list -%}\n{%- set oo = config.get('outlets', {}) -%}\n{%- set out = namespace(l=[]) -%}\n{%- for s in states.switch | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','outlet') | map(attribute='entity_id') | reject('in', mains) | sort -%}\n{%- set o = oo.get(s, {}) -%}\n{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_outlet', 'entity': s, 'name': o.get('name') or state_attr(s, 'friendly_name'), 'icon': o.get('icon') or 'mdi:power-plug-outline'}] -%}\n{%- endfor -%}\n{{ out.l }}"
      },
      "grid_options": {
       "columns": "full"
-     },
-     "outlets": {
-      "switch.living_room_tv_socket_switchbot_bridge": {
-       "icon": "mdi:bridge",
-       "name": "Switchbot bridge"
-      }
-     },
-     "show_empty": false,
-     "type": "custom:auto-entities"
+     }
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Spot price",
-     "icon": "mdi:cash-clock",
-     "type": "heading"
+     "icon": "mdi:cash-clock"
     },
     {
+     "type": "custom:button-card",
      "entity": "sensor.current_spot_electricity_hour_order",
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     },
+     "name": "Electricity now",
      "icon": "mdi:transmission-tower",
      "label": "[[[ var h = states['sensor.current_spot_electricity_hour_order']; if (!h) return ''; var n = parseInt(h.state, 10); if (isNaN(n)) return ''; if (n === 1) return 'Cheapest hour today'; if (n >= 24) return 'Dearest hour today'; var suf = n === 2 ? 'nd' : n === 3 ? 'rd' : (n === 21 ? 'st' : n === 22 ? 'nd' : n === 23 ? 'rd' : 'th'); return n + suf + ' cheapest of 24 hours'; ]]]",
-     "name": "Electricity now",
-     "show_label": true,
-     "show_state": false,
+     "tap_action": {
+      "action": "more-info",
+      "entity": "sensor.current_spot_electricity_price"
+     },
      "styles": {
       "icon": [
        {
@@ -425,74 +427,75 @@
        }
       ]
      },
-     "tap_action": {
-      "action": "more-info",
-      "entity": "sensor.current_spot_electricity_price"
-     },
      "template": "vg_stat",
-     "type": "custom:button-card"
+     "show_label": true,
+     "show_state": false,
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
+     }
     },
     {
-     "aggregate_func": "max",
+     "type": "custom:mini-graph-card",
      "entities": [
       {
-       "color": "#ff9800",
        "entity": "sensor.current_spot_electricity_price",
-       "name": "Electricity"
+       "name": "Electricity",
+       "color": "#ff9800"
       }
      ],
+     "name": "Spot price, last 24 h",
+     "icon": "mdi:cash-clock",
+     "hours_to_show": 24,
+     "points_per_hour": 1,
+     "line_width": 2,
+     "height": 130,
+     "aggregate_func": "max",
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": true,
+      "labels": true,
+      "legend": false,
+      "fill": "fade",
+      "extrema": true
+     },
      "grid_options": {
       "columns": 12,
       "rows": "auto"
-     },
-     "height": 130,
-     "hours_to_show": 24,
-     "icon": "mdi:cash-clock",
-     "line_width": 2,
-     "name": "Spot price, last 24 h",
-     "points_per_hour": 1,
-     "show": {
-      "extrema": true,
-      "fill": "fade",
-      "icon": true,
-      "labels": true,
-      "legend": false,
-      "name": true,
-      "state": true
-     },
-     "type": "custom:mini-graph-card"
+     }
     },
     {
+     "type": "custom:button-card",
      "entity": "sensor.spot_cheapest_electricity_today",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:arrow-down-bold",
      "name": "Cheapest today",
+     "icon": "mdi:arrow-down-bold",
      "template": "vg_stat",
-     "type": "custom:button-card"
-    },
-    {
-     "entity": "sensor.spot_most_expensive_electricity_today",
      "grid_options": {
       "columns": 6,
       "rows": 1
-     },
-     "icon": "mdi:arrow-up-bold",
-     "name": "Dearest today",
-     "template": "vg_stat",
-     "type": "custom:button-card"
+     }
     },
     {
-     "entity": "binary_sensor.spot_electricity_is_cheapest",
+     "type": "custom:button-card",
+     "entity": "sensor.spot_most_expensive_electricity_today",
+     "name": "Dearest today",
+     "icon": "mdi:arrow-up-bold",
+     "template": "vg_stat",
      "grid_options": {
-      "columns": 12,
+      "columns": 6,
       "rows": 1
-     },
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "binary_sensor.spot_electricity_is_cheapest",
+     "name": "Cheapest block",
      "icon": "mdi:clock-check-outline",
      "label": "[[[ var s = entity.attributes['Start hour']; var e = entity.attributes['End hour']; if (s === undefined || s === null) return 'not published yet'; return s + ':00–' + e + ':00' + (entity.state === 'on' ? ' · now' : ''); ]]]",
-     "name": "Cheapest block",
+     "tap_action": {
+      "action": "more-info"
+     },
      "styles": {
       "icon": [
        {
@@ -500,17 +503,17 @@
        }
       ]
      },
-     "tap_action": {
-      "action": "more-info"
-     },
      "template": "vg_room",
-     "type": "custom:button-card"
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
+     }
     },
     {
+     "type": "heading",
      "heading": "Tomorrow",
      "heading_style": "subtitle",
      "icon": "mdi:calendar-arrow-right",
-     "type": "heading",
      "visibility": [
       {
        "condition": "state",
@@ -520,254 +523,254 @@
      ]
     },
     {
+     "type": "custom:button-card",
      "entity": "sensor.spot_cheapest_electricity_tomorrow",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:arrow-down-bold",
      "name": "Cheapest",
-     "template": "vg_stat",
-     "type": "custom:button-card",
+     "icon": "mdi:arrow-down-bold",
      "visibility": [
       {
        "condition": "state",
        "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
        "state": "on"
       }
-     ]
-    },
-    {
-     "entity": "sensor.spot_most_expensive_electricity_tomorrow",
+     ],
+     "template": "vg_stat",
      "grid_options": {
       "columns": 6,
       "rows": 1
-     },
-     "icon": "mdi:arrow-up-bold",
-     "name": "Dearest",
-     "template": "vg_stat",
+     }
+    },
+    {
      "type": "custom:button-card",
+     "entity": "sensor.spot_most_expensive_electricity_tomorrow",
+     "name": "Dearest",
+     "icon": "mdi:arrow-up-bold",
      "visibility": [
       {
        "condition": "state",
        "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
        "state": "on"
       }
-     ]
+     ],
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
     },
     {
+     "type": "heading",
      "heading": "Gas",
      "heading_style": "subtitle",
-     "icon": "mdi:fire",
-     "type": "heading"
+     "icon": "mdi:fire"
     },
     {
-     "entity": "sensor.current_spot_gas_price",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:fire",
-     "name": "Today",
-     "template": "vg_stat",
-     "type": "custom:button-card"
-    },
-    {
-     "entity": "sensor.tomorrow_spot_gas_price",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:fire",
-     "name": "Tomorrow",
-     "template": "vg_stat",
      "type": "custom:button-card",
+     "entity": "sensor.current_spot_gas_price",
+     "name": "Today",
+     "icon": "mdi:fire",
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.tomorrow_spot_gas_price",
+     "name": "Tomorrow",
+     "icon": "mdi:fire",
      "visibility": [
       {
        "condition": "state",
        "entity": "binary_sensor.spot_gas_has_tomorrow_data",
        "state": "on"
       }
-     ]
+     ],
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Heating",
-     "icon": "mdi:home-thermometer",
-     "type": "heading"
+     "icon": "mdi:home-thermometer"
     },
     {
+     "type": "markdown",
+     "text_only": true,
      "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n</details>",
      "grid_options": {
       "columns": "full"
-     },
-     "text_only": true,
-     "type": "markdown"
+     }
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.energy_class",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:certificate-outline",
      "name": "Class (estimate)",
-     "state_display": "[[[ return entity.state === 'not enough data' ? 'too early' : entity.state; ]]]",
+     "icon": "mdi:certificate-outline",
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_stat",
-     "type": "custom:button-card"
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "state_display": "[[[ return entity.state === 'not enough data' ? 'too early' : entity.state; ]]]"
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_year",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:floor-plan",
      "name": "Per m² a year",
+     "icon": "mdi:floor-plan",
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_stat",
-     "type": "custom:button-card",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "sensor.energy_heating_per_m2_year"
+       "entity": "sensor.energy_heating_per_m2_year",
+       "above": 0
       }
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_last_24h",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:clock-outline",
      "name": "Last 24 h",
+     "icon": "mdi:clock-outline",
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_stat",
-     "type": "custom:button-card",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "sensor.energy_heating_per_m2_last_24h"
+       "entity": "sensor.energy_heating_per_m2_last_24h",
+       "above": 0
       }
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_last_7_days",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:calendar-week",
      "name": "Last 7 days",
+     "icon": "mdi:calendar-week",
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_stat",
-     "type": "custom:button-card",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "sensor.energy_heating_per_m2_last_7_days"
+       "entity": "sensor.energy_heating_per_m2_last_7_days",
+       "above": 0
       }
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.energy_gas_heating_per_degree_day",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:fire",
      "name": "Gas per degree-day",
+     "icon": "mdi:fire",
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_stat",
-     "type": "custom:button-card",
-     "visibility": [
-      {
-       "above": 0,
-       "condition": "numeric_state",
-       "entity": "sensor.energy_gas_heating_per_degree_day"
-      }
-     ]
-    },
-    {
-     "entity": "sensor.energy_ac_heating_per_degree_day",
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:heat-pump",
-     "name": "AC per degree-day",
-     "state_display": "[[[ var n = parseFloat(entity.state); return isNaN(n) ? entity.state : n.toFixed(2) + ' kWh/K·d'; ]]]",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "sensor.energy_ac_heating_per_degree_day"
+       "entity": "sensor.energy_gas_heating_per_degree_day",
+       "above": 0
       }
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "sensor.energy_ac_heating_per_degree_day",
+     "name": "AC per degree-day",
+     "icon": "mdi:heat-pump",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "sensor.energy_ac_heating_per_degree_day",
+       "above": 0
+      }
+     ],
+     "state_display": "[[[ var n = parseFloat(entity.state); return isNaN(n) ? entity.state : n.toFixed(2) + ' kWh/K·d'; ]]]"
+    },
+    {
+     "type": "heading",
      "heading": "Airtightness",
      "heading_style": "subtitle",
-     "icon": "mdi:weather-windy",
-     "type": "heading"
+     "icon": "mdi:weather-windy"
     },
     {
+     "type": "markdown",
+     "text_only": true,
      "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nMeasured each time the flat is empty (alarm on Away) and the heating turned down.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals.\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
      "grid_options": {
       "columns": "full"
-     },
-     "text_only": true,
-     "type": "markdown"
+     }
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "input_number.leak_ach_living_room",
+     "name": "Air changes per hour",
+     "icon": "mdi:weather-windy",
+     "tap_action": {
+      "action": "more-info"
+     },
      "grid_options": {
       "columns": 12,
       "rows": 1
      },
-     "icon": "mdi:weather-windy",
-     "name": "Air changes per hour",
-     "state_display": "[[[ var w = states['sensor.energy_air_change_rating']; return entity.state + ' /h · ' + (w ? w.state : ''); ]]]",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
-       "above": 0,
        "condition": "numeric_state",
-       "entity": "input_number.leak_ach_living_room"
+       "entity": "input_number.leak_ach_living_room",
+       "above": 0
       }
-     ]
+     ],
+     "state_display": "[[[ var w = states['sensor.energy_air_change_rating']; return entity.state + ' /h · ' + (w ? w.state : ''); ]]]"
     },
     {
-     "content": "**Leaks most** · heat lost while Away, against the flat's middle room\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}",
+     "type": "markdown",
      "entity_id": [
       "sensor.energy_leak_ranking",
       "input_text.leak_meter_verdict"
@@ -775,84 +778,84 @@
      "grid_options": {
       "columns": "full"
      },
-     "type": "markdown"
+     "content": "**Leaks most** · heat lost while Away, against the flat's middle room\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
     },
     {
-     "content": "**Aired most** · hours a window was open this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}",
+     "type": "markdown",
      "entity_id": [
       "sensor.energy_airing_ranking"
      ],
      "grid_options": {
       "columns": "full"
      },
-     "type": "markdown"
+     "content": "**Aired most** · hours a window was open this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}"
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Water",
-     "icon": "mdi:water",
-     "type": "heading"
+     "icon": "mdi:water"
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.water_daily",
+     "name": "Today",
+     "icon": "mdi:water",
+     "tap_action": {
+      "action": "more-info"
+     },
      "grid_options": {
       "columns": 12,
       "rows": 1
-     },
-     "icon": "mdi:water",
-     "name": "Today",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card"
+     }
     },
     {
-     "entity": "sensor.water_this_month",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:calendar-month",
-     "name": "This month",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card"
-    },
-    {
-     "entity": "sensor.water_this_year",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:calendar",
-     "name": "This year",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card"
-    },
-    {
-     "entity": "sensor.water_last_shower",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:shower-head",
-     "name": "Last shower",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
      "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "sensor.water_this_month",
+     "name": "This month",
+     "icon": "mdi:calendar-month",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "sensor.water_this_year",
+     "name": "This year",
+     "icon": "mdi:calendar",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "sensor.water_last_shower",
+     "name": "Last shower",
+     "icon": "mdi:shower-head",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
      "visibility": [
       {
        "condition": "state",
@@ -865,18 +868,18 @@
      ]
     },
     {
+     "type": "custom:button-card",
+     "template": "vg_stat",
      "entity": "sensor.water_last_bath",
+     "name": "Last bath",
+     "icon": "mdi:bathtub",
+     "tap_action": {
+      "action": "more-info"
+     },
      "grid_options": {
       "columns": 6,
       "rows": 1
      },
-     "icon": "mdi:bathtub",
-     "name": "Last bath",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "template": "vg_stat",
-     "type": "custom:button-card",
      "visibility": [
       {
        "condition": "state",
@@ -888,29 +891,31 @@
       }
      ]
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   },
   {
+   "type": "grid",
+   "column_span": 1,
    "cards": [
     {
+     "type": "heading",
      "heading": "Car",
      "icon": "mdi:car-electric",
      "tap_action": {
       "action": "navigate",
       "navigation_path": "/lovelace/appliances"
-     },
-     "type": "heading"
+     }
     },
     {
+     "type": "custom:button-card",
      "entity": "sensor.volvo_xc40_battery",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "icon": "mdi:battery-charging",
      "name": "Battery",
+     "icon": "mdi:battery-charging",
+     "template": "vg_meter",
+     "variables": {
+      "max": 100,
+      "tint": "green"
+     },
      "styles": {
       "icon": [
        {
@@ -921,32 +926,32 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 100,
-      "tint": "green"
-     }
-    },
-    {
-     "entity": "sensor.volvo_xc40_charging_status",
      "grid_options": {
       "columns": 6,
       "rows": 1
-     },
-     "icon": "mdi:ev-station",
-     "name": "Charging",
-     "template": "vg_stat",
-     "type": "custom:button-card"
+     }
     },
     {
-     "entity": "sensor.volvo_xc40_charging_power",
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     },
+     "type": "custom:button-card",
+     "entity": "sensor.volvo_xc40_charging_status",
+     "name": "Charging",
      "icon": "mdi:ev-station",
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.volvo_xc40_charging_power",
      "name": "Charging now",
+     "icon": "mdi:ev-station",
+     "template": "vg_meter",
+     "variables": {
+      "max": 3700,
+      "tint": "amber"
+     },
      "styles": {
       "icon": [
        {
@@ -957,32 +962,31 @@
      "tap_action": {
       "action": "more-info"
      },
-     "template": "vg_meter",
-     "type": "custom:button-card",
-     "variables": {
-      "max": 3700,
-      "tint": "amber"
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
      }
     },
     {
+     "type": "heading",
      "heading": "Solix C2000 (office UPS)",
-     "icon": "mdi:battery-charging",
-     "type": "heading"
+     "icon": "mdi:battery-charging"
     },
     {
+     "type": "gauge",
      "entity": "sensor.guest_room_solix_c2000_gen_2_state_of_charge",
-     "max": 100,
-     "min": 0,
      "name": "Battery",
+     "min": 0,
+     "max": 100,
      "needle": true,
      "severity": {
       "green": 50,
-      "red": 0,
-      "yellow": 20
-     },
-     "type": "gauge"
+      "yellow": 20,
+      "red": 0
+     }
     },
     {
+     "type": "entities",
      "entities": [
       {
        "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
@@ -994,8 +998,8 @@
       },
       {
        "entity": "sensor.solix_dc_load_out",
-       "icon": "mdi:usb-c-port",
-       "name": "Load out (DC)"
+       "name": "Load out (DC)",
+       "icon": "mdi:usb-c-port"
       },
       {
        "entity": "sensor.guest_room_solix_c2000_gen_2_dc_input_power",
@@ -1013,16 +1017,11 @@
        "entity": "sensor.guest_room_solix_c2000_gen_2_temperature",
        "name": "Temperature"
       }
-     ],
-     "type": "entities"
+     ]
     }
-   ],
-   "column_span": 1,
-   "type": "grid"
+   ]
   }
  ],
- "title": "Energy",
- "type": "sections",
  "visible": [
   {
    "user": "43341eb6e503484cb5affcac9886b3bf"
@@ -1030,5 +1029,6 @@
   {
    "user": "dc0e9b3ce0814ca78dffa7cd73dee180"
   }
- ]
+ ],
+ "dense_section_placement": true
 }

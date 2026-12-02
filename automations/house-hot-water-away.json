@@ -1,11 +1,44 @@
 {
+ "id": "1792300000080",
+ "alias": "House — hot water off while away",
+ "description": "Operator 2026-11-24: after 6 h of Away the Tado hot water (only if it runs its schedule, 'auto') is switched off and input_boolean.house_hot_water_paused remembers that HA did it. Restored to 'auto' when the alarm leaves Away, the arrival pre-heat starts, or someone heads home within 15 km. Off for more than 48 h: two hours at 65 C first (reheat from cold plus an hour at 60 C or more; review 2026-11-26), then 'auto'. The end of that hold is a stamp (input_datetime.house_hot_water_hot_until with input_boolean.house_hot_water_hot_hold), checked at start and every 15 min, so a restart during it cannot leave the tank at 65 C (2026-11-26; it used to be a delay inside the run). A tank set by hand is never touched: a hold that ends on a tank no longer in 'heat' only clears its flag. Docs: docs/hot-water.md; tests: tests/climate/cases.py, wiring.py.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "to": "armed_away",
+   "for": "06:00:00"
+  },
+  {
+   "trigger": "state",
+   "entity_id": [
+    "alarm_control_panel.home",
+    "input_boolean.climate_arrival_preheat",
+    "sensor.home_nearest_distance",
+    "sensor.home_nearest_direction_of_travel"
+   ]
+  },
+  {
+   "trigger": "time_pattern",
+   "minutes": "/15"
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start"
+  },
+  {
+   "trigger": "time",
+   "at": "input_datetime.house_hot_water_hot_until"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
     "pause": "{{ is_state('alarm_control_panel.home', 'armed_away') and (now().timestamp() - (state_attr('input_datetime.climate_away_since', 'timestamp') | float(0))) > 21600 and is_state('water_heater.hot_water_hot_water', 'auto') and not is_state('input_boolean.house_hot_water_paused', 'on') }}",
-    "release": "{{ is_state('input_boolean.house_hot_water_hot_hold', 'on') and now().timestamp() >= (state_attr('input_datetime.house_hot_water_hot_until', 'timestamp') | float(0)) }}",
     "restore": "{% set d = states('sensor.home_nearest_distance') %}{{ is_state('input_boolean.house_hot_water_paused', 'on') and (not is_state('alarm_control_panel.home', 'armed_away') or is_state('input_boolean.climate_arrival_preheat', 'on') or (is_number(d) and d | float < 15000 and is_state('sensor.home_nearest_direction_of_travel', 'towards'))) }}",
-    "shock": "{{ (now().timestamp() - (state_attr('input_datetime.house_hot_water_paused_at', 'timestamp') | float(0))) > 172800 }}"
+    "shock": "{{ (now().timestamp() - (state_attr('input_datetime.house_hot_water_paused_at', 'timestamp') | float(0))) > 172800 }}",
+    "release": "{{ is_state('input_boolean.house_hot_water_hot_hold', 'on') and now().timestamp() >= (state_attr('input_datetime.house_hot_water_hot_until', 'timestamp') | float(0)) }}"
    }
   },
   {
@@ -35,11 +68,11 @@
        "then": [
         {
          "action": "water_heater.set_operation_mode",
-         "data": {
-          "operation_mode": "auto"
-         },
          "target": {
           "entity_id": "water_heater.hot_water_hot_water"
+         },
+         "data": {
+          "operation_mode": "auto"
          }
         }
        ]
@@ -56,20 +89,20 @@
      "sequence": [
       {
        "action": "water_heater.set_operation_mode",
-       "data": {
-        "operation_mode": "off"
-       },
        "target": {
         "entity_id": "water_heater.hot_water_hot_water"
+       },
+       "data": {
+        "operation_mode": "off"
        }
       },
       {
        "action": "input_datetime.set_datetime",
-       "data": {
-        "timestamp": "{{ now().timestamp() }}"
-       },
        "target": {
         "entity_id": "input_datetime.house_hot_water_paused_at"
+       },
+       "data": {
+        "timestamp": "{{ now().timestamp() }}"
        }
       },
       {
@@ -95,17 +128,6 @@
        }
       },
       {
-       "else": [
-        {
-         "action": "water_heater.set_operation_mode",
-         "data": {
-          "operation_mode": "auto"
-         },
-         "target": {
-          "entity_id": "water_heater.hot_water_hot_water"
-         }
-        }
-       ],
        "if": [
         {
          "condition": "template",
@@ -115,11 +137,11 @@
        "then": [
         {
          "action": "input_datetime.set_datetime",
-         "data": {
-          "timestamp": "{{ now().timestamp() + 7200 }}"
-         },
          "target": {
           "entity_id": "input_datetime.house_hot_water_hot_until"
+         },
+         "data": {
+          "timestamp": "{{ now().timestamp() + 7200 }}"
          }
         },
         {
@@ -130,12 +152,23 @@
         },
         {
          "action": "water_heater.set_temperature",
-         "data": {
-          "operation_mode": "heat",
-          "temperature": 65
-         },
          "target": {
           "entity_id": "water_heater.hot_water_hot_water"
+         },
+         "data": {
+          "temperature": 65,
+          "operation_mode": "heat"
+         }
+        }
+       ],
+       "else": [
+        {
+         "action": "water_heater.set_operation_mode",
+         "target": {
+          "entity_id": "water_heater.hot_water_hot_water"
+         },
+         "data": {
+          "operation_mode": "auto"
          }
         }
        ]
@@ -145,39 +178,6 @@
    ]
   }
  ],
- "alias": "House — hot water off while away",
- "conditions": [],
- "description": "Operator 2026-11-24: after 6 h of Away the Tado hot water (only if it runs its schedule, 'auto') is switched off and input_boolean.house_hot_water_paused remembers that HA did it. Restored to 'auto' when the alarm leaves Away, the arrival pre-heat starts, or someone heads home within 15 km. Off for more than 48 h: two hours at 65 C first (reheat from cold plus an hour at 60 C or more; review 2026-11-26), then 'auto'. The end of that hold is a stamp (input_datetime.house_hot_water_hot_until with input_boolean.house_hot_water_hot_hold), checked at start and every 15 min, so a restart during it cannot leave the tank at 65 C (2026-11-26; it used to be a delay inside the run). A tank set by hand is never touched: a hold that ends on a tank no longer in 'heat' only clears its flag. Docs: docs/hot-water.md; tests: tests/climate/cases.py, wiring.py.",
- "id": "1792300000080",
- "max": 5,
  "mode": "queued",
- "triggers": [
-  {
-   "entity_id": "alarm_control_panel.home",
-   "for": "06:00:00",
-   "to": "armed_away",
-   "trigger": "state"
-  },
-  {
-   "entity_id": [
-    "alarm_control_panel.home",
-    "input_boolean.climate_arrival_preheat",
-    "sensor.home_nearest_distance",
-    "sensor.home_nearest_direction_of_travel"
-   ],
-   "trigger": "state"
-  },
-  {
-   "minutes": "/15",
-   "trigger": "time_pattern"
-  },
-  {
-   "event": "start",
-   "trigger": "homeassistant"
-  },
-  {
-   "at": "input_datetime.house_hot_water_hot_until",
-   "trigger": "time"
-  }
- ]
+ "max": 5
 }

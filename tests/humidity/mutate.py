@@ -51,6 +51,10 @@ MUTATIONS = [
     ("line: no outdoor temperature advises", "and ot | is_number and ot | float < 12 -%}", "and (not ot | is_number or ot | float < 12) -%}"),
     ("line: improving never said", "{%- set tail = ', improving now' if verdict == 'helping' else '' -%}", "{%- set tail = '' -%}"),
     ("line: fine room advised", "{%- elif need == 'moister' -%}outdoor air is not drier", "{%- else -%}outdoor air is not drier"),
+    ("push: damp outdoor air still airs", "effect | float >= 0 -%}Outdoor", "effect | float > 0 -%}Outdoor"),
+    ("push: always 5 minutes", "for {{ minutes | int }} minutes", "for 5 minutes"),
+    ("push: 0 minutes passed through", "minutes | float > 0 -%}Open", "minutes | float >= 0 -%}Open"),
+    ("push: unknown effect trusted", "{%- elif effect | is_number and minutes | is_number", "{%- elif minutes | is_number"),
 ]
 
 

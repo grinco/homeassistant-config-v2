@@ -4203,3 +4203,30 @@ for _r, _mins, _damp in _HU_ROOMS:
                   {HU_T: "'21'", HU_H: "'45'", HU_M: "'95'", HU_OT: "'-3.2'", HU_OH: "86"},
                   finding="a wrong mould id makes this room 'fine' and gives the stale-air burst",
                   sensor="Climate airing minutes " + _r.replace("_", " ")))
+
+# Damp-wall pushes give the room's own airing minutes (operator 2026-12-02: they said 5 min always).
+# The pushes read the room's airing helpers; the corner probe's mould push names '<kid1>_corner',
+# whose helpers are the kid 1 room's. airing_push itself is tested in tests/humidity/.
+MOULD_PUSH = "1792300000051"
+_AP = "2026-12-02: the damp-wall pushes use the room's airing minutes"
+_AP_E = "states('sensor.climate_airing_effect_' ~ hroom)"
+_AP_M = "states('sensor.climate_airing_minutes_' ~ hroom)"
+A(dict(name="mould push: a room's helpers are its own", automation=MOULD_PUSH, expr="hroom",
+       expect="bedroom", given={"room": "bedroom"}, subs={}, finding=_AP))
+A(dict(name="mould push: the corner probe reads the kid 1 room's helpers", automation=MOULD_PUSH,
+       expr="hroom", expect=K1["title"], given={"room": K1["title"] + "_corner"}, subs={},
+       finding="the probe's room is '<kid1>_corner'; no airing helper has that name"))
+A(dict(name="mould push: the room's minutes", automation=MOULD_PUSH, expr="advice",
+       expect="Open the window wide for 6 minutes, then close it.", given={"hroom": "bedroom"},
+       subs={_AP_E: "'-19'", _AP_M: "'6'"}, finding=_AP))
+A(dict(name="mould push: damp outdoor air", automation=MOULD_PUSH, expr="advice",
+       expect="Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry.",
+       given={"hroom": "bedroom"}, subs={_AP_E: "'0'", _AP_M: "'0'"}, finding=_AP))
+_WR_E = "states('sensor.climate_airing_effect_' ~ room)"
+_WR_M = "states('sensor.climate_airing_minutes_' ~ room)"
+A(dict(name="wall rescue: the room's minutes", automation=WR_OFFER, expr="advice",
+       expect="Open the window wide for 7 minutes, then close it.", given={"room": "bedroom"},
+       subs={_WR_E: "'-12'", _WR_M: "'7'"}, finding=_AP))
+A(dict(name="wall rescue: the corridor has no helpers, so 5 minutes", automation=WR_OFFER, expr="advice",
+       expect="Open the window wide for 5 minutes, then close it.", given={"room": "corridor"},
+       subs={_WR_E: "'unknown'", _WR_M: "'unknown'"}, finding=_AP))

@@ -1,4 +1,33 @@
 {
+ "id": "1790200000001",
+ "alias": "House — night mode",
+ "description": "The alarm is the house's day/night switch (2026-10-11, operator). alarm_control_panel.home == armed_night IS night for the climate loop, the lights (binary_sensor.lighting_night) and Adaptive Lighting's sleep mode. schedule.climate_night only moves the alarm at its EDGES: on -> Night from Home or Disarmed, off -> Home from Night. Away, Triggered and anything already there are left alone, so a manual switch wins until the next edge. Alarmo here has no sensors, codes or sirens - arming is a mode switch only. Tests: tests/climate/cases.py (House). While the alarm itself is unavailable/unknown, the schedule stands in for night (review F12) - the same rule as the climate loop and the lights.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "schedule.climate_night",
+   "to": [
+    "on",
+    "off"
+   ],
+   "not_from": [
+    "unavailable",
+    "unknown"
+   ],
+   "id": "schedule"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "id": "alarm"
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start",
+   "id": "start"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "choose": [
@@ -79,14 +108,6 @@
        ],
        "then": [
         {
-         "else": [
-          {
-           "action": "switch.turn_off",
-           "target": {
-            "entity_id": "{{ sleep_switches }}"
-           }
-          }
-         ],
          "if": [
           {
            "condition": "template",
@@ -100,6 +121,14 @@
             "entity_id": "{{ sleep_switches }}"
            }
           }
+         ],
+         "else": [
+          {
+           "action": "switch.turn_off",
+           "target": {
+            "entity_id": "{{ sleep_switches }}"
+           }
+          }
          ]
         }
        ]
@@ -109,35 +138,6 @@
    ]
   }
  ],
- "alias": "House — night mode",
- "conditions": [],
- "description": "The alarm is the house's day/night switch (2026-10-11, operator). alarm_control_panel.home == armed_night IS night for the climate loop, the lights (binary_sensor.lighting_night) and Adaptive Lighting's sleep mode. schedule.climate_night only moves the alarm at its EDGES: on -> Night from Home or Disarmed, off -> Home from Night. Away, Triggered and anything already there are left alone, so a manual switch wins until the next edge. Alarmo here has no sensors, codes or sirens - arming is a mode switch only. Tests: tests/climate/cases.py (House). While the alarm itself is unavailable/unknown, the schedule stands in for night (review F12) - the same rule as the climate loop and the lights.",
- "id": "1790200000001",
- "max": 5,
  "mode": "queued",
- "triggers": [
-  {
-   "entity_id": "schedule.climate_night",
-   "id": "schedule",
-   "not_from": [
-    "unavailable",
-    "unknown"
-   ],
-   "to": [
-    "on",
-    "off"
-   ],
-   "trigger": "state"
-  },
-  {
-   "entity_id": "alarm_control_panel.home",
-   "id": "alarm",
-   "trigger": "state"
-  },
-  {
-   "event": "start",
-   "id": "start",
-   "trigger": "homeassistant"
-  }
- ]
+ "max": 5
 }

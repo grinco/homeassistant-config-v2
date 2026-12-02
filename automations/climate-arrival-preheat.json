@@ -1,4 +1,34 @@
 {
+ "id": "1792300000070",
+ "alias": "Climate — pre-heat on the way home",
+ "description": "Operator 2026-11-24: after more than 2 h of Away in the heating season, when the nearest tracked person is heading home (Proximity: direction 'towards') and within 15 km, input_boolean.climate_arrival_preheat goes on and both climate automations drop the Away floor for comfort targets. Off on arrival (the alarm leaves Away), when the trip turns back past 25 km or heads away for 5 minutes (2026-11-26: a drive-past at 0.6 km heated the flat for 1 h 50 min), or after 2 h without arriving. Docs: docs/mould-and-frost-setback.md (arrival).",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "sensor.home_nearest_distance",
+    "sensor.home_nearest_direction_of_travel",
+    "alarm_control_panel.home"
+   ]
+  },
+  {
+   "trigger": "state",
+   "entity_id": "input_boolean.climate_arrival_preheat",
+   "to": "on",
+   "for": "02:00:00"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "sensor.home_nearest_direction_of_travel",
+   "to": "away_from",
+   "for": "00:05:00"
+  },
+  {
+   "trigger": "time_pattern",
+   "minutes": "/10"
+  }
+ ],
+ "conditions": [],
  "actions": [
   {
    "variables": {
@@ -26,12 +56,12 @@
        "action": "notify.mobile_app_adult_phone_1",
        "continue_on_error": true,
        "data": {
-        "data": {
-         "group": "climate",
-         "tag": "arrival-preheat"
-        },
+        "title": "Warming the house",
         "message": "{{ states('sensor.home_nearest_device') }} is heading home, {{ (states('sensor.home_nearest_distance') | float(0) / 1000) | round(1) }} km out: the house leaves its Away temperature now.",
-        "title": "Warming the house"
+        "data": {
+         "tag": "arrival-preheat",
+         "group": "climate"
+        }
        }
       }
      ]
@@ -55,36 +85,6 @@
    ]
   }
  ],
- "alias": "Climate — pre-heat on the way home",
- "conditions": [],
- "description": "Operator 2026-11-24: after more than 2 h of Away in the heating season, when the nearest tracked person is heading home (Proximity: direction 'towards') and within 15 km, input_boolean.climate_arrival_preheat goes on and both climate automations drop the Away floor for comfort targets. Off on arrival (the alarm leaves Away), when the trip turns back past 25 km or heads away for 5 minutes (2026-11-26: a drive-past at 0.6 km heated the flat for 1 h 50 min), or after 2 h without arriving. Docs: docs/mould-and-frost-setback.md (arrival).",
- "id": "1792300000070",
- "max": 5,
  "mode": "queued",
- "triggers": [
-  {
-   "entity_id": [
-    "sensor.home_nearest_distance",
-    "sensor.home_nearest_direction_of_travel",
-    "alarm_control_panel.home"
-   ],
-   "trigger": "state"
-  },
-  {
-   "entity_id": "input_boolean.climate_arrival_preheat",
-   "for": "02:00:00",
-   "to": "on",
-   "trigger": "state"
-  },
-  {
-   "entity_id": "sensor.home_nearest_direction_of_travel",
-   "for": "00:05:00",
-   "to": "away_from",
-   "trigger": "state"
-  },
-  {
-   "minutes": "/10",
-   "trigger": "time_pattern"
-  }
- ]
+ "max": 5
 }

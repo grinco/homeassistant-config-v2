@@ -149,7 +149,7 @@ CASES = [
          expr="airing_minutes(21, 37, none, -3.2, 86, 'x', 1.0, 1.25)", expect="unknown",
          finding="a typo in a helper must not read as 2 minutes"),
 
-    # airing_line(need, effect, minutes, verdict)
+    # airing_line(need, effect, minutes, verdict, ot)
     dict(name="line: a damp room", expr="airing_line('drier', -19, 6, 'neutral', -3.2)",
          expect="air it wide open 6 min", finding="design table"),
     dict(name="line: a damp room under damp outdoor air", expr="airing_line('drier', 3, 0, 'neutral', -3.2)",
@@ -174,4 +174,31 @@ CASES = [
          expect="", finding="never advice from a missing input"),
     dict(name="line: unknown effect falls back to nothing", expr="airing_line('drier', 'unknown', 'unknown', 'neutral', -3.2)",
          expect="", finding="the banner keeps its old wording then"),
+
+    # airing_push(effect, minutes): the first sentence of the damp-wall pushes (wall rescue, mould
+    # risk). The wall is at 80 %+, so the room needs drier air; the push used to say 5 min always.
+    dict(name="push: the room's own minutes", expr="airing_push(-19, 6)",
+         expect="Open the window wide for 6 minutes, then close it.",
+         finding="operator 2026-12-02: the pushes still said 5 min"),
+    dict(name="push: states() strings work", expr="airing_push('-1', '2')",
+         expect="Open the window wide for 2 minutes, then close it.",
+         finding="the effect line from below: one point drier still airs"),
+    dict(name="push: outdoor air as damp says so", expr="airing_push(0, 0)",
+         expect="Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry.",
+         finding="the effect line from above: never tell people to air into damper air"),
+    dict(name="push: damper outdoor air says so too", expr="airing_push('3', '0')",
+         expect="Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry.",
+         finding="design table"),
+    dict(name="push: a room without helpers keeps the old advice", expr="airing_push('unknown', 'unknown')",
+         expect="Open the window wide for 5 minutes, then close it.",
+         finding="corridor and bathroom have no airing helpers"),
+    dict(name="push: unknown minutes keep the old advice", expr="airing_push(-10, 'unavailable')",
+         expect="Open the window wide for 5 minutes, then close it.",
+         finding="never a fabricated number"),
+    dict(name="push: no minutes under drier air keeps the old advice", expr="airing_push(-10, 0)",
+         expect="Open the window wide for 5 minutes, then close it.",
+         finding="0 minutes means the helper saw no need; the wall says otherwise"),
+    dict(name="push: unknown effect with minutes keeps the old advice", expr="airing_push('unknown', 7)",
+         expect="Open the window wide for 5 minutes, then close it.",
+         finding="never advice from a missing input"),
 ]

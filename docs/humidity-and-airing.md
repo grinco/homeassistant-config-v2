@@ -171,11 +171,21 @@ in the dashboard, so that it is tested. Text in the banner is allowed
 because the banner is live state, not explanation; the rationale stays here. Rooms whose airing
 effect is unknown keep the old wording without minutes.
 
-### Not changed in this round
+### The pushes (operator 2026-12-02)
 
-The two **pushes** (6-hour mould, and the wall-rescue offer) still say "5 minutes". They fire only
-when a wall is above 80 % for hours, so drying is the need and 5 minutes is the right order. They
-move to the macro after the banner's minutes have been compared with a few logged airings.
+The two **pushes** (6-hour mould, and the wall-rescue offer) fire only when a wall is above 80 %,
+so the need is always drier. Their first sentence is now `airing_push(effect, minutes)`, read
+from the room's airing helpers:
+
+| Room's helpers | Push says |
+|---|---|
+| effect < 0 and minutes > 0 | "Open the window wide for N minutes, then close it." |
+| effect ≥ 0 | "Outdoor air is as damp: airing will not dry this wall. Warm the room or run the AC dry." |
+| no helpers (corridor, bathroom), or either not a number, or 0 minutes | the old 5 minutes |
+
+The corner probe's mould push names its room `<kid 1>_corner`; it reads the kid 1 room's
+helpers. The minutes are uncalibrated (see Follow-ups), so they can be off by the same factor as
+the banner's.
 
 ## Shower sessions: the start, and two showers back to back
 
@@ -239,7 +249,6 @@ and is noted for the operator.
   constants. `τ` is not constant during an airing. The room cools, `ΔT` shrinks and the flow falls,
   so a long airing runs slower than computed. The logged airings measure an effective `τ`
   including that effect.
-- Move the pushes' "5 minutes" to `airing_minutes` once the calibration is done.
 - A door contact on the shower room, to split back-to-back showers.
 
 ## Review 2026-12-02 (companion, design stage)

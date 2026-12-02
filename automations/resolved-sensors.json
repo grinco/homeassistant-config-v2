@@ -1,7 +1,9 @@
 {
+ "note": "Resolved per-room sensors, the floor/household and power aggregates derived from them, the climate health-risk binary sensor, and the roll-ups Home's Needs attention reads. Reference only; entity ids are anonymised. Exported by tests/dashboards/export.py. 2026-10-07: 'Lighting daylight' (on = bright enough, no lights) is the dark entity Magic Areas reads before switching a room's lights on; the bathroom's and shower's readings are Magic Areas aggregates (one sensor each, lint C20), not template sensors. 2026-10-09: 'Any safety alarm' rolls up every leak/smoke/gas/CO/safety binary sensor in the house for Home's Needs attention; it excludes itself so it cannot latch. 2026-10-12: 'Any low battery' lists every battery under 20 % that a person replaces (phones, the car and vacuums are skipped; by entity id since 2026-10-20, so Home can make each one a tile), 'Lighting left on' the lights still on; both say 'none' when there is nothing to say. 2026-10-14: 'Any safety sensor silent' names a safety sensor unavailable for 30 minutes. 2026-10-20: 'Lighting living room bright', 'Lighting kitchen dark' and 'Lighting hallway bright' are the dark entities Magic Areas reads for the open space and the hallway: the room's own lux in real time, with outdoor daylight only as the fallback (docs/presence-lighting.md). 2026-10-20: 'Any low battery' is the ONE battery list; the binary 'Any battery low' and the Home card's own copy (15 %, a volvo substring skip) are gone (lint C29). 'Lighting night' is the helper dashboards read for night; the automations keep their own copy of the same expression (tests/climate/harness.py NIGHT_CONSUMERS). 2026-10-21: the kitchen reads 'Lighting living room bright' natively as its dark entity (one open space), so 'Lighting kitchen dark' is no longer exported or read. 'Lighting bedroom sleep' (night, or before noon) is the bedroom's sleep entity: no lamps when someone turns over in bed after the alarm leaves Night at 06:00. 2026-10-25: 'Lighting corridor presence' (some corridor sensor other than the stairs one sees someone) is the corridor's accent entity: the stairs sensor lights the corridor light, and only the corridor proper lights the entrance light.",
  "entries": [
   {
    "domain": "min_max",
+   "title": "Indoor Temperature",
    "options": {
     "entity_ids": [
      "sensor.climate_temp_living_room",
@@ -14,11 +16,11 @@
     "name": "Indoor Temperature",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Indoor Temperature"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Indoor Humidity",
    "options": {
     "entity_ids": [
      "sensor.climate_humidity_living_room",
@@ -31,11 +33,11 @@
     "name": "Indoor Humidity",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Indoor Humidity"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Downstairs Temperature",
    "options": {
     "entity_ids": [
      "sensor.climate_temp_living_room",
@@ -45,11 +47,11 @@
     "name": "Downstairs Temperature",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Downstairs Temperature"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Downstairs Humidity",
    "options": {
     "entity_ids": [
      "sensor.climate_humidity_living_room",
@@ -59,11 +61,11 @@
     "name": "Downstairs Humidity",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Downstairs Humidity"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Upstairs Temperature",
    "options": {
     "entity_ids": [
      "sensor.climate_temp_bedroom",
@@ -73,11 +75,11 @@
     "name": "Upstairs Temperature",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Upstairs Temperature"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Upstairs Humidity",
    "options": {
     "entity_ids": [
      "sensor.climate_humidity_bedroom",
@@ -87,20 +89,20 @@
     "name": "Upstairs Humidity",
     "round_digits": 1.0,
     "type": "mean"
-   },
-   "title": "Upstairs Humidity"
+   }
   },
   {
    "domain": "template",
+   "title": "Any low battery",
    "options": {
     "name": "Any low battery",
     "state": "{% set skip = integration_entities('mobile_app') + integration_entities('volvo') + (states.vacuum | map(attribute='entity_id') | map('device_id') | reject('none') | map('device_entities') | sum(start=[])) %}{% set ns = namespace(l=[], more=0) %}{% for s in states.sensor if s.attributes.device_class == 'battery' and s.entity_id not in skip and is_number(s.state) and (s.state | float) < 20 %}{% if (ns.l + [s.entity_id]) | join(', ') | length <= 240 %}{% set ns.l = ns.l + [s.entity_id] %}{% else %}{% set ns.more = ns.more + 1 %}{% endif %}{% endfor %}{{ (ns.l + (['+' ~ ns.more ~ ' more'] if ns.more else [])) | join(', ') if ns.l else 'none' }}",
     "template_type": "sensor"
-   },
-   "title": "Any low battery"
+   }
   },
   {
    "domain": "min_max",
+   "title": "AC power total",
    "options": {
     "entity_ids": [
      "sensor.climate_ac_power_living_room",
@@ -112,11 +114,11 @@
     "name": "AC power total",
     "round_digits": 0.0,
     "type": "sum"
-   },
-   "title": "AC power total"
+   }
   },
   {
    "domain": "template",
+   "title": "Socket power total",
    "options": {
     "additional_options": {
      "availability": "{%- set pc = integration_entities('powercalc') -%}\n{%- set sx = integration_entities('anker_solix') -%}\n{%- set ns = namespace(n=0) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', sx) -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}{%- set ents = device_entities(d) -%}\n{%- if (ents | select('match','switch\\.') | list) and not (ents | select('match','climate\\.') | list) and is_number(states(p)) -%}{%- set ns.n = ns.n + 1 -%}{%- endif -%}{%- endif -%}\n{%- endfor -%}\n{{ ns.n > 0 }}"
@@ -127,11 +129,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "W"
-   },
-   "title": "Socket power total"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp living room",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp living room",
@@ -139,11 +141,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp office",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp office",
@@ -151,11 +153,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp bedroom",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp bedroom",
@@ -163,11 +165,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp kid1",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp kid1",
@@ -175,11 +177,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp kid2",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp kid2",
@@ -187,11 +189,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity living room",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity living room",
@@ -199,11 +201,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity office",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity office",
@@ -211,11 +213,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity bedroom",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity bedroom",
@@ -223,11 +225,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity kid1",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity kid1",
@@ -235,11 +237,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity kid2",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity kid2",
@@ -247,21 +249,21 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate health risk",
    "options": {
     "device_class": "problem",
     "name": "Climate health risk",
     "state": "{% set ns = namespace(risk=false) %}{% for r in ['living_room','office','bedroom','kid1','kid2'] %}{% set t = states('sensor.climate_temp_' ~ r) | float(-99) %}{% set h = states('sensor.climate_humidity_' ~ r) | float(-1) %}{% set c = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if t > -90 and h >= 0 %}{% if h >= 65 or h < 30 or t < 16 %}{% set ns.risk = true %}{% endif %}{% set g = (17.27 * t / (237.7 + t)) + log(h / 100) %}{% set dp = 237.7 * g / (17.27 - g) %}{% if (t - dp) < 3 %}{% set ns.risk = true %}{% endif %}{% endif %}{% if c >= 1400 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for m in ['living_room','office','corridor','bedroom','kid1','kid2','bathroom'] %}{% if states('sensor.climate_mould_' ~ m) | float(-1) >= 75 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% for p in label_entities('wall_probe') %}{% if p.endswith('_humidity') and states(p) | float(-1) >= 75 %}{% set ns.risk = true %}{% endif %}{% endfor %}{% if states('sensor.outside_openweathermap_air_quality_index') | int(0) >= 4 %}{% set ns.risk = true %}{% endif %}{{ ns.risk }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate health risk"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp corridor",
    "options": {
     "device_class": "temperature",
     "name": "Climate temp corridor",
@@ -269,11 +271,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp corridor"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate temp outdoor",
    "options": {
     "additional_options": {
      "availability": "{{ states('sensor.outdoor_motion_temperature') | float(-999) > -900 or states('sensor.ac_outdoor_temperature') | float(-999) > -900 or states('sensor.house_temperature') | float(-999) > -900 }}"
@@ -284,11 +286,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate temp outdoor"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity corridor",
    "options": {
     "device_class": "humidity",
     "name": "Climate humidity corridor",
@@ -296,11 +298,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate humidity corridor"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate co2 living room",
    "options": {
     "device_class": "carbon_dioxide",
     "name": "Climate co2 living room",
@@ -308,11 +310,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "ppm"
-   },
-   "title": "Climate co2 living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate co2 office",
    "options": {
     "device_class": "carbon_dioxide",
     "name": "Climate co2 office",
@@ -320,11 +322,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "ppm"
-   },
-   "title": "Climate co2 office"
+   }
   },
   {
    "domain": "template",
+   "title": "Radiation dose rate",
    "options": {
     "additional_options": {
      "availability": "{{ states('sensor.background_radiation_cpm') | float(-1) >= 1 }}"
@@ -334,58 +336,58 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "µSv/h"
-   },
-   "title": "Radiation dose rate"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting daylight",
    "options": {
     "device_class": "light",
     "name": "Lighting daylight",
     "state": "{% set lux = states('sensor.outdoor_motion_illuminance') | float(-1) %}{% set dark = states('input_number.lighting_dark_below_lux') | float(400) %}{% set was_bright = this.state == 'on' %}{% if lux >= 0 %}{{ lux >= (dark if was_bright else dark * 2) }}{% else %}{{ (state_attr('sun.sun','elevation') | float(0)) > (6 if was_bright else 12) }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting daylight"
+   }
   },
   {
    "domain": "template",
+   "title": "Any safety alarm",
    "options": {
     "device_class": "safety",
     "name": "Any safety alarm",
     "state": "{{ states.binary_sensor | rejectattr('entity_id','eq','binary_sensor.any_safety_alarm') | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['moisture','smoke','gas','carbon_monoxide','safety']) | selectattr('state','eq','on') | list | count > 0 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Any safety alarm"
+   }
   },
   {
    "domain": "template",
+   "title": "Any safety sensor silent",
    "options": {
     "name": "Any safety sensor silent",
     "state": "{% set cut = as_timestamp(now()) - 1800 %}{% set ns = namespace(l=[]) %}{% for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['moisture','smoke','gas','carbon_monoxide','safety']) | selectattr('state','in',['unavailable','unknown']) %}{% if not s.entity_id.startswith('binary_sensor.any_') and as_timestamp(s.last_changed, 0) < cut %}{% set ns.l = ns.l + [s.entity_id] %}{% endif %}{% endfor %}{{ ns.l | join(', ') if ns.l else 'none' }}",
     "template_type": "sensor"
-   },
-   "title": "Any safety sensor silent"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting night",
    "options": {
     "name": "Lighting night",
     "state": "{% set a = states('alarm_control_panel.home') %}{{ a == 'armed_night' or (a in ['unavailable', 'unknown'] and is_state('schedule.climate_night','on')) }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting night"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting left on",
    "options": {
     "name": "Lighting left on",
     "state": "{% set ns = namespace(l=[]) %}{% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined and s.attributes.group_entities is not defined and not s.entity_id.endswith('_led') %}{% set ns.l = ns.l + [s.entity_id] %}{% endfor %}{{ ns.l | join(', ') if ns.l else 'none' }}",
     "template_type": "sensor"
-   },
-   "title": "Lighting left on"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting living room bright",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -403,11 +405,11 @@
     "name": "Lighting living room bright",
     "state": "{% set t = states('input_number.lighting_indoor_dark_below_lux') %}{% set raw = states('sensor.living_room_livingroom_fp2_light_sensor_light_level') %}{% set low = (t | float) if is_number(t) and (t | float) > 0 else 150.0 %}{% if not is_number(raw) %}{{ is_state('binary_sensor.lighting_daylight','on') }}{% elif (raw | float) > 2 * low %}{{ True }}{% elif (raw | float) < low %}{{ False }}{% else %}{{ this.state == 'on' }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting living room bright"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting hallway bright",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -425,20 +427,20 @@
     "name": "Lighting hallway bright",
     "state": "{% set t = states('input_number.lighting_hallway_dark_below_lux') %}{% set raw = states('sensor.hallway_presence_illuminance') %}{% set low = ([t | float, 20.0] | max) if is_number(t) else 30.0 %}{% if not is_number(raw) %}{{ is_state('binary_sensor.lighting_daylight','on') }}{% elif (raw | float) > 2 * low %}{{ True }}{% elif (raw | float) < low %}{{ False }}{% else %}{{ this.state == 'on' }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting hallway bright"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting bedroom sleep",
    "options": {
     "name": "Lighting bedroom sleep",
     "state": "{{ is_state('binary_sensor.lighting_night','on') or now().hour < 12 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting bedroom sleep"
+   }
   },
   {
    "domain": "template",
+   "title": "Lighting corridor presence",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -450,11 +452,11 @@
     "name": "Lighting corridor presence",
     "state": "{% set others = (state_attr('binary_sensor.magic_areas_presence_tracking_corridor_area_state','presence_sensors') or []) | reject('eq', 'binary_sensor.stairs_motion_occupancy') | list %}{{ others | select('is_state','on') | list | count > 0 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Lighting corridor presence"
+   }
   },
   {
    "domain": "min_max",
+   "title": "Energy AC total",
    "options": {
     "entity_ids": [
      "sensor.living_room_ac_energy",
@@ -466,124 +468,124 @@
     "name": "Energy AC total",
     "round_digits": 3.0,
     "type": "sum"
-   },
-   "title": "Energy AC total"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy gas hot water per day",
    "options": {
     "name": "Energy gas hot water per day",
     "state": "{% set d = states('input_number.energy_gas_s_d') | float(0) %}{% set g = states('input_number.energy_gas_s_g') | float(0) %}{{ (g / d) | round(2) if d >= 7 else 0 }}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/d"
-   },
-   "title": "Energy gas hot water per day"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy gas heating per degree-day",
    "options": {
     "name": "Energy gas heating per degree-day",
     "state": "{% set b = states('sensor.energy_gas_hot_water_per_day') | float(0) %}{% set g = states('input_number.energy_gas_w_g') | float(0) %}{% set d = states('input_number.energy_gas_w_d') | float(0) %}{% set h = states('input_number.energy_gas_w_h') | float(0) %}{{ ([0, (g - b * d) / h] | max) | round(2) if h > 0 else none }}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/K·d"
-   },
-   "title": "Energy gas heating per degree-day"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy AC heating per degree-day",
    "options": {
     "name": "Energy AC heating per degree-day",
     "state": "{% set h = states('input_number.energy_gas_w_h') | float(0) %}{{ (states('input_number.energy_gas_w_a') | float(0) / h) | round(3) if h > 0 else none }}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/K·d"
-   },
-   "title": "Energy AC heating per degree-day"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy heating per m2 year",
    "options": {
     "name": "Energy heating per m2 year",
     "state": "{% set h = states('input_number.energy_gas_w_h') | float(0) %}{% set a = states('sensor.energy_gas_heating_per_degree_day') %}{% set c = states('sensor.energy_ac_heating_per_degree_day') | float(0) %}{% set b = states('sensor.energy_gas_hot_water_per_day') | float(0) %}{% set area = states('input_number.energy_heated_area') | float(0) %}{{ (((a | float + c) * 3235 + b * 365) / area) | round(0) if h >= 300 and is_number(a) and area > 0 else none }}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/m²·y"
-   },
-   "title": "Energy heating per m2 year"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy class",
    "options": {
     "name": "Energy class",
     "state": "{% set e = states('sensor.energy_heating_per_m2_year') %}{% if not is_number(e) %}not enough data{% else %}{% set e = e | float %}{{ 'A' if e < 43 else 'B' if e <= 82 else 'C' if e <= 120 else 'D' if e <= 162 else 'E' if e <= 205 else 'F' if e <= 245 else 'G' }}{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy class"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy gas estimate",
    "options": {
     "name": "Energy gas estimate",
     "state": "{% set s = states('input_text.energy_gas_snapshot') %}{% set m = states('sensor.gas_total') | float(0) %}{% set a = states('sensor.energy_gas_heating_per_degree_day') %}{% set b = states('sensor.energy_gas_hot_water_per_day') | float(0) %}{% set cal = states('input_number.gas_kwh_per_m3') | float(0) %}{% if s[:1] != '{' or not is_number(a) or cal <= 0 %}{{ m }}{% else %}{% set j = s | from_json %}{% set dh = [0, states('input_number.energy_hdd_total') | float(0) - j.h] | max %}{% set c = states('input_number.energy_hdd_days') | float(0) - (j.n | default(0)) %}{% set dd = [0, (as_timestamp(now()) - j.t) / 86400] | max %}{% set mo = states('sensor.energy_outdoor_daily_mean') %}{% set rate = (dh / c) if c > 0 else (([0, 19 - mo | float] | max) if is_number(mo) and mo | float < 13 else 0) %}{{ (m + (a | float * rate * dd + b * dd) / cal) | round(3) }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "m³"
-   },
-   "title": "Energy gas estimate"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy leak suspect",
    "options": {
     "name": "Energy leak suspect",
     "state": "{% set ns = namespace(v=[], best='', bv=0) %}{% for s in states.input_number | selectattr('entity_id', 'match', 'input_number\\.leak_k_') %}{% set v = s.state | float(0) %}{% if v > 0 %}{% set ns.v = ns.v + [v] %}{% if v > ns.bv %}{% set ns.best = s.entity_id[20:] %}{% set ns.bv = v %}{% endif %}{% endif %}{% endfor %}{% set w = states('input_text.leak_meter_verdict') | regex_findall('([a-z0-9_]+):window') %}{% set s = ns.v | sort %}{% set n = s | count %}{% set med = ((s[(n - 1) // 2] + s[n // 2]) / 2) if n else 0 %}{% if w %}{% set r = w | first %}{{ area_name('sensor.climate_temp_' ~ r) or r }}: window left open?{% elif n < 3 %}not measured yet{% elif ns.bv >= 2 * med %}{{ area_name('sensor.climate_temp_' ~ ns.best) or ns.best }}: leaks most ({{ (ns.bv / med) | round(1) }}× the flat){% else %}no room stands out{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy leak suspect"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy air change rating",
    "options": {
     "name": "Energy air change rating",
     "state": "{% set v = states('input_number.leak_ach_living_room') %}{% if not is_number(v) or v | float <= 0 %}not measured{% elif v | float < 0.2 %}low{% elif v | float < 0.5 %}moderate{% elif v | float < 1 %}high{% else %}very high{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy air change rating"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy aired most",
    "options": {
     "name": "Energy aired most",
     "state": "{% set ns = namespace(best='', h=0) %}{% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\\.airing_.*_last_7_days$') %}{% set v = s.state | float(0) %}{% if v > ns.h %}{% set ns.best = s.entity_id[14:-12] %}{% set ns.h = v %}{% endif %}{% endfor %}{% set blind = is_state('binary_sensor.climate_window_detector_blind', 'on') %}{% if ns.h < 0.5 %}{{ 'detector blind' if blind else 'none this week' }}{% else %}{{ area_name('sensor.climate_temp_' ~ ns.best) or ns.best }}: {{ ns.h | round(1) }} h this week{{ ' (detector blind)' if blind else '' }}{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy aired most"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy heating per m2 last 24h",
    "options": {
     "name": "Energy heating per m2 last 24h",
     "state": "{% set a = states('sensor.energy_gas_heating_per_degree_day') %}{% set m = states('sensor.energy_outdoor_daily_mean') %}{% set b = states('sensor.energy_gas_hot_water_per_day') | float(0) %}{% set ac = states('sensor.energy_ac_last_24h') | float(0) %}{% set area = states('input_number.energy_heated_area') | float(0) %}{% if not (is_number(a) and is_number(m)) or area <= 0 %}{{ none }}{% else %}{% set h = ([0, 19 - m | float] | max) if m | float < 13 else 0 %}{{ ((a | float * h + b + ([ac, 0] | max)) / area) | round(2) }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/m²"
-   },
-   "title": "Energy heating per m2 last 24h"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy heating per m2 last 7 days",
    "options": {
     "name": "Energy heating per m2 last 7 days",
     "state": "{% set a = states('sensor.energy_gas_heating_per_degree_day') %}{% set m = states('sensor.energy_outdoor_weekly_mean') %}{% set b = states('sensor.energy_gas_hot_water_per_day') | float(0) %}{% set ac = states('sensor.energy_ac_last_7_days') | float(0) %}{% set area = states('input_number.energy_heated_area') | float(0) %}{% if not (is_number(a) and is_number(m)) or area <= 0 %}{{ none }}{% else %}{% set h = (7 * ([0, 19 - m | float] | max)) if m | float < 13 else 0 %}{{ ((a | float * h + 7 * b + ([ac, 0] | max)) / area) | round(2) }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh/m²"
-   },
-   "title": "Energy heating per m2 last 7 days"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate window bedroom",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -601,11 +603,11 @@
     "name": "Climate window bedroom",
     "state": "{% set room = 'bedroom' %}{% set voc_e = 'sensor.bedroom_air_quality_sensor_voc_index' %}{% set trv_w = 'binary_sensor.bedroom_trv_bedroom_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 7 %}{{ false }}{% else %}{% set ti, hi, ft, fh, ot, oh = ti | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate window bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate window kid1",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -623,11 +625,11 @@
     "name": "Climate window kid1",
     "state": "{% set room = 'kid1' %}{% set voc_e = 'sensor.kid1_air_quality_voc_index' %}{% set trv_w = 'binary_sensor.kid1_room_trv_kid1_room_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 7 %}{{ false }}{% else %}{% set ti, hi, ft, fh, ot, oh = ti | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate window kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate window detector blind",
    "options": {
     "additional_options": {
      "delay_on": {
@@ -640,11 +642,11 @@
     "name": "Climate window detector blind",
     "state": "{% set ns = namespace(n=0) %}{% for room, voc_e in [('bedroom', 'sensor.bedroom_air_quality_sensor_voc_index'), ('kid1', 'sensor.kid1_air_quality_voc_index')] %}{% set ns.n = ns.n + ([states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states(voc_e)] | select('is_number') | list | count) %}{% endfor %}{{ ns.n + ([states('sensor.indoor_temperature'), states('sensor.indoor_humidity'), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')] | select('is_number') | list | count) < 10 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate window detector blind"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate CO2 window living room",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -657,11 +659,11 @@
     "name": "Climate CO2 window living room",
     "state": "{% set room = 'living_room' %}{% set trv_w = 'binary_sensor.livingroom_thermostat_livingroom_thermostat_window' %}{% set c = states('sensor.climate_co2_' ~ room) %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if states(trv_w) == 'on' %}{{ true }}{% elif [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.3 * (m - 420) }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate CO2 window living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate CO2 window office",
    "options": {
     "additional_options": {
      "delay_off": {
@@ -674,59 +676,59 @@
     "name": "Climate CO2 window office",
     "state": "{% set room = 'office' %}{% set trv_w = '' %}{% set c = states('sensor.climate_co2_' ~ room) %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if states(trv_w) == 'on' %}{{ true }}{% elif [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.3 * (m - 420) }}{% endif %}",
     "template_type": "binary_sensor"
-   },
-   "title": "Climate CO2 window office"
+   }
   },
   {
    "domain": "template",
+   "title": "Phone presence living room",
    "options": {
     "device_class": "occupancy",
     "name": "Phone presence living room",
     "state": "{% set area = 'living_room' %}{{ states.input_text | selectattr('entity_id', 'match', 'input_text\\.room_') | selectattr('state', 'eq', area_name(area)) | list | count > 0 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Phone presence living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Phone presence office",
    "options": {
     "device_class": "occupancy",
     "name": "Phone presence office",
     "state": "{% set area = 'bedroom' %}{{ states.input_text | selectattr('entity_id', 'match', 'input_text\\.room_') | selectattr('state', 'eq', area_name(area)) | list | count > 0 }}",
     "template_type": "binary_sensor"
-   },
-   "title": "Phone presence office"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy leak ranking",
    "options": {
     "name": "Energy leak ranking",
     "state": "{% set ns = namespace(l=[]) %}{% for s in states.input_number | selectattr('entity_id', 'match', 'input_number\\.leak_k_') %}{% set v = s.state | float(0) %}{% if v > 0 %}{% set ns.l = ns.l + [(s.entity_id[20:], v)] %}{% endif %}{% endfor %}{% set vals = ns.l | map(attribute=1) | sort | list %}{% set n = vals | count %}{% if n < 3 %}not measured yet{% else %}{% set med = (vals[(n - 1) // 2] + vals[n // 2]) / 2 %}{% set w = states('input_text.leak_meter_verdict') | regex_findall('([a-z0-9_]+):window') %}{% set out = namespace(l=[]) %}{% for r, v in ns.l | sort(attribute=1, reverse=true) %}{% set out.l = out.l + [(area_name('sensor.climate_temp_' ~ r) or r) ~ ' ' ~ ((v / med) | round(1)) ~ '×' ~ (' (window?)' if r in w else '')] %}{% endfor %}{{ out.l | join(' · ') }}{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy leak ranking"
+   }
   },
   {
    "domain": "template",
+   "title": "Energy airing ranking",
    "options": {
     "name": "Energy airing ranking",
     "state": "{% set ns = namespace(l=[]) %}{% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\\.airing_.*_last_7_days$') %}{% set ns.l = ns.l + [(s.entity_id[14:-12], s.state | float(0))] %}{% endfor %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') and (ns.l | map(attribute=1) | sum) < 0.05 %}detector blind{% elif not ns.l %}none this week{% else %}{% set out = namespace(l=[]) %}{% for r, h in ns.l | sort(attribute=1, reverse=true) %}{% set out.l = out.l + [(area_name('sensor.climate_temp_' ~ r) or r) ~ ' ' ~ (h | round(1)) ~ ' h'] %}{% endfor %}{{ out.l | join(' · ') }}{% endif %}",
     "template_type": "sensor"
-   },
-   "title": "Energy airing ranking"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate corner fRsi kid1",
    "options": {
     "name": "Climate corner fRsi kid1",
     "state": "{% set room = 'kid1' %}{% set probe = 'sensor.kid1_room_corner_thermometer_temperature' %}{% set tc = states(probe) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if not (is_number(tc) and is_number(ti) and is_number(ot)) or (ti | float - ot | float) < 8 %}{{ none }}{% else %}{% set r = (tc | float - ot | float) / (ti | float - ot | float) %}{{ (r | round(2)) if 0 <= r <= 1 else none }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor"
-   },
-   "title": "Climate corner fRsi kid1"
+   }
   },
   {
    "domain": "statistics",
+   "title": "Climate corner fRsi kid1 48h",
    "options": {
     "entity_id": "sensor.climate_corner_frsi_kid1",
     "keep_last_sample": true,
@@ -740,11 +742,11 @@
     "precision": 2.0,
     "sampling_size": 5000.0,
     "state_characteristic": "mean"
-   },
-   "title": "Climate corner fRsi kid1 48h"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate night target living room",
    "options": {
     "device_class": "temperature",
     "name": "Climate night target living room",
@@ -752,11 +754,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate night target living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate night target office",
    "options": {
     "device_class": "temperature",
     "name": "Climate night target office",
@@ -764,11 +766,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate night target office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate night target bedroom",
    "options": {
     "device_class": "temperature",
     "name": "Climate night target bedroom",
@@ -776,11 +778,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate night target bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate night target kid1",
    "options": {
     "device_class": "temperature",
     "name": "Climate night target kid1",
@@ -788,11 +790,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate night target kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate night target kid2",
    "options": {
     "device_class": "temperature",
     "name": "Climate night target kid2",
@@ -800,77 +802,77 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
-   },
-   "title": "Climate night target kid2"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould living room",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_living_room",
     "indoor_temp_sensor": "sensor.climate_temp_living_room",
     "name": "Climate mould living room",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould living room"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould office",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_office",
     "indoor_temp_sensor": "sensor.climate_temp_office",
     "name": "Climate mould office",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould office"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould corridor",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_corridor",
     "indoor_temp_sensor": "sensor.climate_temp_corridor",
     "name": "Climate mould corridor",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould corridor"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould bedroom",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_bedroom",
     "indoor_temp_sensor": "sensor.climate_temp_bedroom",
     "name": "Climate mould bedroom",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould bedroom"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould kid1",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_kid1",
     "indoor_temp_sensor": "sensor.climate_temp_kid1",
     "name": "Climate mould kid1",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould kid1"
+   }
   },
   {
    "domain": "mold_indicator",
+   "title": "Climate mould kid2",
    "options": {
     "calibration_factor": 1.43,
     "indoor_humidity_sensor": "sensor.climate_humidity_kid2",
     "indoor_temp_sensor": "sensor.climate_temp_kid2",
     "name": "Climate mould kid2",
     "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
-   },
-   "title": "Climate mould kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate mould bathroom",
    "options": {
     "device_class": "humidity",
     "name": "Climate mould bathroom",
@@ -878,11 +880,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate mould bathroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate absolute humidity living room",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'living_room' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
@@ -892,11 +894,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "g/m³"
-   },
-   "title": "Climate absolute humidity living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate absolute humidity office",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'office' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
@@ -906,11 +908,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "g/m³"
-   },
-   "title": "Climate absolute humidity office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate absolute humidity bedroom",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
@@ -920,11 +922,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "g/m³"
-   },
-   "title": "Climate absolute humidity bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate absolute humidity kid1",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid1' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
@@ -934,11 +936,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "g/m³"
-   },
-   "title": "Climate absolute humidity kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate absolute humidity kid2",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid2' %}{% from 'humidity.jinja' import abs_humidity %}{{ abs_humidity(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room)) | is_number }}"
@@ -948,101 +950,201 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "g/m³"
-   },
-   "title": "Climate absolute humidity kid2"
+   }
+  },
+  {
+   "domain": "derivative",
+   "title": "Climate humidity rate living room",
+   "options": {
+    "max_sub_interval": {
+     "hours": 0,
+     "minutes": 5,
+     "seconds": 0
+    },
+    "name": "Climate humidity rate living room",
+    "round": 2.0,
+    "source": "sensor.climate_absolute_humidity_living_room",
+    "time_window": {
+     "hours": 0,
+     "minutes": 30,
+     "seconds": 0
+    },
+    "unit_time": "h"
+   }
+  },
+  {
+   "domain": "derivative",
+   "title": "Climate humidity rate office",
+   "options": {
+    "max_sub_interval": {
+     "hours": 0,
+     "minutes": 5,
+     "seconds": 0
+    },
+    "name": "Climate humidity rate office",
+    "round": 2.0,
+    "source": "sensor.climate_absolute_humidity_office",
+    "time_window": {
+     "hours": 0,
+     "minutes": 30,
+     "seconds": 0
+    },
+    "unit_time": "h"
+   }
+  },
+  {
+   "domain": "derivative",
+   "title": "Climate humidity rate bedroom",
+   "options": {
+    "max_sub_interval": {
+     "hours": 0,
+     "minutes": 5,
+     "seconds": 0
+    },
+    "name": "Climate humidity rate bedroom",
+    "round": 2.0,
+    "source": "sensor.climate_absolute_humidity_bedroom",
+    "time_window": {
+     "hours": 0,
+     "minutes": 30,
+     "seconds": 0
+    },
+    "unit_time": "h"
+   }
+  },
+  {
+   "domain": "derivative",
+   "title": "Climate humidity rate kid1",
+   "options": {
+    "max_sub_interval": {
+     "hours": 0,
+     "minutes": 5,
+     "seconds": 0
+    },
+    "name": "Climate humidity rate kid1",
+    "round": 2.0,
+    "source": "sensor.climate_absolute_humidity_kid1",
+    "time_window": {
+     "hours": 0,
+     "minutes": 30,
+     "seconds": 0
+    },
+    "unit_time": "h"
+   }
+  },
+  {
+   "domain": "derivative",
+   "title": "Climate humidity rate kid2",
+   "options": {
+    "max_sub_interval": {
+     "hours": 0,
+     "minutes": 5,
+     "seconds": 0
+    },
+    "name": "Climate humidity rate kid2",
+    "round": 2.0,
+    "source": "sensor.climate_absolute_humidity_kid2",
+    "time_window": {
+     "hours": 0,
+     "minutes": 30,
+     "seconds": 0
+    },
+    "unit_time": "h"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity trend living room",
    "options": {
     "name": "Climate humidity trend living room",
     "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity trend living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity trend office",
    "options": {
     "name": "Climate humidity trend office",
     "state": "{% set room = 'office' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity trend office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity trend bedroom",
    "options": {
     "name": "Climate humidity trend bedroom",
     "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity trend bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity trend kid1",
    "options": {
     "name": "Climate humidity trend kid1",
     "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity trend kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity trend kid2",
    "options": {
     "name": "Climate humidity trend kid2",
     "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_trend %}{{ humidity_trend(states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity trend kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity verdict living room",
    "options": {
     "name": "Climate humidity verdict living room",
     "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity verdict living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity verdict office",
    "options": {
     "name": "Climate humidity verdict office",
     "state": "{% set room = 'office' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity verdict office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity verdict bedroom",
    "options": {
     "name": "Climate humidity verdict bedroom",
     "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity verdict bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity verdict kid1",
    "options": {
     "name": "Climate humidity verdict kid1",
     "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity verdict kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate humidity verdict kid2",
    "options": {
     "name": "Climate humidity verdict kid2",
     "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_verdict %}{{ humidity_verdict(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_humidity_rate_' ~ room), states('sensor.climate_temp_' ~ room)) }}",
     "template_type": "sensor"
-   },
-   "title": "Climate humidity verdict kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing effect living room",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'living_room' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
@@ -1052,11 +1154,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate airing effect living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing effect office",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'office' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
@@ -1066,11 +1168,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate airing effect office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing effect bedroom",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
@@ -1080,11 +1182,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate airing effect bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing effect kid1",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid1' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
@@ -1094,11 +1196,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate airing effect kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing effect kid2",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid2' %}{% from 'humidity.jinja' import airing_effect %}{{ airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity')) | is_number }}"
@@ -1108,11 +1210,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "%"
-   },
-   "title": "Climate airing effect kid2"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing minutes living room",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'living_room' %}{% set vol, area, height = 104, 1.4, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
@@ -1122,11 +1224,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "min"
-   },
-   "title": "Climate airing minutes living room"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing minutes office",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'office' %}{% set vol, area, height = 51, 0.7, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
@@ -1136,11 +1238,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "min"
-   },
-   "title": "Climate airing minutes office"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing minutes bedroom",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'bedroom' %}{% set vol, area, height = 28, 1.0, 1.25 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
@@ -1150,11 +1252,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "min"
-   },
-   "title": "Climate airing minutes bedroom"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing minutes kid1",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid1' %}{% set vol, area, height = 24, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
@@ -1164,11 +1266,11 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "min"
-   },
-   "title": "Climate airing minutes kid1"
+   }
   },
   {
    "domain": "template",
+   "title": "Climate airing minutes kid2",
    "options": {
     "additional_options": {
      "availability": "{% set room = 'kid2' %}{% set vol, area, height = 23, 0.35, 0.85 %}{% from 'humidity.jinja' import airing_minutes %}{{ airing_minutes(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), vol, area, height) | is_number }}"
@@ -1178,9 +1280,7 @@
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "min"
-   },
-   "title": "Climate airing minutes kid2"
+   }
   }
- ],
- "note": "Resolved per-room sensors, the floor/household and power aggregates derived from them, the climate health-risk binary sensor, and the roll-ups Home's Needs attention reads. Reference only; entity ids are anonymised. Exported by tests/dashboards/export.py. 2026-10-07: 'Lighting daylight' (on = bright enough, no lights) is the dark entity Magic Areas reads before switching a room's lights on; the bathroom's and shower's readings are Magic Areas aggregates (one sensor each, lint C20), not template sensors. 2026-10-09: 'Any safety alarm' rolls up every leak/smoke/gas/CO/safety binary sensor in the house for Home's Needs attention; it excludes itself so it cannot latch. 2026-10-12: 'Any low battery' lists every battery under 20 % that a person replaces (phones, the car and vacuums are skipped; by entity id since 2026-10-20, so Home can make each one a tile), 'Lighting left on' the lights still on; both say 'none' when there is nothing to say. 2026-10-14: 'Any safety sensor silent' names a safety sensor unavailable for 30 minutes. 2026-10-20: 'Lighting living room bright', 'Lighting kitchen dark' and 'Lighting hallway bright' are the dark entities Magic Areas reads for the open space and the hallway: the room's own lux in real time, with outdoor daylight only as the fallback (docs/presence-lighting.md). 2026-10-20: 'Any low battery' is the ONE battery list; the binary 'Any battery low' and the Home card's own copy (15 %, a volvo substring skip) are gone (lint C29). 'Lighting night' is the helper dashboards read for night; the automations keep their own copy of the same expression (tests/climate/harness.py NIGHT_CONSUMERS). 2026-10-21: the kitchen reads 'Lighting living room bright' natively as its dark entity (one open space), so 'Lighting kitchen dark' is no longer exported or read. 'Lighting bedroom sleep' (night, or before noon) is the bedroom's sleep entity: no lamps when someone turns over in bed after the alarm leaves Night at 06:00. 2026-10-25: 'Lighting corridor presence' (some corridor sensor other than the stairs one sees someone) is the corridor's accent entity: the stairs sensor lights the corridor light, and only the corridor proper lights the entrance light."
+ ]
 }
