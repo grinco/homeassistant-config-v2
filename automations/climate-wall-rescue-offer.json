@@ -1,7 +1,7 @@
 {
  "id": "1792300000090",
  "alias": "Climate — wall rescue offer",
- "description": "C2 (operator 2026-12-01). A room's mould figure (estimated humidity at its coldest wall) or the kid 1 corner probe above 80 % for 30 min: a push to Vadim to air the room, with a 'Warm +1 °C for 2 h' button where a heated room's targets can be raised (heating season, climate auto on, not Away, not already warmed). The button is handled by 1792300000091, the return by 1792300000092. The 6-hour mould push (1792300000051) stays. A return from unavailable is not a crossing. Cases: tests/climate/cases.py 'wall rescue'. 2026-12-02: the airing advice is the room's own (airing_push in custom_templates/humidity.jinja, from its airing helpers; corridor, bathroom and a missing helper keep 5 minutes; damp outdoor air says airing will not help).",
+ "description": "C2 (operator 2026-12-01). A room's mould figure (estimated humidity at its coldest wall) or the kid 1 corner probe above 80 % for 30 min: a push to Vadim to air the room, with a 'Warm +1 °C for 2 h' button where a heated room's targets can be raised (heating season, climate auto on, not Away, not already warmed). The button is handled by 1792300000091, the return by 1792300000092. The 6-hour mould push (1792300000051) stays. A return from unavailable is not a crossing. Cases: tests/climate/cases.py 'wall rescue'. 2026-12-02: the airing advice is the room's own (airing_push in custom_templates/humidity.jinja, from its airing helpers; corridor, bathroom and a missing helper keep 5 minutes; damp outdoor air says airing will not help). 2026-12-02: the bathroom is not watched here: a bath keeps its wall above 80 % for about 2 h (26.11: 85 %), so every bath would push; the 6-hour push still covers a bathroom that stays wet.",
  "triggers": [
   {
    "trigger": "numeric_state",
@@ -12,7 +12,6 @@
     "sensor.climate_mould_bedroom",
     "sensor.climate_mould_kid1",
     "sensor.climate_mould_kid2",
-    "sensor.climate_mould_bathroom",
     "sensor.kid1_room_corner_thermometer_humidity"
    ],
    "above": 80,

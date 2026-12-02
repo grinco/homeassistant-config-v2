@@ -606,7 +606,7 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
-def mould_line_parity(banner=None, sensor=None, push_above=None):
+def mould_line_parity(banner=None, sensor=None, push_above=None, summary=None, rescue_ids=None):
     """The mould watch and act lines live in three places; they must agree (review 2026-12-01 F1).
 
     binary_sensor.climate_health_risk turns the Home banner on at the WATCH line; the banner lists
@@ -649,6 +649,39 @@ def mould_line_parity(banner=None, sensor=None, push_above=None):
     elif b_lines != {watch, push_above}:
         problems.append("the banner's lines %s are not the sensor's watch %s and the push's act %s"
                         % (sorted(b_lines), watch, push_above))
+    # The Climate view's one-line summary (2026-12-02 mould validation): it said 'damp wall' from
+    # 70 while the banner and the badge watch at 75, and 'Air it briefly' whatever the outdoor air.
+    if summary is None:
+        path = os.path.join(os.path.dirname(harness.ENTRIES), "lovelace.lovelace")
+        with io.open(path, encoding="utf-8") as fh:
+            cards = [c for c in _walk(json.load(fh)) if isinstance(c, dict)
+                     and "climate_mould_" in str(c.get("content", "")) and "ns.worst" in str(c.get("content", ""))]
+        summary = cards[0]["content"] if len(cards) == 1 else None
+        if summary is None:
+            problems.append("%d Climate view summaries read the mould figures, not one" % len(cards))
+            return problems
+    s_lines = set(int(x) for x in re.findall(r"ns\.worst >= (\d+)", summary))
+    if s_lines != {watch, push_above}:
+        problems.append("the Climate summary's lines %s are not the sensor's watch %s and the push's act %s"
+                        % (sorted(s_lines), watch, push_above))
+    if "airing_push" not in summary:
+        problems.append("the Climate summary's advice is not the room's own (airing_push)")
+    # A bath keeps the bathroom wall above 80 % for about 2 h (26.11: 85 %), so the 30-minute rescue
+    # would push after every bath; the 6-hour push still covers a bathroom that stays wet.
+    if rescue_ids is None:
+        import yaml
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            autos = {str(a.get("id")): a for a in yaml.safe_load(fh)}
+        rescue_ids = set(e for t in autos.get("1792300000090", {}).get("triggers", [])
+                         for e in t.get("entity_id", []))
+        push_ids = set(e for t in autos.get("1792300000051", {}).get("triggers", [])
+                       for e in t.get("entity_id", []))
+    else:
+        rescue_ids, push_ids = rescue_ids
+    if "sensor.climate_mould_bathroom" in rescue_ids:
+        problems.append("the 30-minute wall rescue watches the bathroom: every bath would push")
+    if "sensor.climate_mould_bathroom" not in push_ids:
+        problems.append("the 6-hour mould push no longer watches the bathroom")
     return problems
 
 
@@ -743,7 +776,8 @@ def main():
         print("  MOULD LINES     %s" % p)
     if line_problems:
         return 1
-    print("  the banner, the health-risk sensor and the mould push use one watch line and one act line")
+    print("  the banner, the Climate summary, the health-risk sensor and the pushes use one watch line and one act line;"
+          " the summary's advice is the room's own; a bath does not trigger the 30-minute rescue")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:
