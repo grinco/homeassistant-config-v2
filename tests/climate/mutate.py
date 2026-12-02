@@ -746,6 +746,12 @@ BUGS = [
  ("humidity: effect with indoor and outdoor swapped", "sensor", "Climate airing effect bedroom",
   lambda t: t.replace("airing_effect(states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room), states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'))",
                       "airing_effect(states('sensor.climate_temp_outdoor'), state_attr('weather.home', 'humidity'), states('sensor.climate_temp_' ~ room), states('sensor.climate_humidity_' ~ room))")),
+ ("humidity: card line takes the minutes as the effect", "sensor", "Climate humidity line bedroom",
+  lambda t: t.replace("states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room)",
+                      "states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_airing_effect_' ~ room)")),
+ ("humidity: card line ignores the wall", "sensor", "Climate humidity line bedroom",
+  lambda t: t.replace("humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room))",
+                      "humidity_need(states('sensor.climate_humidity_' ~ room), none)")),
  # 2026-11-23 window detector: each row is a way to cry wolf or miss an airing
  ("window: no fresh-air (VOC) check", "sensor", "Climate window bedroom",
   lambda t: t.replace(" and voc | float < 40", "")),

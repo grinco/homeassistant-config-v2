@@ -1281,6 +1281,51 @@
     "template_type": "sensor",
     "unit_of_measurement": "min"
    }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity line living room",
+   "options": {
+    "name": "Climate humidity line living room",
+    "state": "{% set room = 'living_room' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity line office",
+   "options": {
+    "name": "Climate humidity line office",
+    "state": "{% set room = 'office' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity line bedroom",
+   "options": {
+    "name": "Climate humidity line bedroom",
+    "state": "{% set room = 'bedroom' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity line kid1",
+   "options": {
+    "name": "Climate humidity line kid1",
+    "state": "{% set room = 'kid1' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity line kid2",
+   "options": {
+    "name": "Climate humidity line kid2",
+    "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
+    "template_type": "sensor"
+   }
   }
  ]
 }

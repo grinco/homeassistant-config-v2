@@ -4230,3 +4230,22 @@ A(dict(name="wall rescue: the room's minutes", automation=WR_OFFER, expr="advice
 A(dict(name="wall rescue: the corridor has no helpers, so 5 minutes", automation=WR_OFFER, expr="advice",
        expect="Open the window wide for 5 minutes, then close it.", given={"room": "corridor"},
        subs={_WR_E: "'unknown'", _WR_M: "'unknown'"}, finding=_AP))
+
+# The room card's line (operator 2026-12-02): one 'Climate humidity line <room>' helper per room,
+# humidity_chip over the room's need and its airing and verdict helpers. Each read is substituted;
+# the three cases tell every read apart (effect vs minutes, the mould figure, the verdict).
+HU_E = "states('sensor.climate_airing_effect_' ~ room)"
+HU_MIN = "states('sensor.climate_airing_minutes_' ~ room)"
+HU_V = "states('sensor.climate_humidity_verdict_' ~ room)"
+for _r, _mins, _damp in _HU_ROOMS:
+    _alias = {K1["title"]: "kid1", K2["title"]: "kid2"}.get(_r, _r)
+    _line = "Climate humidity line " + _r.replace("_", " ")
+    A(sensor_case("humidity %s: card line for a damp wall" % _alias, "Damp · air 3 min · worsening",
+                  {HU_H: "'45'", HU_M: "'95'", HU_E: "'-19'", HU_MIN: "'3'", HU_V: "'hurting'", HU_OT: "'-3.2'"},
+                  finding="the wall outranks the air: a wrong mould id gives no line", sensor=_line))
+    A(sensor_case("humidity %s: card line for a dry room" % _alias, "Dry · keep shut · improving",
+                  {HU_H: "'35'", HU_M: "'50'", HU_E: "'-12'", HU_MIN: "'8'", HU_V: "'helping'", HU_OT: "'-3.2'"},
+                  finding=_HU_FIND, sensor=_line))
+    A(sensor_case("humidity %s: no card line for a fine room" % _alias, "",
+                  {HU_H: "'45'", HU_M: "'50'", HU_E: "'-19'", HU_MIN: "'3'", HU_V: "'helping'", HU_OT: "'-3.2'"},
+                  finding="no need, no line", sensor=_line))

@@ -222,18 +222,21 @@ NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.
 # this proves they are the same text after the per-room header (review #53 F2).
 ROOM_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}")
 MINUTES_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set vol, area, height = [0-9.]+, [0-9.]+, [0-9.]+ %\}")
-# docs/humidity-and-airing.md: five per-room families, the decisions in custom_templates/humidity.jinja.
+# docs/humidity-and-airing.md: six per-room families, the decisions in custom_templates/humidity.jinja.
 HUMIDITY_FAMILIES = (
     ("Climate absolute humidity ", ROOM_HEADER, ()),
     ("Climate humidity trend ", ROOM_HEADER, ()),
     ("Climate humidity verdict ", ROOM_HEADER, ()),
     ("Climate airing effect ", ROOM_HEADER, ()),
     ("Climate airing minutes ", MINUTES_HEADER, ()),
+    ("Climate humidity line ", ROOM_HEADER, ()),
 )
 # What each family reads per room, by concatenation ('sensor.climate_temp_' ~ room): REF skips those
 # as prefixes, so humidity_room_inputs() composes and probes them here instead.
 HUMIDITY_INPUTS = ("sensor.climate_temp_%s", "sensor.climate_humidity_%s", "sensor.climate_mould_%s",
-                   "sensor.climate_humidity_rate_%s")
+                   "sensor.climate_humidity_rate_%s", "sensor.climate_airing_effect_%s",
+                   "sensor.climate_airing_minutes_%s", "sensor.climate_humidity_verdict_%s",
+                   "sensor.climate_humidity_line_%s")
 
 COPIED_FAMILIES = HUMIDITY_FAMILIES + (
     ("Climate window ", WINDOW_HEADER, ("Climate window detector blind",)),

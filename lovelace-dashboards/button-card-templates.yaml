@@ -236,6 +236,21 @@ button_card_templates:
             icon:
             - width: 24px
             - color: '[[[ return variables.info.lit ? ''#3e2723'' : ''var(--secondary-text-color)''; ]]]'
+      air: '[[[
+
+        var i = variables.info; var P = ''sensor.climate_humidity_'';
+
+        if (!i.hum || i.hum.indexOf(P) !== 0) return '''';
+
+        var s = states[''sensor.climate_humidity_line_'' + i.hum.slice(P.length)];
+
+        if (!s || !s.state || s.state === ''unknown'' || s.state === ''unavailable'') return '''';
+
+        var c = s.state.indexOf(''Damp'') === 0 ? ''#ff9800'' : ''var(--secondary-text-color)'';
+
+        return ''<span style="color:'' + c + ''">'' + s.state + ''</span>'';
+
+        ]]]'
     styles:
       card:
       - padding: 14px 14px 12px
@@ -247,9 +262,9 @@ button_card_templates:
       - border: '[[[ return variables.info.alerts.length ? ''2px solid #f44336'' : ''''; ]]]'
       - container-type: inline-size
       grid:
-      - grid-template-areas: '"i lamp" "n n" "reading reading" "status status"'
+      - grid-template-areas: '"i lamp" "n n" "reading reading" "status status" "air air"'
       - grid-template-columns: 1fr auto
-      - grid-template-rows: auto auto auto 1fr
+      - grid-template-rows: auto auto auto auto 1fr
       - align-items: start
       img_cell:
       - justify-self: start
@@ -282,11 +297,19 @@ button_card_templates:
         - text-align: left
         - line-height: '1.35'
         - margin-top: 2px
+        air:
+        - justify-self: start
+        - font-size: 12px
+        - text-align: left
+        - line-height: '1.35'
+        - margin-top: 1px
     extra_styles: '@container (max-width: 170px) { #img-cell { width: 34px !important; height: 34px !important;
       } #icon { width: 20px !important; } #lamp { transform: scale(.74); transform-origin: top right;
       } #name { font-size: 14px !important; margin-top: 6px !important; } #reading span:first-child {
       font-size: 18px !important; } #reading span + span { display: none; } #status { font-size: 11px
-      !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } }'
+      !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } #air
+      { font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width:
+      100%; } }'
   vg_action:
     show_icon: true
     show_name: true

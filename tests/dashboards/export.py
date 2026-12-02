@@ -139,6 +139,7 @@ RESOLVED_TITLES = (
     "Climate humidity verdict living room", "Climate humidity verdict office", "Climate humidity verdict bedroom", "Climate humidity verdict kid1", "Climate humidity verdict kid2",
     "Climate airing effect living room", "Climate airing effect office", "Climate airing effect bedroom", "Climate airing effect kid1", "Climate airing effect kid2",
     "Climate airing minutes living room", "Climate airing minutes office", "Climate airing minutes bedroom", "Climate airing minutes kid1", "Climate airing minutes kid2",
+    "Climate humidity line living room", "Climate humidity line office", "Climate humidity line bedroom", "Climate humidity line kid1", "Climate humidity line kid2",
 )
 RESOLVED_NOTE = (
     "Resolved per-room sensors, the floor/household and power aggregates derived from them, "

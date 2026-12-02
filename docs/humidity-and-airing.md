@@ -187,6 +187,17 @@ The corner probe's mould push names its room `<kid 1>_corner`; it reads the kid 
 helpers. The minutes are uncalibrated (see Follow-ups), so they can be off by the same factor as
 the banner's.
 
+### The room cards (operator 2026-12-02)
+
+Each Home room card has one more line under its status, from a sixth helper per room,
+`Climate humidity line <room>` = `humidity_chip(need, effect, minutes, verdict, outdoor t)`:
+`Damp` or `Dry`, then the window advice below 12 °C outside (`air N min`, `don't air`,
+`keep shut`), then `improving` / `worsening` from the verdict. A fine room's helper is empty and
+the card shows no line. The 12 °C rule is one macro, `airing_season`, shared with the banner.
+The card finds the helper from its resolved humidity sensor (`sensor.climate_humidity_<room>`),
+so rooms without the helpers show nothing. Cases: `tests/humidity/` (wording),
+`tests/climate/` (reads), `tests/dashboards/roomcard.py` (the card).
+
 ## Shower sessions: the start, and two showers back to back
 
 ### The start (bug, 2026-12-02)
