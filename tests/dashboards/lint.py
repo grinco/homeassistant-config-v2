@@ -313,6 +313,13 @@ Checks, each one written because something it catches actually shipped:
                          Shield and Denon (Cast, Android TV Remote, HEOS, Music Assistant
                          twins), and Now playing showed the office Echo's title-less phantom
                          "playing" while the TV twin that knew what was on was labelled out.
+  C51 humidity-badge    each room's humidity line (sensor.climate_humidity_line_<room>) is a
+                         badge on its room page's Environment heading - the page that shows
+                         the room's resolved humidity - like the Lights and Automation states.
+                         Every room page has the heading; it carries the Environment tiles'
+                         rules as badges that never display, so it shows exactly when the tiles
+                         do (a fine room's line is empty). No second "Environment" title. Operator, 2026-12-02: the line moved off the Home room cards,
+                         where it looked wrong, to the room pages.
   C7 compact-layout      the vg_stat family is two lines tall, so it gets
                          `rows: 1` (56px), not `rows: 2` (120px) with half the
                          card empty; `columns` stays on the 6/12/full ladder so
@@ -1270,6 +1277,10 @@ def main():
                             continue
                         if env_rule(r):
                             continue
+                        # A rule that names its entities by an entity_id pattern asked for them
+                        # (C51: the room's humidity line, sensor.climate_humidity_line_<room>).
+                        if r.get("entity_id"):
+                            continue
                         loose = [d for d in doms if d and d not in ROOM_DEFAULT_DOMAINS]
                         if loose:
                             unfocused.append("%s  generates %s without the %r label"
@@ -2042,6 +2053,50 @@ def main():
         if partial:
             fail("C17", "%s: %d template(s) take ANY Magic Areas light as the room's group"
                  % (label, len(partial)), partial)
+
+        # C51 - the humidity line is a badge on its room page's Environment heading.
+        if label == "lovelace":
+            ents_ = {e["entity_id"]: e for e in registry_entities()}
+            area_name_of = {a["id"]: a["name"] for a in _store("core.area_registry", "areas")}
+            room_views = [v for v in views if v.get("subview") and v.get("back_path") == "/lovelace/home"
+                          and v.get("path") != "home-classic" and not is_floor_page(v)]
+            bad = []
+            heads_of = {}
+            for v in room_views:
+                hs = [c for _, c in cards(v) if c.get("type") == "custom:auto-entities"
+                      and (c.get("card") or {}).get("heading") == "Environment"]
+                heads_of[v.get("path")] = hs
+                envs = [c for c, inc, _ in generators(v)
+                        if any((r.get("options") or {}).get("name") == "Temperature" for r in inc)]
+                if any((c.get("card") or {}).get("title") == "Environment" for _, c in cards(v)):
+                    bad.append("%s: a second 'Environment' title under the heading" % v.get("path"))
+                if len(hs) != 1:
+                    bad.append("%s: %d Environment heading(s)" % (v.get("path"), len(hs)))
+                    continue
+                # The heading shows whenever the tiles do: it carries each tile rule as a badge
+                # that never displays, so an empty room has no orphan heading.
+                carried = [{k: x for k, x in r.items() if k != "options"} for r in hs[0]["filter"]["include"]]
+                for c in envs:
+                    for r in c["filter"]["include"]:
+                        if {k: x for k, x in r.items() if k != "options"} not in carried:
+                            bad.append("%s: the heading does not carry the tile rule %r"
+                                       % (v.get("path"), {k: x for k, x in r.items() if k != "options"}))
+            for lid in sorted(x for x in ents_ if x.startswith("sensor.climate_humidity_line_")):
+                e = ents_[lid]
+                hum = ents_.get("sensor.climate_humidity_" + lid[len("sensor.climate_humidity_line_"):]) or {}
+                if not e.get("area") or e.get("area") != hum.get("area"):
+                    bad.append("%s: area %r, but its room's humidity is in %r" % (lid, e.get("area"), hum.get("area")))
+                    continue
+                shown = [p_ for p_, hs in heads_of.items() for h in hs
+                         # rule_matches gives None (unknown) for the state filter: the registry has no
+                         # state. Unknown is a match here; the state only hides a fine room's badge.
+                         if any(rule_matches(r, e, area_name_of) is not False
+                                and not (r.get("options") or {}).get("visibility")
+                                for r in h["filter"]["include"])]
+                if len(shown) != 1:
+                    bad.append("%s: a visible badge on %d room page(s): %s" % (lid, len(shown), shown))
+            if bad:
+                fail("C51", "%s: a room's humidity line is not a badge on its Environment heading" % label, bad)
 
         # C6 - no scratch keys
         debris = ["%s/views/%d %r" % (label, i, k)

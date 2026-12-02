@@ -13,7 +13,6 @@ only inputs and an expected outcome.
 
 A case names the finding it locks down. `say` must all appear in the status
 line, `never` must not, and `info` keys must equal what the card resolved.
-`air_say` / `air_never` do the same for the humidity line under it.
 """
 
 import io
@@ -34,7 +33,7 @@ def js(text):
 def load():
     with io.open(os.path.join(STORAGE, "lovelace.lovelace"), encoding="utf-8") as fh:
         t = json.load(fh)["data"]["config"]["button_card_templates"]["vg_room_card"]
-    return js(t["variables"]["info"]), js(t["custom_fields"]["status"]), js(t["custom_fields"]["air"])
+    return js(t["variables"]["info"]), js(t["custom_fields"]["status"])
 
 
 def ent(eid, platform="mqtt", area="room", labels=None):
@@ -162,57 +161,26 @@ CASES = [
          say=["No one here"]),
 ]
 
-HUM = "sensor.climate_humidity_room"
-LINE = "sensor.climate_humidity_line_room"
-CASES += [
-    dict(name="a dry room's humidity line is on the card",
-         finding="operator 2026-12-02: the compact humidity line on the room cards",
-         room=room([ent(HUM, "template", labels=["on_room_page"])],
-                   [st(HUM, "31", device_class="humidity"), st(LINE, "Dry · keep shut")]),
-         air_say=["Dry · keep shut"], never=["Dry"]),
-    dict(name="a damp room's line is on the card",
-         finding="operator 2026-12-02",
-         room=room([ent(HUM, "template", labels=["on_room_page"])],
-                   [st(HUM, "65", device_class="humidity"), st(LINE, "Damp · air 3 min · worsening")]),
-         air_say=["Damp · air 3 min · worsening"]),
-    dict(name="a fine room has no line",
-         finding="no prose on dashboards: an empty helper shows nothing",
-         room=room([ent(HUM, "template", labels=["on_room_page"])],
-                   [st(HUM, "45", device_class="humidity"), st(LINE, "")]),
-         air_never=["unknown", "Dry", "Damp", "undefined"]),
-    dict(name="an unavailable line shows nothing",
-         finding="never a raw state on the card",
-         room=room([ent(HUM, "template", labels=["on_room_page"])],
-                   [st(HUM, "45", device_class="humidity"), st(LINE, "unavailable")]),
-         air_never=["unavailable", "unknown"]),
-    dict(name="a room without a line helper shows nothing",
-         finding="corridor, bathroom and every room not in docs/humidity-and-airing.md",
-         room=room([ent("sensor.hallway_humidity", "zha", labels=["on_room_page"])],
-                   [st("sensor.hallway_humidity", "45", device_class="humidity")]),
-         air_never=["undefined", "unknown", "null"]),
-]
-
 RUNNER = """
-([info, status, air, cases]) => cases.map(c => {
+([info, status, cases]) => cases.map(c => {
   const hass = {entities: c.room.entities, devices: {}, states: c.room.states};
   const variables = {area: 'room', special: c.room.special};
   const mk = body => new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body);
   try {
     variables.info = mk(info)(c.room.states, null, null, hass, variables, null);
-    return {out: mk(status)(c.room.states, null, null, hass, variables, null), info: variables.info,
-            air: mk(air)(c.room.states, null, null, hass, variables, null)};
+    return {out: mk(status)(c.room.states, null, null, hass, variables, null), info: variables.info};
   } catch (e) { return {error: String(e)}; }
 })
 """
 
 
 def main():
-    info, status, air = load()
+    info, status = load()
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page()
-        results = page.evaluate(RUNNER, [info, status, air, CASES])
+        results = page.evaluate(RUNNER, [info, status, CASES])
         b.close()
     bad = 0
     for c, r in zip(CASES, results):
@@ -224,9 +192,6 @@ def main():
         got = r.get("info") or {}
         why += ["info.%s is %r, not %r" % (k, got.get(k), v) for k, v in c.get("info", {}).items() if got.get(k) != v]
         why += ["has %r" % w for w in c.get("never", []) if w in out]
-        line = r.get("air", "") or ""
-        why += ["humidity line lacks %r" % w for w in c.get("air_say", []) if w not in line]
-        why += ["humidity line has %r" % w for w in c.get("air_never", []) if w in line]
         if why:
             bad += 1
             print("  FAIL  %-62s %s\n        status: %r\n        finding: %s" % (c["name"], "; ".join(why), out, c["finding"]))

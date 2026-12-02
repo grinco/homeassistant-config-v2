@@ -187,16 +187,20 @@ The corner probe's mould push names its room `<kid 1>_corner`; it reads the kid 
 helpers. The minutes are uncalibrated (see Follow-ups), so they can be off by the same factor as
 the banner's.
 
-### The room cards (operator 2026-12-02)
+### On the room pages (operator 2026-12-02)
 
-Each Home room card has one more line under its status, from a sixth helper per room,
-`Climate humidity line <room>` = `humidity_chip(need, effect, minutes, verdict, outdoor t)`:
-`Damp` or `Dry`, then the window advice below 12 °C outside (`air N min`, `don't air`,
-`keep shut`), then `improving` / `worsening` from the verdict. A fine room's helper is empty and
-the card shows no line. The 12 °C rule is one macro, `airing_season`, shared with the banner.
-The card finds the helper from its resolved humidity sensor (`sensor.climate_humidity_<room>`),
-so rooms without the helpers show nothing. Cases: `tests/humidity/` (wording),
-`tests/climate/` (reads), `tests/dashboards/roomcard.py` (the card).
+Each room page's **Environment** heading carries the room's humidity line as a badge, on the
+right like the Lights and Automation states: `Damp` or `Dry`, then the window advice below 12 °C
+outside (`air N min`, `don't air`, `keep shut`), then `improving` / `worsening`. It is a sixth
+helper per room, `Climate humidity line <room>` = `humidity_chip(need, effect, minutes, verdict,
+outdoor t)`, in the room's area. A fine room's line is empty and its badge is hidden. The
+12 °C rule is one macro, `airing_season`, shared with the banner.
+
+The heading is the same on every room page (lint C14). It picks the line by area and pattern,
+and it carries the tiles' rules as badges that never display, so a room with no environment
+reading has no bare heading (C51). A first version put the line on the Home room cards; the
+operator did not like it there, and it was removed the same evening. Cases: `tests/humidity/`
+(wording), `tests/climate/` (reads), `tests/dashboards/lint.py` C51 and `mutate.py`.
 
 ## Shower sessions: the start, and two showers back to back
 

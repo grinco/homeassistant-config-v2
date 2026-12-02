@@ -392,8 +392,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "living_room",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -1284,8 +1405,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kitchen",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -2176,8 +2418,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -3068,8 +3431,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "corridor",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -3960,8 +4444,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "stairs",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -4852,8 +5457,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bedroom_2",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -5744,8 +6470,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid1_room",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -6636,8 +7483,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "kid2_room",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -7528,8 +8496,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "hallway",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -8420,8 +9509,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "bathroom",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -9312,8 +10522,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "shower",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -10204,8 +11535,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "laundry_room",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -11096,8 +12548,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "closet",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
@@ -11988,8 +13561,129 @@
      {
       "type": "custom:auto-entities",
       "card": {
+       "type": "heading",
+       "heading": "Environment",
+       "icon": "mdi:home-thermometer-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "entity_id": "/^sensor\\.climate_humidity_line_/",
+         "state": "/^(Damp|Dry)/",
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "show_name": false,
+          "icon": "mdi:water-percent"
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "temperature"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "humidity"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "attributes": {
+          "device_class": "carbon_dioxide"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "/^(temperature|humidity|illuminance|carbon_dioxide|carbon_monoxide|pm1|pm25|pm10|volatile_organic_compounds|volatile_organic_compounds_parts|aqi|atmospheric_pressure|pressure|nitrogen_dioxide|ozone|sound_pressure)$/"
+         },
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        },
+        {
+         "domain": "sensor",
+         "area": "tea_room",
+         "entity_id": "/_(voc|allergen)_index$/",
+         "options": {
+          "type": "entity",
+          "visibility": [
+           {
+            "condition": "screen",
+            "media_query": "not all"
+           }
+          ]
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
        "type": "grid",
-       "title": "Environment",
        "columns": 2,
        "square": false
       },
