@@ -241,3 +241,30 @@ CASES += [
          expr="water_session_span([[0, 1.0]])", expect="",
          finding="no interval, no span"),
 ]
+
+# The run's two checks, once each (PR #93 review #3: the automation repeated them in its wait, its
+# append and its until, so editing one left two stale).
+CASES += [
+    dict(name="rose: a higher reading is a move", expr="water_meter_rose('525.566', 525.564)",
+         expect="true", finding="the append and the wait share it"),
+    dict(name="rose: the same reading is not", expr="water_meter_rose('525.564', 525.564)",
+         expect="false", finding="threshold straddle: heard but unchanged does not extend the run"),
+    dict(name="rose: a lower reading is not", expr="water_meter_rose('525.563', 525.564)",
+         expect="false", finding="a cumulative meter does not go back"),
+    dict(name="rose: no number is no move", expr="water_meter_rose('unavailable', 525.564)",
+         expect="false", finding="never a move from a missing reading"),
+    dict(name="rose: no last reading is no move", expr="water_meter_rose('525.566', none)",
+         expect="false", finding="an error in the wait would leave the run stuck until its timeout"),
+    dict(name="ended: 15.9 min still is not the end", expr="water_run_ended(true, 15.9, 100)",
+         expect="false", finding="the end rule from below"),
+    dict(name="ended: 16 min still is the end", expr="water_run_ended(true, 16, 100)",
+         expect="true", finding="the end rule from above"),
+    dict(name="ended: a meter that is gone ends it", expr="water_run_ended(false, 'unknown', 10)",
+         expect="true", finding="the entity removed must not hold the run for 3 h"),
+    dict(name="ended: 3 h exactly is not the end", expr="water_run_ended(true, 1, 10800)",
+         expect="false", finding="the 3-hour cap from below"),
+    dict(name="ended: past 3 h is the end", expr="water_run_ended(true, 1, 10801)",
+         expect="true", finding="the 3-hour cap from above"),
+    dict(name="ended: unknown stillness is not the end", expr="water_run_ended(true, 'unknown', 10)",
+         expect="false", finding="no number must not end a run early"),
+]

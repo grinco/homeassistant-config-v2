@@ -1,7 +1,7 @@
 {
  "id": "1793000000003",
  "alias": "Water — measure a shower or bath",
- "description": "One run of water = the meter moves after at least 5 min of rest, until water_session_over ends it at 16 min of stillness (3 h at most). The meter is heard every ~110 s by day but only every 7 min 43 s in the evening. The run records every reading ([unix time, m3], the trigger's from_state first); water_session_span drops trickle intervals at both ends (under 3 L AND under 0.5 L/min: a hand-wash before a shower, the sink after it, 2026-12-02) and gives litres, minutes (from the first kept change to the last kept change, without the 16-min tail) and started. How far each wet room's humidity rose (water_session_rise: highest of the 30-min peak and the live reading at the end, minus the lowest of the 20-min low and the live reading at the run's start) and the litres are classified by water_session_kind (custom_templates/water_meter.jinja, tests/water/): shower = downstairs shower room, bath = upstairs bathroom. Fires event water_session, which sets sensor.water_last_shower / sensor.water_last_bath. Two showers back to back are one session: not separable from the meter and a saturated humidity sensor (docs/humidity-and-airing.md). 2026-11-30: the 16-min end and the pre-start low.",
+ "description": "One run of water = the meter moves after at least 5 min of rest, until water_session_over ends it at 16 min of stillness (3 h at most). The meter is heard every ~110 s by day but only every 7 min 43 s in the evening. The run records every reading ([unix time, m3], the trigger's from_state first); water_session_span drops trickle intervals at both ends (under 3 L AND under 0.5 L/min: a hand-wash before a shower, the sink after it, 2026-12-02) and gives litres, minutes (from the first kept change to the last kept change, without the 16-min tail) and started. How far each wet room's humidity rose (water_session_rise: highest of the 30-min peak and the live reading at the end, minus the lowest of the 20-min low and the live reading at the run's start) and the litres are classified by water_session_kind (custom_templates/water_meter.jinja, tests/water/): shower = downstairs shower room, bath = upstairs bathroom. Fires event water_session, which sets sensor.water_last_shower / sensor.water_last_bath. Two showers back to back are one session: not separable from the meter and a saturated humidity sensor (docs/humidity-and-airing.md). 2026-11-30: the 16-min end and the pre-start low. The wait, the append and the until share water_meter_rose and water_run_ended (PR #93 review).",
  "triggers": [
   {
    "trigger": "state",
@@ -27,7 +27,7 @@
    "repeat": {
     "sequence": [
      {
-      "wait_template": "{% from 'water_meter.jinja' import water_session_over %}{% set m = states.sensor.water_meter_total %}{{ m is none or (m.state | is_number and m.state | float > (readings | last)[1]) or water_session_over((now() - m.last_changed).total_seconds() / 60) == 'true' }}",
+      "wait_template": "{% from 'water_meter.jinja' import water_meter_rose, water_run_ended %}{% set m = states.sensor.water_meter_total %}{{ water_meter_rose(m.state if m is not none else 'unknown', (readings | last)[1]) == 'true' or water_run_ended(m is not none, ((now() - m.last_changed).total_seconds() / 60) if m is not none else 'unknown', now().timestamp() - t_start) == 'true' }}",
       "timeout": {
        "hours": 3
       },
@@ -37,7 +37,7 @@
       "if": [
        {
         "condition": "template",
-        "value_template": "{{ states('sensor.water_meter_total') | is_number and states('sensor.water_meter_total') | float > (readings | last)[1] }}"
+        "value_template": "{% from 'water_meter.jinja' import water_meter_rose %}{{ water_meter_rose(states('sensor.water_meter_total'), (readings | last)[1]) == 'true' }}"
        }
       ],
       "then": [
@@ -52,7 +52,7 @@
     "until": [
      {
       "condition": "template",
-      "value_template": "{% from 'water_meter.jinja' import water_session_over %}{% set m = states.sensor.water_meter_total %}{{ m is none or now().timestamp() - t_start > 10800 or water_session_over((now() - m.last_changed).total_seconds() / 60) == 'true' }}"
+      "value_template": "{% from 'water_meter.jinja' import water_meter_rose, water_run_ended %}{% set m = states.sensor.water_meter_total %}{{ water_run_ended(m is not none, ((now() - m.last_changed).total_seconds() / 60) if m is not none else 'unknown', now().timestamp() - t_start) == 'true' }}"
      }
     ]
    }

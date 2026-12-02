@@ -14,6 +14,12 @@ from run import CASES  # noqa: E402
 LIVE = os.environ.get("HA_CONFIG", "/usr/share/hassio/homeassistant") + "/custom_templates/water_meter.jinja"
 
 MUTATIONS = [
+    ("rose: an equal reading moves", "and state | float > last | float", "and state | float >= last | float"),
+    ("rose: unchecked last", "state | is_number and last | is_number and", "state | is_number and"),
+    ("ended: a gone meter holds the run", "'true' if not present or", "'true' if"),
+    ("ended: no 3-hour cap", "elapsed | float > 10800", "elapsed | float > 1e9"),
+    ("ended: cap inclusive", "elapsed | float > 10800", "elapsed | float >= 10800"),
+    ("ended: the end rule ignored", "      or water_session_over(still) == 'true' else 'false'", "      else 'false'"),
     ("over: back to 6 minutes", "still | float >= 16", "still | float >= 6"),
     ("over: threshold exclusive", "still | float >= 16", "still | float > 16"),
     ("over: no number ends the session", "and still | float >= 16 else 'false'", "and still | float >= 16 else 'true'"),
