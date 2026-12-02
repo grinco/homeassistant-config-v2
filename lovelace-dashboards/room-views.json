@@ -405,7 +405,7 @@
          "domain": "sensor",
          "area": "living_room",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -1418,7 +1418,7 @@
          "domain": "sensor",
          "area": "kitchen",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -2431,7 +2431,7 @@
          "domain": "sensor",
          "area": "bedroom",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -3444,7 +3444,7 @@
          "domain": "sensor",
          "area": "corridor",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -4457,7 +4457,7 @@
          "domain": "sensor",
          "area": "stairs",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -5470,7 +5470,7 @@
          "domain": "sensor",
          "area": "bedroom_2",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -6483,7 +6483,7 @@
          "domain": "sensor",
          "area": "kid1_room",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -7496,7 +7496,7 @@
          "domain": "sensor",
          "area": "kid2_room",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -8509,7 +8509,7 @@
          "domain": "sensor",
          "area": "hallway",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -9522,7 +9522,7 @@
          "domain": "sensor",
          "area": "bathroom",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -10535,7 +10535,7 @@
          "domain": "sensor",
          "area": "shower",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -11548,7 +11548,7 @@
          "domain": "sensor",
          "area": "laundry_room",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -12561,7 +12561,7 @@
          "domain": "sensor",
          "area": "closet",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,
@@ -13574,7 +13574,7 @@
          "domain": "sensor",
          "area": "tea_room",
          "entity_id": "/^sensor\\.climate_humidity_line_/",
-         "state": "/^(Damp|Dry)/",
+         "state": "/^(OK|Damp|Dry)/",
          "options": {
           "type": "entity",
           "show_state": true,

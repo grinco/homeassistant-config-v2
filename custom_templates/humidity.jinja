@@ -37,12 +37,16 @@
 {%- endif -%}
 {%- endmacro -%}
 
-{#- helping / hurting / neutral: is the room moving the way it needs to? -#}
+{#- helping / hurting / neutral: is the room moving the way it needs to? A fine room is judged
+    against the middle of the band, 50 % (operator 2026-12-02: the direction in all cases);
+    neutral = steady, or a fine room at exactly 50 %. -#}
 {%- macro humidity_verdict(rh, mould, rate, t) -%}
 {%- set need = humidity_need(rh, mould) -%}
 {%- set trend = humidity_trend(rate, t) -%}
 {%- if need == 'unknown' or trend == 'unknown' -%}unknown
-{%- elif need == 'fine' or trend == 'steady' -%}neutral
+{%- elif trend == 'steady' -%}neutral
+{%- elif need == 'fine' and rh | float == 50 -%}neutral
+{%- elif need == 'fine' -%}{{- 'helping' if (rh | float > 50) == (trend == 'losing') else 'hurting' -}}
 {%- elif (need == 'drier') == (trend == 'losing') -%}helping
 {%- else -%}hurting
 {%- endif -%}
@@ -125,20 +129,22 @@
 {%- endif -%}
 {%- endmacro -%}
 
-{#- The room card's one line (operator 2026-12-02): Damp / Dry, then the window advice in frost
-    (as airing_line: only below 12 C outside), then improving / worsening from the verdict.
-    '' for a fine or unknown room: the card shows no line. -#}
+{#- The room page's Environment badge (operator 2026-12-02): OK / Damp / Dry, then the window
+    advice in frost (as airing_line: only below 12 C outside), then the direction from the
+    verdict - improving, degrading or steady - in every case, so any action's effect shows.
+    '' only for an unknown room. -#}
 {%- macro humidity_chip(need, effect, minutes, verdict, ot) -%}
-{%- if need in ['drier', 'moister'] -%}
-  {%- set p = ['Damp' if need == 'drier' else 'Dry'] -%}
-  {%- if effect | is_number and airing_season(ot) == 'true' -%}
+{%- if need in ['drier', 'moister', 'fine'] -%}
+  {%- set p = [{'drier': 'Damp', 'moister': 'Dry', 'fine': 'OK'}[need]] -%}
+  {%- if need != 'fine' and effect | is_number and airing_season(ot) == 'true' -%}
     {%- if need == 'drier' and effect | float >= 0 -%}{%- set p = p + ["don't air"] -%}
     {%- elif need == 'drier' and minutes | is_number and minutes | float > 0 -%}{%- set p = p + ['air ' ~ (minutes | int) ~ ' min'] -%}
     {%- elif need == 'moister' and effect | float < 0 -%}{%- set p = p + ['keep shut'] -%}
     {%- endif -%}
   {%- endif -%}
   {%- if verdict == 'helping' -%}{%- set p = p + ['improving'] -%}
-  {%- elif verdict == 'hurting' -%}{%- set p = p + ['worsening'] -%}
+  {%- elif verdict == 'hurting' -%}{%- set p = p + ['degrading'] -%}
+  {%- elif verdict == 'neutral' -%}{%- set p = p + ['steady'] -%}
   {%- endif -%}
 {{- p | join(' · ') -}}
 {%- endif -%}

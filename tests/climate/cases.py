@@ -4240,12 +4240,12 @@ HU_V = "states('sensor.climate_humidity_verdict_' ~ room)"
 for _r, _mins, _damp in _HU_ROOMS:
     _alias = {K1["title"]: "kid1", K2["title"]: "kid2"}.get(_r, _r)
     _line = "Climate humidity line " + _r.replace("_", " ")
-    A(sensor_case("humidity %s: card line for a damp wall" % _alias, "Damp · air 3 min · worsening",
+    A(sensor_case("humidity %s: card line for a damp wall" % _alias, "Damp · air 3 min · degrading",
                   {HU_H: "'45'", HU_M: "'95'", HU_E: "'-19'", HU_MIN: "'3'", HU_V: "'hurting'", HU_OT: "'-3.2'"},
                   finding="the wall outranks the air: a wrong mould id gives no line", sensor=_line))
     A(sensor_case("humidity %s: card line for a dry room" % _alias, "Dry · keep shut · improving",
                   {HU_H: "'35'", HU_M: "'50'", HU_E: "'-12'", HU_MIN: "'8'", HU_V: "'helping'", HU_OT: "'-3.2'"},
                   finding=_HU_FIND, sensor=_line))
-    A(sensor_case("humidity %s: no card line for a fine room" % _alias, "",
+    A(sensor_case("humidity %s: a fine room's line says OK and its direction" % _alias, "OK · improving",
                   {HU_H: "'45'", HU_M: "'50'", HU_E: "'-19'", HU_MIN: "'3'", HU_V: "'helping'", HU_OT: "'-3.2'"},
-                  finding="no need, no line", sensor=_line))
+                  finding="operator 2026-12-02: OK when fine, the direction always", sensor=_line))

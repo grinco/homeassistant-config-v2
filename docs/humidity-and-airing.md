@@ -76,7 +76,11 @@ threshold comfortably.
 |---|---|---|---|
 | drier | hurting | **helping** | neutral |
 | moister | **helping** | hurting | neutral |
-| fine | neutral | neutral | neutral |
+| fine, above 50 % | hurting | **helping** | neutral |
+| fine, below 50 % | **helping** | hurting | neutral |
+
+A fine room is judged against the middle of the band, 50 % (operator 2026-12-02: the direction
+should show in every case, so any action's effect is visible); at exactly 50 % it is `neutral`.
 
 This answers (3a) directly: a pot boiling in a dry living room makes it `helping`, and a shower
 door left open into a damp corridor makes it `hurting`. It also answers (3b) *as measured*: while a
@@ -195,10 +199,11 @@ the banner's.
 ### On the room pages (operator 2026-12-02)
 
 Each room page's **Environment** heading carries the room's humidity line as a badge, on the
-right like the Lights and Automation states: `Damp` or `Dry`, then the window advice below 12 °C
-outside (`air N min`, `don't air`, `keep shut`), then `improving` / `worsening`. It is a sixth
+right like the Lights and Automation states: `OK`, `Damp` or `Dry`, then the window advice below
+12 °C outside for a damp or dry room (`air N min`, `don't air`, `keep shut`), then the direction in
+every case: `improving` (helping), `degrading` (hurting) or `steady` (neutral). It is a sixth
 helper per room, `Climate humidity line <room>` = `humidity_chip(need, effect, minutes, verdict,
-outdoor t)`, in the room's area. A fine room's line is empty and its badge is hidden. The
+outdoor t)`, in the room's area. Only a room with no humidity reading has an empty line. The
 12 °C rule is one macro, `airing_season`, shared with the banner.
 
 The heading is the same on every room page (lint C14). It picks the line by area and pattern,
