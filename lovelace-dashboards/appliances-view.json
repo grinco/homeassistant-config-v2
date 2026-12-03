@@ -153,7 +153,6 @@
      "type": "custom:button-card",
      "entity": "select.zorik_cleaning_mode",
      "name": "Suction",
-     "icon": "mdi:fan",
      "template": "vg_stat",
      "tap_action": {
       "action": "more-info"

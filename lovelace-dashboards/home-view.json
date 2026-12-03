@@ -99,7 +99,7 @@
    "type": "entity",
    "entity": "input_text.room_vadim",
    "name": "Corridor",
-   "icon": "mdi:stairs",
+   "icon": "mdi:hanger",
    "color": "deep-orange",
    "show_name": true,
    "show_state": false,
@@ -681,7 +681,6 @@
        "type": "custom:button-card",
        "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
        "name": "Air purifier filter",
-       "icon": "mdi:air-filter",
        "visibility": [
         {
          "condition": "numeric_state",
@@ -733,7 +732,6 @@
        "rooms": {
         "living_room": {
          "name": "Living room",
-         "icon": "mdi:sofa-outline",
          "page": "living-room"
         },
         "kitchen": {
@@ -744,12 +742,10 @@
         },
         "bedroom": {
          "name": "Office",
-         "icon": "mdi:desk",
          "page": "guest-room"
         },
         "corridor": {
          "name": "Corridor",
-         "icon": "mdi:stairs",
          "page": "corridor"
         },
         "stairs": {
@@ -759,12 +755,10 @@
         },
         "laundry_room": {
          "name": "Laundry",
-         "icon": "mdi:washing-machine",
          "page": "laundry-room"
         },
         "shower": {
          "name": "Shower",
-         "icon": "mdi:shower-head",
          "page": "shower",
          "special": "shower"
         }
@@ -817,12 +811,10 @@
        "rooms": {
         "bedroom_2": {
          "name": "Bedroom",
-         "icon": "mdi:bed-king-outline",
          "page": "bedroom"
         },
         "kid1_room": {
          "name": "Kids room 1",
-         "icon": "mdi:bed-single-outline",
          "page": "kid1"
         },
         "kid2_room": {
@@ -842,12 +834,10 @@
         },
         "closet": {
          "name": "Closet",
-         "icon": "mdi:hanger",
          "page": "closet"
         },
         "tea_room": {
          "name": "Tea room",
-         "icon": "mdi:tea-outline",
          "page": "tea-room"
         }
        },

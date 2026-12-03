@@ -246,7 +246,6 @@
      "type": "custom:button-card",
      "entity": "camera.home_door",
      "name": "Live view",
-     "icon": "mdi:cctv",
      "tap_action": {
       "action": "more-info"
      },
