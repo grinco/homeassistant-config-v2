@@ -258,15 +258,18 @@ The bath then reads 160 L / 30 min from 20:10 (the kept 8 L interval is partly l
 
 **The kept interval each side is one meter reading wide, so its width depends on the cadence:**
 about 110 s by day, 7.7 min in the evening. In the evening it can therefore hold a whole hand-wash
-or sink draw next to the shower (a few litres; the bath's kept 8 L interval is that case). Accepted:
-narrowing it would cut the start of a slow shower whose first reading is its only sign (30.11).
+or sink draw next to the shower. It is bounded: a kept side interval runs below 15 % of the peak
+(at or above it, it would be core), so beside a 10 L/min fill it holds at most about 12 L over
+7.7 min (1.5 L/min); the 2026-12-03 bath's kept 8 L interval is that case. Accepted: narrowing it
+would cut the start of a slow shower whose first reading is its only sign (30.11).
 
-**Shapes pinned after the PR #95 review.** A shower beside a bath fill in one session keeps all of
-the shower (4 L per 110 s is 2.2 L/min, above 15 % of a 10 L/min fill; the 25 % mutation turns it
-red); a 6 L spike in 10 s sets the peak but the water after it is the kept side (16 L of 16); a
-duplicate timestamp is rate 0, not a division error; a reading that steps back inside a session
-stays in. A session with no core (every interval a trickle) is reported whole, as before: nothing
-disappears.
+**Shapes pinned after the PR #95 review** (cases in `tests/water/cases.py`, with the numbers).
+A shower beside a bath fill keeps all of the shower: 4 L per 110 s is 2.2 L/min, 21 % of a
+10.4 L/min fill, and the 25 % mutation turns it red. An evening shower at 20 % of its fill's pace
+pins the same line at the evening cadence. A 6 L spike in 10 s sets the peak, and the 10 L after it
+survives as the kept side (16 L of 16). A duplicate timestamp is rate 0, not a division error. A
+step back inside a session stays in. A session with no core (every interval a trickle) is reported
+whole, as before: nothing disappears.
 
 The dropped litres are not reported anywhere. They stay in the meter's daily and monthly
 totals, which are counted separately. A run with only trickles is reported as it is (all of it,
