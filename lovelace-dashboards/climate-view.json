@@ -105,7 +105,6 @@
      "type": "custom:button-card",
      "entity": "sensor.downstairs_humidity",
      "name": "Downstairs",
-     "icon": "mdi:water-percent",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -116,7 +115,6 @@
      "type": "custom:button-card",
      "entity": "sensor.upstairs_humidity",
      "name": "Upstairs",
-     "icon": "mdi:water-percent",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -144,7 +142,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_living_room",
      "name": "Living room",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -169,7 +166,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_office",
      "name": "Guest room",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -194,7 +190,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_corridor",
      "name": "Corridor",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -219,7 +214,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_bedroom",
      "name": "Bedroom",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -244,7 +238,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_kid1",
      "name": "Kids room 1’ room",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -269,7 +262,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_kid2",
      "name": "Kids room 2’s room",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -294,7 +286,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_bathroom",
      "name": "Bathroom",
-     "icon": "mdi:wall",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -319,7 +310,6 @@
      "template": "vg_meter",
      "entity": "sensor.kid1_room_corner_thermometer_humidity",
      "name": "Kids room 1’ corner (measured)",
-     "icon": "mdi:thermometer-water",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -543,7 +533,6 @@
        "type": "custom:mushroom-climate-card",
        "entity": "climate.living_room_ac",
        "name": "Living room",
-       "icon": "mdi:air-conditioner",
        "layout": "horizontal",
        "fill_container": true,
        "hvac_modes": [
@@ -566,7 +555,6 @@
        "type": "custom:mushroom-climate-card",
        "entity": "climate.office_ac",
        "name": "Office",
-       "icon": "mdi:air-conditioner",
        "layout": "horizontal",
        "fill_container": true,
        "hvac_modes": [
@@ -589,7 +577,6 @@
        "type": "custom:mushroom-climate-card",
        "entity": "climate.bedroom_ac",
        "name": "Bedroom",
-       "icon": "mdi:air-conditioner",
        "layout": "horizontal",
        "fill_container": true,
        "hvac_modes": [
@@ -612,7 +599,6 @@
        "type": "custom:mushroom-climate-card",
        "entity": "climate.kid1_room_ac",
        "name": "Kids room 1",
-       "icon": "mdi:air-conditioner",
        "layout": "horizontal",
        "fill_container": true,
        "hvac_modes": [
@@ -635,7 +621,6 @@
        "type": "custom:mushroom-climate-card",
        "entity": "climate.kid2_room_ac",
        "name": "Kids room 2",
-       "icon": "mdi:air-conditioner",
        "layout": "horizontal",
        "fill_container": true,
        "hvac_modes": [
@@ -768,7 +753,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_co2_living_room",
      "name": "CO₂ living room",
-     "icon": "mdi:molecule-co2",
      "template": "vg_meter",
      "variables": {
       "max": 2000,
@@ -793,7 +777,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_co2_office",
      "name": "CO₂ office",
-     "icon": "mdi:molecule-co2",
      "template": "vg_meter",
      "variables": {
       "max": 2000,
@@ -874,7 +857,6 @@
      "type": "tile",
      "entity": "fan.corridor_xiaomi_air_purifier",
      "name": "Air purifier · corridor",
-     "icon": "mdi:air-purifier",
      "grid_options": {
       "columns": 12
      },
@@ -893,7 +875,6 @@
      "type": "custom:button-card",
      "entity": "sensor.corridor_xiaomi_air_purifier_pm2_5",
      "name": "PM2.5 · corridor",
-     "icon": "mdi:blur",
      "template": "vg_meter",
      "variables": {
       "max": 75,
@@ -918,7 +899,6 @@
      "type": "custom:button-card",
      "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
      "name": "Filter life",
-     "icon": "mdi:air-filter",
      "template": "vg_meter",
      "variables": {
       "max": 100,
@@ -943,7 +923,6 @@
      "type": "tile",
      "entity": "fan.ac2889_10",
      "name": "Air purifier · bedroom",
-     "icon": "mdi:air-purifier",
      "grid_options": {
       "columns": 12
      },
@@ -959,7 +938,6 @@
      "type": "custom:button-card",
      "entity": "sensor.bedroom_ac2889_10_pm2_5",
      "name": "PM2.5 · bedroom",
-     "icon": "mdi:blur",
      "template": "vg_meter",
      "variables": {
       "max": 75,
@@ -984,7 +962,6 @@
      "type": "custom:button-card",
      "entity": "sensor.bedroom_ac2889_10_allergen_index",
      "name": "Allergen index · bedroom",
-     "icon": "mdi:flower-pollen",
      "template": "vg_meter",
      "variables": {
       "max": 12,
@@ -1009,7 +986,6 @@
      "type": "custom:button-card",
      "entity": "sensor.bedroom_ac2889_10_pre_filter_cleaning",
      "name": "Pre-filter clean in",
-     "icon": "mdi:air-filter",
      "template": "vg_stat",
      "tap_action": {
       "action": "more-info"
@@ -1024,7 +1000,6 @@
      "type": "custom:button-card",
      "entity": "sensor.bedroom_ac2889_10_hepa_filter",
      "name": "HEPA filter left",
-     "icon": "mdi:air-filter",
      "template": "vg_stat",
      "tap_action": {
       "action": "more-info"
@@ -1231,7 +1206,6 @@
      "template": "vg_stat",
      "entity": "sensor.radiation_dose_rate",
      "name": "Dose rate elevated",
-     "icon": "mdi:radioactive",
      "styles": {
       "icon": [
        {

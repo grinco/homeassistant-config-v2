@@ -19,7 +19,6 @@
      "template": "vg_stat",
      "entity": "input_number.energy_yesterday",
      "name": "Metered yesterday",
-     "icon": "mdi:lightning-bolt",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -37,7 +36,6 @@
      "template": "vg_stat",
      "entity": "input_number.energy_yesterday_ac",
      "name": "ACs yesterday",
-     "icon": "mdi:air-conditioner",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -83,7 +81,6 @@
      "type": "tile",
      "entity": "sensor.all_lights_power",
      "name": "Lights (modelled)",
-     "icon": "mdi:lightbulb-group",
      "color": "amber",
      "grid_options": {
       "columns": 12
@@ -117,7 +114,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_living_room",
      "name": "Living room",
-     "icon": "mdi:air-conditioner",
      "template": "vg_meter",
      "variables": {
       "max": 1500,
@@ -149,7 +145,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_office",
      "name": "Office",
-     "icon": "mdi:air-conditioner",
      "template": "vg_meter",
      "variables": {
       "max": 1500,
@@ -181,7 +176,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_bedroom",
      "name": "Bedroom",
-     "icon": "mdi:air-conditioner",
      "template": "vg_meter",
      "variables": {
       "max": 1500,
@@ -213,7 +207,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_kid1",
      "name": "Kids room 1",
-     "icon": "mdi:air-conditioner",
      "template": "vg_meter",
      "variables": {
       "max": 1500,
@@ -245,7 +238,6 @@
      "type": "custom:button-card",
      "entity": "sensor.climate_ac_power_kid2",
      "name": "Kids room 2",
-     "icon": "mdi:air-conditioner",
      "template": "vg_meter",
      "variables": {
       "max": 1500,
@@ -414,7 +406,6 @@
      "type": "custom:button-card",
      "entity": "sensor.current_spot_electricity_hour_order",
      "name": "Electricity now",
-     "icon": "mdi:transmission-tower",
      "label": "[[[ var h = states['sensor.current_spot_electricity_hour_order']; if (!h) return ''; var n = parseInt(h.state, 10); if (isNaN(n)) return ''; if (n === 1) return 'Cheapest hour today'; if (n >= 24) return 'Dearest hour today'; var suf = n === 2 ? 'nd' : n === 3 ? 'rd' : (n === 21 ? 'st' : n === 22 ? 'nd' : n === 23 ? 'rd' : 'th'); return n + suf + ' cheapest of 24 hours'; ]]]",
      "tap_action": {
       "action": "more-info",
@@ -469,7 +460,6 @@
      "type": "custom:button-card",
      "entity": "sensor.spot_cheapest_electricity_today",
      "name": "Cheapest today",
-     "icon": "mdi:arrow-down-bold",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -480,7 +470,6 @@
      "type": "custom:button-card",
      "entity": "sensor.spot_most_expensive_electricity_today",
      "name": "Dearest today",
-     "icon": "mdi:arrow-up-bold",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -491,7 +480,6 @@
      "type": "custom:button-card",
      "entity": "binary_sensor.spot_electricity_is_cheapest",
      "name": "Cheapest block",
-     "icon": "mdi:clock-check-outline",
      "label": "[[[ var s = entity.attributes['Start hour']; var e = entity.attributes['End hour']; if (s === undefined || s === null) return 'not published yet'; return s + ':00–' + e + ':00' + (entity.state === 'on' ? ' · now' : ''); ]]]",
      "tap_action": {
       "action": "more-info"
@@ -526,7 +514,6 @@
      "type": "custom:button-card",
      "entity": "sensor.spot_cheapest_electricity_tomorrow",
      "name": "Cheapest",
-     "icon": "mdi:arrow-down-bold",
      "visibility": [
       {
        "condition": "state",
@@ -544,7 +531,6 @@
      "type": "custom:button-card",
      "entity": "sensor.spot_most_expensive_electricity_tomorrow",
      "name": "Dearest",
-     "icon": "mdi:arrow-up-bold",
      "visibility": [
       {
        "condition": "state",
@@ -568,7 +554,6 @@
      "type": "custom:button-card",
      "entity": "sensor.current_spot_gas_price",
      "name": "Today",
-     "icon": "mdi:fire",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -579,7 +564,6 @@
      "type": "custom:button-card",
      "entity": "sensor.tomorrow_spot_gas_price",
      "name": "Tomorrow",
-     "icon": "mdi:fire",
      "visibility": [
       {
        "condition": "state",
@@ -617,7 +601,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_class",
      "name": "Class (estimate)",
-     "icon": "mdi:certificate-outline",
      "tap_action": {
       "action": "more-info"
      },
@@ -632,7 +615,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_year",
      "name": "Per m² a year",
-     "icon": "mdi:floor-plan",
      "tap_action": {
       "action": "more-info"
      },
@@ -653,7 +635,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_last_24h",
      "name": "Last 24 h",
-     "icon": "mdi:clock-outline",
      "tap_action": {
       "action": "more-info"
      },
@@ -674,7 +655,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_heating_per_m2_last_7_days",
      "name": "Last 7 days",
-     "icon": "mdi:calendar-week",
      "tap_action": {
       "action": "more-info"
      },
@@ -695,7 +675,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_gas_heating_per_degree_day",
      "name": "Gas per degree-day",
-     "icon": "mdi:fire",
      "tap_action": {
       "action": "more-info"
      },
@@ -716,7 +695,6 @@
      "template": "vg_stat",
      "entity": "sensor.energy_ac_heating_per_degree_day",
      "name": "AC per degree-day",
-     "icon": "mdi:heat-pump",
      "tap_action": {
       "action": "more-info"
      },
@@ -752,7 +730,6 @@
      "template": "vg_stat",
      "entity": "input_number.leak_ach_living_room",
      "name": "Air changes per hour",
-     "icon": "mdi:weather-windy",
      "tap_action": {
       "action": "more-info"
      },
@@ -806,7 +783,6 @@
      "template": "vg_stat",
      "entity": "sensor.water_daily",
      "name": "Today",
-     "icon": "mdi:water",
      "tap_action": {
       "action": "more-info"
      },
@@ -820,7 +796,6 @@
      "template": "vg_stat",
      "entity": "sensor.water_this_month",
      "name": "This month",
-     "icon": "mdi:calendar-month",
      "tap_action": {
       "action": "more-info"
      },
@@ -834,7 +809,6 @@
      "template": "vg_stat",
      "entity": "sensor.water_this_year",
      "name": "This year",
-     "icon": "mdi:calendar",
      "tap_action": {
       "action": "more-info"
      },
@@ -848,7 +822,6 @@
      "template": "vg_stat",
      "entity": "sensor.water_last_shower",
      "name": "Last shower",
-     "icon": "mdi:shower-head",
      "tap_action": {
       "action": "more-info"
      },
@@ -872,7 +845,6 @@
      "template": "vg_stat",
      "entity": "sensor.water_last_bath",
      "name": "Last bath",
-     "icon": "mdi:bathtub",
      "tap_action": {
       "action": "more-info"
      },
@@ -965,7 +937,6 @@
      "type": "custom:button-card",
      "entity": "sensor.volvo_xc40_charging_status",
      "name": "Charging",
-     "icon": "mdi:ev-station",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
@@ -976,7 +947,6 @@
      "type": "custom:button-card",
      "entity": "sensor.volvo_xc40_charging_power",
      "name": "Charging now",
-     "icon": "mdi:ev-station",
      "template": "vg_meter",
      "variables": {
       "max": 3700,
@@ -1028,8 +998,7 @@
       },
       {
        "entity": "sensor.solix_dc_load_out",
-       "name": "Load out (DC)",
-       "icon": "mdi:usb-c-port"
+       "name": "Load out (DC)"
       },
       {
        "entity": "sensor.guest_room_solix_c2000_gen_2_dc_input_power",
