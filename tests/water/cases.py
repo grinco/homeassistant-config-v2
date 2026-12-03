@@ -277,7 +277,7 @@ CASES += [
          expect="210", finding="PR #95 review F2 at the evening cadence: 3.9 against 9.7 L/min, 40 %, far above the line"),
     dict(name="span: an evening shower at 20 % of the fill's pace is still the session's",
          expr="(water_session_span([[0, 1.0], [462, 1.015], [924, 1.030], [1386, 1.105], [1848, 1.180]]) | from_json).litres",
-         expect="180", finding="PR #96 review H1: 1.95 against 9.74 L/min sits near the 15 % line, so a drift to 25 % turns it red"),
+         expect="180", finding="PR #96 review H1: 1.95 against 9.74 L/min is 20 %, so the line drifting past 20 % (the 25 % mutation) turns it red; the 15 % line itself is straddled by the 1.4 / 1.6 L/min cases"),
     dict(name="span: a short spike does not drop the water after it",
          expr="(water_session_span([[0, 1.000], [10, 1.006], [600, 1.016]]) | from_json).litres",
          expect="16", finding="PR #95 review F1: 6 L in 10 s sets the peak; the 10 L after it is the kept side"),
