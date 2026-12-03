@@ -118,10 +118,12 @@ unknown
 {%- endmacro -%}
 
 {#- One run of water, from its readings [[unix time, m3], ...] (the trigger's from_state first).
-    TRICKLE intervals - under 3 L AND under 0.5 L/min - are dropped at both ends: a hand-wash
-    that opened the session before a shower, and the sink after it, are not the shower
-    (2026-12-02: 79 L / 58 min recorded for 70 L / 15 min of showers). Everything from the
-    first to the last other interval is kept, trickles between them included. litres = the
+    FLOW is an interval of 3 L or more, or 0.5 L/min or more; anything else is a trickle. The
+    CORE runs from the first to the last flow interval at 15 % or more of the session's fastest,
+    everything between them included; one flow interval either side of it is kept too, as it can
+    hold the start or the end. Further out is dropped: a hand-wash that opened the session before
+    a shower, the sink after it (2026-12-02: 79 L / 58 min recorded for 70 L / 15 min), the draws
+    before a bath (2026-12-03: 170 L / 68 min for about 160 L / 30 min). litres = the
     last kept reading minus the reading before the first kept interval; minutes and started
     run from the first kept interval's own reading (its first change) to the last kept one.
     A run of trickles only is reported whole. Returns JSON {litres, minutes, started}, or ''
@@ -129,17 +131,29 @@ unknown
 {%- macro water_session_span(readings) -%}
 {%- set r = readings | default([], true) | list -%}
 {%- if r | count >= 2 -%}
-  {%- set ns = namespace(k=none, j=none) -%}
+  {%- set ns = namespace(k=none, j=none, peak=0, flow=[], rate=[]) -%}
   {%- for i in range(1, r | count) -%}
     {#- the meter counts whole litres (m3 to 3 decimals); round(1) only removes float noise,
         so no reading falls between 2.9 and 3 L (review 2026-12-02 PR #93 #2) -#}
     {%- set l = ((r[i][1] | float - r[i - 1][1] | float) * 1000) | round(1) -%}
     {%- set mins = (r[i][0] | float - r[i - 1][0] | float) / 60 -%}
-    {%- if l >= 3 or (mins > 0 and l / mins >= 0.5) -%}
+    {%- set q = l / mins if mins > 0 else 0 -%}
+    {%- set ns.flow = ns.flow + [l >= 3 or q >= 0.5] -%}
+    {%- set ns.rate = ns.rate + [q] -%}
+    {%- set ns.peak = [ns.peak, q] | max -%}
+  {%- endfor -%}
+  {#- the core: flow at 15 % or more of the fastest interval (2026-12-03: a bath's 3, 2 and 5 L
+      lead-in draws, each under 15 min apart, kept the session open from 19:33) -#}
+  {%- for i in range(1, r | count) -%}
+    {%- if ns.flow[i - 1] and ns.rate[i - 1] >= 0.15 * ns.peak -%}
       {%- if ns.k is none -%}{%- set ns.k = i -%}{%- endif -%}
       {%- set ns.j = i -%}
     {%- endif -%}
   {%- endfor -%}
+  {#- one flow interval either side of the core is kept: it can hold the start or the end
+      (2026-11-30: a slow shower's first 3 L) -#}
+  {%- if ns.k is not none and ns.k > 1 and ns.flow[ns.k - 2] -%}{%- set ns.k = ns.k - 1 -%}{%- endif -%}
+  {%- if ns.j is not none and ns.j < (r | count) - 1 and ns.flow[ns.j] -%}{%- set ns.j = ns.j + 1 -%}{%- endif -%}
   {%- set k = ns.k if ns.k is not none else 1 -%}
   {%- set j = ns.j if ns.j is not none else (r | count) - 1 -%}
 {{- {'litres': ((r[j][1] | float - r[k - 1][1] | float) * 1000) | round(0) | int,

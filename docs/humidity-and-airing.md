@@ -238,6 +238,24 @@ readings also carried sink draws after the showers (20:46, 20:54, 21:01: 1-2 L e
 L/min), which the 16-min end rule waits through. Trimming only the lead-in gave 75 L / 36 min;
 trimming both ends gives 70 L / 15 min, which is the two showers.
 
+**Draws before a bath (2026-12-03).** A bath recorded nothing at first because its run was still
+open, then would have closed as 170 L / 68 min from 19:33. A 3 L draw after 36 min of rest opened
+the run, and 2, 5 and 8 L draws, each under 16 min apart, kept it open until the fill (about
+20:10-20:40, the bathroom humidity rising from 20:14). The 5 L interval ran at 0.67 L/min and the
+3 L one sat exactly on the 3 L rule, so the trickle rule kept them all. Size alone cannot tell
+them from the 30.11 slow shower's first 3 L, so the rule now looks at the session's own pace:
+
+- **flow** is an interval of 3 L or more, or 0.5 L/min or more (the old non-trickle);
+- the **core** runs from the first to the last flow interval at 15 % or more of the session's
+  fastest interval, everything between them included;
+- **one flow interval either side** of the core is kept too: it can hold the start or the end
+  (the 30.11 slow shower's 3 L, a shower ending early in the last interval);
+- anything further out is dropped.
+
+The bath then reads 160 L / 30 min from 20:10 (the kept 8 L interval is partly lead-in). The
+2026-12-02 showers still read 70 L / 15 min, and the 30.11 slow shower 56 L. Cases in
+`tests/water/cases.py` straddle the 15 % line (1.4 and 1.6 L/min against a 10 L/min peak).
+
 The dropped litres are not reported anywhere. They stay in the meter's daily and monthly
 totals, which are counted separately. A run with only trickles is reported as it is (all of it,
 classified as usual), so a session never disappears. The
