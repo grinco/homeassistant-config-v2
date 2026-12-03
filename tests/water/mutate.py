@@ -65,6 +65,16 @@ MUTATIONS = [
     ("span: rate 1 L/min", "[l >= 3 or q >= 0.5]", "[l >= 3 or q >= 1]"),
     # 2026-12-03: the core at 15 % of the fastest interval, plus one flow interval either side
     ("span: core at 10 % of the peak", ">= 0.15 * ns.peak", ">= 0.10 * ns.peak"),
+    # 2026-12-03 sensor.water_flow
+    ("flow: litres per second", "/ ((t | float - last_t | float) / 60)) | round(2)", "/ (t | float - last_t | float)) | round(2)"),
+    ("flow: m3 not litres", "(total | float - last_total | float) * 1000 /", "(total | float - last_total | float) /"),
+    ("flow: an unreadable total reads as 0", "{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}", "{{- {'flow': 0, 'total': last_total, 't': last_t} | to_json -}}"),
+    ("flow: an unreadable total moves the baseline", "{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}", "{{- {'flow': none, 'total': total, 't': t} | to_json -}}"),
+    ("flow: the first frame reads as 0", "or total | float < last_total | float or t | float <= last_t | float -%}\n{{- {'flow': none,", "or total | float < last_total | float or t | float <= last_t | float -%}\n{{- {'flow': 0,"),
+    ("flow: a step back is negative flow", " or total | float < last_total | float or t", " or t"),
+    ("flow: a step back keeps the old baseline", "{{- {'flow': none, 'total': total | float, 't': t | float} | to_json -}}", "{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}"),
+    ("flow: a zero-length interval divides", " or t | float <= last_t | float -%}", " -%}"),
+    ("flow: strings not read", "{%- if not (total | is_number and t | is_number) -%}", "{%- if not (total is number and t is number) -%}"),
     ("span: core at 20 % of the peak", ">= 0.15 * ns.peak", ">= 0.20 * ns.peak"),
     # PR #95 review: a shower beside a bath fill (2.2 against 10.4 L/min) must stay above the line
     ("span: core at 25 % of the peak", ">= 0.15 * ns.peak", ">= 0.25 * ns.peak"),

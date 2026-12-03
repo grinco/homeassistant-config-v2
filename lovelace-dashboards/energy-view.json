@@ -890,6 +890,36 @@
        ]
       }
      ]
+    },
+    {
+     "type": "custom:mini-graph-card",
+     "entities": [
+      {
+       "entity": "sensor.water_flow",
+       "name": "Flow",
+       "color": "#2196f3"
+      }
+     ],
+     "name": "Water flow, last 24 h",
+     "icon": "mdi:water-pump",
+     "hours_to_show": 24,
+     "points_per_hour": 12,
+     "line_width": 2,
+     "height": 130,
+     "aggregate_func": "max",
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": true,
+      "labels": true,
+      "legend": false,
+      "fill": "fade",
+      "extrema": true
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     }
     }
    ]
   },
