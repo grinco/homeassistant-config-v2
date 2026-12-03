@@ -89,11 +89,17 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   last frame, `water_flow_step` in `custom_templates/water_meter.jinja` (cases and mutations in
   `tests/water/`). The signal changes with every frame and the total only when water ran, so
   the trigger is `sensor.water_meter_signal`; the sensor keeps the last good total and time in
-  its attributes. It lags the water by up to one interval (110 s by day, 7.7 min in the
-  evening), and a missed frame lengthens the interval instead of inventing a burst. The first
-  frame after a restart, an unreadable total, two frames at the same time and a total that steps
-  back give unknown, never 0. Shown on the Energy view as "Water flow, last 24 h", the spot
-  price chart's format (5-minute maxima). The flat's tap pressure is low (top floor): the
+  its attributes. It lags the water by up to one interval (110 s by day, 7.4 to 7.7 min in the
+  evening). A missed frame, or one whose RSSI repeats the last exactly (no state change, so no
+  trigger), lengthens the interval instead of inventing a burst. When the signal expires (no
+  frame for 6 h, `expire_after: 21600`) it goes unavailable, which `not_to` ignores; the next
+  frame measures the whole gap, so the litres are kept, averaged over it. A restart keeps the
+  baseline when the attributes are restored with the state; only when they are not is the first
+  frame unknown, and it starts the next interval. An unreadable total, two frames at the same
+  time and a total that steps back also give unknown, never 0; an unreadable total with no
+  baseline starts none. Shown on the Energy view as "Water flow, last 24 h", the spot price
+  chart's format, but at 10-minute maxima: a 5-minute bucket is shorter than the evening
+  interval and would leave gaps. The flat's tap pressure is low (top floor): the
   2026-12-03 bath filled at 5-8.4 L/min. The YAML lives in the live `configuration.yaml`
   (`template:`, after Last bath), which is not in this repository:
 

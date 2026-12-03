@@ -10,7 +10,7 @@ adding or removing cards. `tests/dashboards/lint.py` enforces it (C13–C15).
 |---|---|
 | a light, AC, fan, blind, lock or speaker to a room | its room page |
 | any other entity you want on a room page | label it **On room page** |
-| a metered plug | Energy: graph, meter, kWh charts, *Socket power total*. Mark its switch *Show as: Outlet* — the admin **Devices → To do** list reminds you until you do |
+| a metered plug | Energy: graph, meter, kWh charts, *Socket power total*. Mark its switch *Show as: Outlet* — the admin **Devices → To do** list reminds you until you do. That list names each device once and skips a device with a battery sensor: a power station's switches are settings, not a socket (2026-12-03: the Solix C2000 was listed nine times, once per power sensor, by its MQTT overlay switch) |
 | a battery device | admin **Devices → Batteries** |
 | a device with no room yet | admin **Devices → To do**, linked to its device page |
 | a new area on a floor | a Home tile; it opens Home Assistant's own area page until a styled page is added |

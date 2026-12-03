@@ -903,7 +903,7 @@
      "name": "Water flow, last 24 h",
      "icon": "mdi:water-pump",
      "hours_to_show": 24,
-     "points_per_hour": 12,
+     "points_per_hour": 6,
      "line_width": 2,
      "height": 130,
      "aggregate_func": "max",
