@@ -119,9 +119,9 @@ unknown
 
 {#- One run of water, from its readings [[unix time, m3], ...] (the trigger's from_state first).
     FLOW is an interval of 3 L or more, or 0.5 L/min or more; anything else is a trickle. The
-    CORE runs from the first to the last flow interval at 15 % or more of the session's fastest,
-    everything between them included; one flow interval either side of it is kept too, as it can
-    hold the start or the end. Further out is dropped: a hand-wash that opened the session before
+    CORE runs from the first to the last flow interval at 15 % or more of the session's fastest;
+    everything between them is kept. Also kept: one flow interval either side, because it can hold
+    the start or the end. Further out is dropped: a hand-wash that opened the session before
     a shower, the sink after it (2026-12-02: 79 L / 58 min recorded for 70 L / 15 min), the draws
     before a bath (2026-12-03: 170 L / 68 min for about 160 L / 30 min). litres = the
     last kept reading minus the reading before the first kept interval; minutes and started

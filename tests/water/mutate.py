@@ -66,6 +66,9 @@ MUTATIONS = [
     # 2026-12-03: the core at 15 % of the fastest interval, plus one flow interval either side
     ("span: core at 10 % of the peak", ">= 0.15 * ns.peak", ">= 0.10 * ns.peak"),
     ("span: core at 20 % of the peak", ">= 0.15 * ns.peak", ">= 0.20 * ns.peak"),
+    # PR #95 review: a shower beside a bath fill (2.2 against 10.4 L/min) must stay above the line
+    ("span: core at 25 % of the peak", ">= 0.15 * ns.peak", ">= 0.25 * ns.peak"),
+    ("span: a zero-length interval divides by zero", "{%- set q = l / mins if mins > 0 else 0 -%}", "{%- set q = l / mins -%}"),
     ("span: core ignores the peak", " and ns.rate[i - 1] >= 0.15 * ns.peak", ""),
     ("span: no interval kept before the core", "{%- set ns.k = ns.k - 1 -%}", ""),
     ("span: no interval kept after the core", "{%- set ns.j = ns.j + 1 -%}", ""),
