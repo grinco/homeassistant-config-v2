@@ -79,9 +79,9 @@ and the kid 1 room 20 → 21. It costs heat only where and when a wall is at ris
 20 → 21 is the day-target cap, not the requirement. With f = 1.67, −10 °C and 48 % RH the requirement is
 about 27 °C, and at the room's 20.2 °C the modelled corner reaches about 105 %: condensation. The cap is
 deliberate (a child's room is not heated to 27 °C at night); in that case the remedy is lower room
-humidity and the furniture off the wall, and the corner probe's own humidity, which pushes at 80 % for
-6 h, is the safeguard. The probe's settling readings (fRsi ≈ 0.99 by 25.11) suggest the real corner is far
-better than 1.67 assumes.
+humidity and the furniture off the wall. The corner probe is not the safeguard this once said it was:
+it measures the corner's air, not the plaster (see *The corner probe*), so its 80 % fires only after
+the wall is already wetter than that.
 
 `input_number.climate_outdoor_min_12h` is written hourly at :05 and at start by
 `automations/climate-coldest-hour-ahead.json` from `weather.get_forecasts`; fewer than 6 forecast hours
@@ -94,7 +94,19 @@ only outdoor figure). The helper was seeded with the forecast minimum within a m
 ## The corner probe (2026-11-24)
 
 The operator fixed a thermo-hygrometer in the kid 1 room's coldest corner (labels `wall_probe` and
-`not_on_room_pages`: it measures a surface, not the room; lint C33 accepts the label). Two uses:
+`not_on_room_pages`; lint C33 accepts the label).
+
+**It measures the corner's air, not the wall (operator, 2026-12-03).** The calibration below had already
+inferred as much from the 0.97. So its humidity is a lower bound for the wall's: the plaster is colder
+than the air beside it, and colder means a higher relative humidity at the same water content. Where
+it is used as a wall reading (the 80 % pushes and the 75 % banner line) it can only fire late, never
+falsely, so those triggers stay. It is no longer shown in the Climate view's Mould risk section, where
+"39 %" beside the wall estimates read as a dry corner wall; it sits under *Floors* as "<kid1>' corner
+air", temperature and humidity. The room's mould figure (model, fRsi 0.7) is what watches that corner.
+The entities are named *Corner air temperature / humidity*. The label keeps its name: the banner's
+health sensor reads it.
+
+The two uses it was installed for:
 
 - **Measured fRsi.** `sensor.climate_corner_frsi_<kid1>` = (corner − outdoor) / (room − outdoor), only
   when the room is at least 8 °C above outdoors and the result lies in 0..1 (a sunlit or handled probe

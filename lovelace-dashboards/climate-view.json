@@ -120,6 +120,26 @@
       "columns": 6,
       "rows": 1
      }
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.kid1_room_corner_thermometer_temperature",
+     "name": "Kids room 1’ corner air",
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "entity": "sensor.kid1_room_corner_thermometer_humidity",
+     "name": "Kids room 1’ corner air",
+     "template": "vg_stat",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     }
     }
    ],
    "background": {
@@ -286,30 +306,6 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_bathroom",
      "name": "Bathroom",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.kid1_room_corner_thermometer_humidity",
-     "name": "Kids room 1’ corner (measured)",
      "grid_options": {
       "columns": 6,
       "rows": 1
