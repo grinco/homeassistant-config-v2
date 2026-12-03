@@ -256,6 +256,18 @@ The bath then reads 160 L / 30 min from 20:10 (the kept 8 L interval is partly l
 2026-12-02 showers still read 70 L / 15 min, and the 30.11 slow shower 56 L. Cases in
 `tests/water/cases.py` straddle the 15 % line (1.4 and 1.6 L/min against a 10 L/min peak).
 
+**The kept interval each side is one meter reading wide, so its width depends on the cadence:**
+about 110 s by day, 7.7 min in the evening. In the evening it can therefore hold a whole hand-wash
+or sink draw next to the shower (a few litres; the bath's kept 8 L interval is that case). Accepted:
+narrowing it would cut the start of a slow shower whose first reading is its only sign (30.11).
+
+**Shapes pinned after the PR #95 review.** A shower beside a bath fill in one session keeps all of
+the shower (4 L per 110 s is 2.2 L/min, above 15 % of a 10 L/min fill; the 25 % mutation turns it
+red); a 6 L spike in 10 s sets the peak but the water after it is the kept side (16 L of 16); a
+duplicate timestamp is rate 0, not a division error; a reading that steps back inside a session
+stays in. A session with no core (every interval a trickle) is reported whole, as before: nothing
+disappears.
+
 The dropped litres are not reported anywhere. They stay in the meter's daily and monthly
 totals, which are counted separately. A run with only trickles is reported as it is (all of it,
 classified as usual), so a session never disappears. The

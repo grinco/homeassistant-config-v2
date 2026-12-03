@@ -244,7 +244,8 @@ CASES += [
 
 # 2026-12-03 bath (seconds from 18:57:14): a 3 L draw after 36 min of rest opened the session at
 # 19:33, then 2, 5 and 8 L draws at most 15 min apart kept it open; the bath ran about 20:10-20:40
-# (its humidity rose from 20:14). The ends rule alone kept all of it: 170 L over 68 min from 19:33.
+# (its humidity rose from 20:14). The rule before 2026-12-03 (trim only trickles at the ends) kept
+# all of it: 170 L over 68 min from 19:33.
 # 2026-12-03 rule: the core is the flow intervals at 15 % or more of the session's fastest; one flow
 # interval either side is kept (it can hold the start or the end); anything further out is dropped.
 _B3 = ("[[0, 525.870], [2157, 525.873], [3058, 525.875], [3509, 525.880], [4409, 525.888], "
@@ -265,6 +266,24 @@ CASES += [
     dict(name="span: a lead-in at 16 % of the peak is the session's",
          expr="(water_session_span([[0, 1.0], [300, 1.008], [600, 1.016], [900, 1.066]]) | from_json).started",
          expect="300", finding="2026-12-03 rule from above: 1.6 L/min against 10 L/min"),
+    # Review of PR #95 (2026-12-03): shapes it asked about, pinned. They pass on the rule as merged;
+    # each is a guard, and mutate.py shows which mutations turn them red.
+    dict(name="span: a daytime shower then a bath fill is all one session's water",
+         expr="(water_session_span([[0, 1.0], [110, 1.004], [220, 1.008], [330, 1.012], [440, 1.016], "
+              "[550, 1.035], [660, 1.054], [770, 1.073]]) | from_json).litres",
+         expect="73", finding="PR #95 review F2: 2.2 L/min of shower stays above 15 % of a 10 L/min fill"),
+    dict(name="span: an evening shower then a bath fill is all one session's water",
+         expr="(water_session_span([[0, 1.0], [462, 1.030], [924, 1.060], [1386, 1.135], [1848, 1.210]]) | from_json).litres",
+         expect="210", finding="PR #95 review F2 at the evening cadence"),
+    dict(name="span: a short spike does not drop the water after it",
+         expr="(water_session_span([[0, 1.000], [10, 1.006], [600, 1.016]]) | from_json).litres",
+         expect="16", finding="PR #95 review F1: 6 L in 10 s sets the peak; the 10 L after it is the kept side"),
+    dict(name="span: a duplicate timestamp keeps its litres",
+         expr="(water_session_span([[0, 1.0], [100, 1.010], [100, 1.015], [200, 1.025]]) | from_json).litres",
+         expect="25", finding="PR #95 review F3: a zero-length interval is rate 0, not a division error"),
+    dict(name="span: a reading that steps back is inside the session",
+         expr="(water_session_span([[0, 1.0], [462, 1.040], [924, 1.039], [1386, 1.079]]) | from_json).litres",
+         expect="79", finding="PR #95 review F3: a 1 L step back between flows is neither flow nor an end"),
 ]
 
 # The run's two checks, once each (PR #93 review #3: the automation repeated them in its wait, its
