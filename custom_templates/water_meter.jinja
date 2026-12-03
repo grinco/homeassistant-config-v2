@@ -161,3 +161,21 @@ unknown
      'started': r[k][0]} | to_json -}}
 {%- endif -%}
 {%- endmacro -%}
+
+{#- One interval between radio frames (sensor.water_flow, operator 2026-12-03: the history of the
+    flow). last_total / last_t: the reading the interval starts from (m3, unix s; none at first);
+    total / t: this frame's. JSON {flow, total, t}: flow in L/min over the interval, none when it
+    cannot be known; total / t are where the next interval starts. An unreadable total keeps the
+    last good reading, so the next good frame measures the whole gap; a total that steps back is
+    a correction, not negative flow, and becomes the new baseline. Cases: tests/water/. -#}
+{%- macro water_flow_step(last_total, last_t, total, t) -%}
+{%- if not (total | is_number and t | is_number) -%}
+{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}
+{%- elif not (last_total | is_number and last_t | is_number)
+      or total | float < last_total | float or t | float <= last_t | float -%}
+{{- {'flow': none, 'total': total | float, 't': t | float} | to_json -}}
+{%- else -%}
+{{- {'flow': ((total | float - last_total | float) * 1000 / ((t | float - last_t | float) / 60)) | round(2),
+     'total': total | float, 't': t | float} | to_json -}}
+{%- endif -%}
+{%- endmacro -%}

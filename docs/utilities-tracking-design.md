@@ -83,6 +83,41 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
   and `sensor.water_this_month` are the total minus those, so a Home Assistant outage loses
   nothing. They replace the monthly `utility_meter` (removed the day it was made); the daily one
   stays for "today".
+- **Flow history (2026-12-03, operator: "log the history of the water debit"):** `sensor.water_flow`,
+  L/min, `volume_flow_rate` / `measurement`, so the recorder keeps its 5-minute and hourly
+  statistics for good. One value per radio frame: the average flow over the interval since the
+  last frame, `water_flow_step` in `custom_templates/water_meter.jinja` (cases and mutations in
+  `tests/water/`). The signal changes with every frame and the total only when water ran, so
+  the trigger is `sensor.water_meter_signal`; the sensor keeps the last good total and time in
+  its attributes. It lags the water by up to one interval (110 s by day, 7.7 min in the
+  evening), and a missed frame lengthens the interval instead of inventing a burst. The first
+  frame after a restart, an unreadable total, two frames at the same time and a total that steps
+  back give unknown, never 0. Shown on the Energy view as "Water flow, last 24 h", the spot
+  price chart's format (5-minute maxima). The flat's tap pressure is low (top floor): the
+  2026-12-03 bath filled at 5-8.4 L/min. The YAML lives in the live `configuration.yaml`
+  (`template:`, after Last bath), which is not in this repository:
+
+  ```yaml
+  - triggers:
+      - trigger: state
+        entity_id: sensor.water_meter_signal
+        not_to: [unavailable, unknown]
+    sensor:
+      - name: Water flow
+        unique_id: water_flow_per_frame
+        default_entity_id: sensor.water_flow
+        unit_of_measurement: L/min
+        device_class: volume_flow_rate
+        state_class: measurement
+        icon: mdi:water-pump
+        state: "{{ step.flow }}"             # step = water_flow_step(this.attributes.last_total,
+        attributes:                          #   this.attributes.last_t, states('sensor.water_meter_total'),
+          last_total: "{{ step.total }}"     #   as_timestamp(trigger.to_state.last_changed)) | from_json
+          last_t: "{{ step.t }}"             # written out in full in each template
+  ```
+
+  No `availability` template: an unknown flow renders as state unknown while the attributes
+  still move, so the first frame sets the baseline.
 - **Price:** 141.32 CZK/m³ (operator, last year's bill), a fixed price on the Energy water source.
 - **Leak, continuous flow:** `binary_sensor.water_used_last_hour` (counter moved within the hour);
   on for 24 h = water never rested -> `automation.water_running_for_24_hours`, Vadim only.

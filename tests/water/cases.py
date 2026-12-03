@@ -315,3 +315,42 @@ CASES += [
     dict(name="ended: unknown stillness is not the end", expr="water_run_ended(true, 'unknown', 10)",
          expect="false", finding="no number must not end a run early"),
 ]
+
+
+# water_flow_step(last_total, last_t, total, t): the average flow over one interval between radio
+# frames, in L/min, for sensor.water_flow (2026-12-03, operator: "log the history of the water
+# debit"). Totals in m3, times in unix seconds. Returns JSON {flow, total, t}: flow is none when it
+# cannot be known, and total / t are what the next frame measures from. The frame's own reading
+# is the end of the interval, so flow lags the water by up to one interval (110 s by day, 7.7 min
+# in the evening).
+def _flow(lt, ltt, tot, t, key="flow"):
+    return "(water_flow_step(%s, %s, %s, %s) | from_json).%s" % (lt, ltt, tot, t, key)
+
+
+CASES += [
+    dict(name="flow: the 2026-12-03 bath at its fastest reading", expr=_flow(525.926, 1000, 525.989, 1449),
+         expect="8.42", finding="2026-12-03: 63 L in 449 s, the fill's peak"),
+    dict(name="flow: a frame with no water is 0", expr=_flow(526.040, 1000, 526.040, 1462),
+         expect="0.0", finding="the meter frames while nothing runs: a real zero, not unknown"),
+    dict(name="flow: 1 L in a daytime frame", expr=_flow(1.0, 0, 1.001, 110),
+         expect="0.55", finding="the meter's resolution at 110 s"),
+    dict(name="flow: an hour without frames is averaged over the hour", expr=_flow(1.0, 0, 1.060, 3600),
+         expect="1.0", finding="missed frames lengthen the interval, they do not invent a burst"),
+    dict(name="flow: the first frame has no interval", expr="(water_flow_step(none, none, 1.0, 100) | from_json).flow is none",
+         expect="True", finding="after a restart or a new sensor: unknown, not 0"),
+    dict(name="flow: the first frame starts the next interval", expr=_flow("none", "none", 1.0, 100, "t"),
+         expect="100.0", finding="the next frame measures from here"),
+    dict(name="flow: an unreadable total is unknown", expr="(water_flow_step(1.0, 0, 'unavailable', 110) | from_json).flow is none",
+         expect="True", finding="a dropped total must not read as no water"),
+    dict(name="flow: an unreadable total keeps the last good reading", expr=_flow(1.0, 0, "'unavailable'", 110, "t"),
+         expect="0", finding="the next good frame measures the whole interval since the last good one"),
+    dict(name="flow: a frame at the same time is unknown", expr="(water_flow_step(1.0, 100, 1.002, 100) | from_json).flow is none",
+         expect="True", finding="no division by zero"),
+    dict(name="flow: a total that steps back is unknown", expr="(water_flow_step(1.010, 0, 1.008, 110) | from_json).flow is none",
+         expect="True", finding="a correction is not negative flow"),
+    dict(name="flow: a total that steps back becomes the new baseline", expr=_flow(1.010, 0, 1.008, 110, "total"),
+         expect="1.008", finding="the next interval measures from the corrected reading"),
+    dict(name="flow: states() strings are read", expr=_flow("'525.926'", "'1000'", "'525.989'", "'1449'"),
+         expect="8.42", finding="attributes and states arrive as strings"),
+]
+
