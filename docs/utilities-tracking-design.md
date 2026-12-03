@@ -106,6 +106,9 @@ The capture plan above ran on 2026-11-30 with the house's old E4000 RTL-SDR on t
     recorded, 70 L / 15 min of showers). Two showers back to back stay one
     session: the meter and the saturated humidity sensor cannot separate them. Design and evidence:
     `docs/humidity-and-airing.md`.
+  - **Draws before a bath dropped (2026-12-03).** Small draws under 16 min apart kept a bath's run
+    open from 19:33 (170 L / 68 min). The span is now the core of flow at 15 % or more of the
+    session's fastest interval, plus one flow interval either side: 160 L / 30 min from 20:10.
   - **Why 16 minutes and a pre-start low (2026-11-30).** By day the meter is heard every ~110 s,
     but from 19:01 that evening only every 7 min 43 s. The old rule ("over after 6 min still")
     closed a session before the next reading. A 20:34-21:00 shower (~53 L, humidity 60 -> 98 %)

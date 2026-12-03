@@ -242,6 +242,31 @@ CASES += [
          finding="no interval, no span"),
 ]
 
+# 2026-12-03 bath (seconds from 18:57:14): a 3 L draw after 36 min of rest opened the session at
+# 19:33, then 2, 5 and 8 L draws at most 15 min apart kept it open; the bath ran about 20:10-20:40
+# (its humidity rose from 20:14). The ends rule alone kept all of it: 170 L over 68 min from 19:33.
+# 2026-12-03 rule: the core is the flow intervals at 15 % or more of the session's fastest; one flow
+# interval either side is kept (it can hold the start or the end); anything further out is dropped.
+_B3 = ("[[0, 525.870], [2157, 525.873], [3058, 525.875], [3509, 525.880], [4409, 525.888], "
+       "[4859, 525.926], [5308, 525.989], [5757, 526.035], [6207, 526.040]]")
+CASES += [
+    dict(name="span: the 2026-12-03 bath's draws before it are dropped",
+         expr="(water_session_span(%s) | from_json).litres" % _B3, expect="160",
+         finding="2026-12-03: 3, 2 and 5 L draws before the bath were counted (170 L)"),
+    dict(name="span: the 2026-12-03 bath's minutes are the fill's",
+         expr="(water_session_span(%s) | from_json).minutes" % _B3, expect="30",
+         finding="2026-12-03: 68 min from 19:33, not 20:10-20:40"),
+    dict(name="span: the 2026-12-03 bath started at 20:10",
+         expr="(water_session_span(%s) | from_json).started" % _B3, expect="4409",
+         finding="2026-12-03: the 8 L interval before the fill is the one kept"),
+    dict(name="span: a lead-in below 15 % of the peak, one away from it, is dropped",
+         expr="(water_session_span([[0, 1.0], [300, 1.007], [600, 1.014], [900, 1.064]]) | from_json).litres",
+         expect="57", finding="2026-12-03 rule from below: 1.4 L/min against a 10 L/min peak (line 1.5)"),
+    dict(name="span: a lead-in at 16 % of the peak is the session's",
+         expr="(water_session_span([[0, 1.0], [300, 1.008], [600, 1.016], [900, 1.066]]) | from_json).started",
+         expect="300", finding="2026-12-03 rule from above: 1.6 L/min against 10 L/min"),
+]
+
 # The run's two checks, once each (PR #93 review #3: the automation repeated them in its wait, its
 # append and its until, so editing one left two stale).
 CASES += [
