@@ -74,6 +74,7 @@ MUTATIONS = [
     ("flow: a step back is negative flow", " or total | float < last_total | float or t", " or t"),
     ("flow: a step back keeps the old baseline", "{{- {'flow': none, 'total': total | float, 't': t | float} | to_json -}}", "{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}"),
     ("flow: a zero-length interval divides", " or t | float <= last_t | float -%}", " -%}"),
+    ("flow: an unreadable total with no baseline starts one", "{{- {'flow': none, 'total': last_total, 't': last_t} | to_json -}}", "{{- {'flow': none, 'total': last_total, 't': last_t if last_t is not none else t} | to_json -}}"),
     ("flow: strings not read", "{%- if not (total | is_number and t | is_number) -%}", "{%- if not (total is number and t is number) -%}"),
     ("span: core at 20 % of the peak", ">= 0.15 * ns.peak", ">= 0.20 * ns.peak"),
     # PR #95 review: a shower beside a bath fill (2.2 against 10.4 L/min) must stay above the line

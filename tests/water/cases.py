@@ -321,8 +321,8 @@ CASES += [
 # frames, in L/min, for sensor.water_flow (2026-12-03, operator: "log the history of the water
 # debit"). Totals in m3, times in unix seconds. Returns JSON {flow, total, t}: flow is none when it
 # cannot be known, and total / t are what the next frame measures from. The frame's own reading
-# is the end of the interval, so flow lags the water by up to one interval (110 s by day, 7.7 min
-# in the evening).
+# is the end of the interval, so flow lags the water by up to one interval (110 s by day, 7.4 to
+# 7.7 min in the evening).
 def _flow(lt, ltt, tot, t, key="flow"):
     return "(water_flow_step(%s, %s, %s, %s) | from_json).%s" % (lt, ltt, tot, t, key)
 
@@ -344,6 +344,9 @@ CASES += [
          expect="True", finding="a dropped total must not read as no water"),
     dict(name="flow: an unreadable total keeps the last good reading", expr=_flow(1.0, 0, "'unavailable'", 110, "t"),
          expect="0", finding="the next good frame measures the whole interval since the last good one"),
+    dict(name="flow: an unreadable total with no baseline stays without one",
+         expr="(water_flow_step(none, none, 'unavailable', 110) | from_json).t is none",
+         expect="True", finding="PR #99 review: a restart into a dropped total must not invent a start time"),
     dict(name="flow: a frame at the same time is unknown", expr="(water_flow_step(1.0, 100, 1.002, 100) | from_json).flow is none",
          expect="True", finding="no division by zero"),
     dict(name="flow: a total that steps back is unknown", expr="(water_flow_step(1.010, 0, 1.008, 110) | from_json).flow is none",
