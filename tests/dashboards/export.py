@@ -131,6 +131,13 @@ RESOLVED_TITLES = (
     "Climate corner fRsi kid1", "Climate corner fRsi kid1 48h",
     "Climate night target living room", "Climate night target office", "Climate night target bedroom",
     "Climate night target kid1", "Climate night target kid2",
+    # docs/climate-control-design.md v6.4 (2026-12-04): Away floor, and its 30-minute inputs
+    "Climate away floor living room", "Climate away floor office", "Climate away floor bedroom",
+    "Climate away floor kid1", "Climate away floor kid2",
+    "Climate temp 30min living room", "Climate temp 30min office", "Climate temp 30min bedroom",
+    "Climate temp 30min kid1", "Climate temp 30min kid2",
+    "Climate humidity 30min living room", "Climate humidity 30min office", "Climate humidity 30min bedroom",
+    "Climate humidity 30min kid1", "Climate humidity 30min kid2",
     "Climate mould living room", "Climate mould office", "Climate mould corridor", "Climate mould bedroom",
     "Climate mould kid1", "Climate mould kid2", "Climate mould bathroom",
     # docs/humidity-and-airing.md (2026-12-02)
