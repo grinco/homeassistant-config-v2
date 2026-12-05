@@ -157,7 +157,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nOnce the alarm has been armed away for 30 minutes, comfort control stops and each room is only kept between **Never below** and **Never above**.\n\n</details>"
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nOnce the alarm has been armed away for 30 minutes, comfort control stops and each room is only kept between **Never below** and **Never above**. In frost a room is kept warmer than **Never below** where its coldest wall would otherwise pass 80 % humidity, up to its day target.\n\n</details>"
     },
     {
      "type": "tile",
@@ -179,6 +179,47 @@
      "entity": "input_number.climate_away_max",
      "name": "Never above",
      "color": "red",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "heading": "Dry mode",
+     "heading_style": "subtitle",
+     "icon": "mdi:water-percent"
+    },
+    {
+     "type": "markdown",
+     "text_only": true,
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nOutside the heating season a room whose humidity reaches **Dry above** runs its AC in dry mode until it falls to **Dry until**, at home and while away. Never with a window open, while someone sleeps there, or once the room is 2 °C under its target.\n\n</details>"
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_dry_above",
+     "name": "Dry above",
+     "color": "blue",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_dry_until",
+     "name": "Dry until",
+     "color": "blue",
      "grid_options": {
       "columns": 6
      },

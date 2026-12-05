@@ -337,6 +337,74 @@ def mould_factors():
     return out
 
 
+AWAY_N = "{% set n = states('input_number.climate_away_min') %}"
+NIGHT_N = "{% set n = states('input_number.climate_target_night_' ~ room) %}"
+
+
+def away_floor_parity(sensors=None, rooms=None, zones=None):
+    """Each room's away floor is its frost night target with the pet floor read in place of the
+    operator's night: same room, same wall factor, same hold (operator 2026-12-04, humidity). And the
+    AC loop's rooms and the radiator zones read the away floor and the humidity of their own room.
+
+    Returns a list of problems (empty when they agree).
+    """
+    sensors = harness.load_sensor_templates() if sensors is None else sensors
+    out = []
+    for title, tpl in sorted(sensors.items()):
+        if not title.startswith("Climate night target ") or "::" in title:
+            continue
+        twin = title.replace("Climate night target ", "Climate away floor ")
+        if twin not in sensors:
+            out.append("%s has no '%s'" % (title, twin))
+        elif tpl.count(NIGHT_N) != 1 or sensors[twin] != tpl.replace(NIGHT_N, AWAY_N):
+            out.append("%s is not %s with the pet floor in place of the night" % (twin, title))
+    for t in sensors:
+        if t.startswith("Climate away floor ") and "::" not in t and \
+                t.replace("Climate away floor ", "Climate night target ") not in sensors:
+            out.append("%s has no night target twin" % t)
+    if rooms is None:
+        import yaml
+        autos = yaml.safe_load(io.open(harness.AUTOMATIONS, encoding="utf-8"))
+        by_id = {str(a.get("id")): a for a in autos}
+        rooms = by_id[harness.AUTOMATION_ID]["actions"][0]["variables"]["rooms"]
+        zones = by_id[RADIATORS_ID]["actions"][0]["variables"]["zones"]
+    for kind, items in (("AC room", rooms), ("radiator zone", zones or [])):
+        for r in items:
+            want = r.get("night_t", "").replace("climate_night_target_", "climate_away_floor_")
+            if r.get("away_floor") != want:
+                out.append("%s %s reads away floor %r, its room's is %r" % (kind, r.get("name"), r.get("away_floor"), want))
+            if kind == "AC room":
+                hum = r.get("resolved", "").replace("climate_temp_", "climate_humidity_")
+                if r.get("hum") != hum:
+                    out.append("AC room %s reads humidity %r, its room's is %r" % (r.get("name"), r.get("hum"), hum))
+    ids = sorted({r.get("away_floor") for r in list(rooms) + list(zones or []) if r.get("away_floor")} |
+                 {r.get("hum") for r in rooms if r.get("hum")})
+    for eid, res in probe(ids):
+        if res == "MISSING":
+            out.append("%s is read by a climate automation but does not exist" % eid)
+    return out
+
+
+def away_floor_selftest():
+    """The parity check must fail on a drifted copy, a wrong room and a missing twin."""
+    night = "{% set room = 'x' %}{% set f = 1.43 %}" + NIGHT_N + "{{ n }}"
+    good = {"Climate night target x": night, "Climate away floor x": night.replace(NIGHT_N, AWAY_N)}
+    room = [{"name": "X", "night_t": "sensor.climate_night_target_x", "away_floor": "sensor.climate_away_floor_x",
+             "resolved": "sensor.climate_temp_x", "hum": "sensor.climate_humidity_x"}]
+    bad = []
+    if [p for p in away_floor_parity(good, room, []) if "does not exist" not in p]:
+        bad.append("a matching pair was refused")
+    drift = dict(good); drift["Climate away floor x"] = good["Climate away floor x"].replace("1.43", "1.67")
+    if not away_floor_parity(drift, room, []):
+        bad.append("a drifted factor passed")
+    if not away_floor_parity({"Climate night target x": night}, room, []):
+        bad.append("a missing away floor passed")
+    swapped = [dict(room[0], away_floor="sensor.climate_away_floor_y")]
+    if not [p for p in away_floor_parity(good, swapped, []) if "does not exist" not in p]:
+        bad.append("an AC room reading another room's floor passed")
+    return bad
+
+
 LEAK_ID = "1792300000020"
 RADIATORS_ID = "1790300000001"
 PREHEAT = "input_boolean.climate_arrival_preheat"
@@ -785,6 +853,12 @@ def main():
     if factor_problems:
         return 1
     print("  every frost night target uses its room's Mould Indicator factor")
+    away_problems = away_floor_selftest() + away_floor_parity()
+    for p in away_problems:
+        print("  AWAY FLOOR      %s" % p)
+    if away_problems:
+        return 1
+    print("  every away floor is its room's night target on the pet floor, and the loops read their own room's")
 
     leak_problems = leak_meter_window()
     for p in leak_problems:

@@ -91,6 +91,10 @@ most an hour, or for as long as the measured outdoor reading is also missing (th
 only outdoor figure). The helper was seeded with the forecast minimum within a minute of its creation
 (a new input_number starts at its minimum, −40, which would have read as deep frost).
 
+**Away (2026-12-04).** The same requirement now also lifts the Away floor:
+`sensor.climate_away_floor_<room>` is this sensor with `climate_away_min` in place of the operator's
+night, and both climate automations heat to it while Away. See climate-control-design.md, v6.4.
+
 ## The corner probe (2026-11-24)
 
 The operator fixed a thermo-hygrometer in the kid 1 room's coldest corner (labels `wall_probe` and
