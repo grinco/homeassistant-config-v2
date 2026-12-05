@@ -525,6 +525,56 @@
   },
   {
    "domain": "template",
+   "title": "Energy other electricity yesterday",
+   "options": {
+    "name": "Energy other electricity yesterday",
+    "state": "{% set t = states('input_number.energy_yesterday') %}{% set a = states('input_number.energy_yesterday_ac') %}{{ ([0, t | float - a | float] | max) | round(2) if is_number(t) and is_number(a) and states('input_number.energy_yesterday_meters') | float(0) > 0 else none }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "kWh"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Energy other electricity daily mean",
+   "options": {
+    "entity_id": "sensor.energy_other_electricity_yesterday",
+    "keep_last_sample": true,
+    "max_age": {
+     "days": 28,
+     "hours": 0,
+     "minutes": 0,
+     "seconds": 0
+    },
+    "name": "Energy other electricity daily mean",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 200.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Energy all in per m2 year",
+   "options": {
+    "name": "Energy all in per m2 year",
+    "state": "{% set e = states('sensor.energy_heating_per_m2_year') %}{% set m = states('sensor.energy_other_electricity_daily_mean') %}{% set cov = state_attr('sensor.energy_other_electricity_daily_mean', 'age_coverage_ratio') %}{% set area = states('input_number.energy_heated_area') | float(0) %}{{ (e | float + m | float * 365 / area) | round(0) if is_number(e) and is_number(m) and is_number(cov) and cov | float >= 0.25 and area > 0 else none }}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "kWh/m²·y"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Energy class all in",
+   "options": {
+    "name": "Energy class all in",
+    "state": "{% set e = states('sensor.energy_all_in_per_m2_year') %}{% if not is_number(e) %}not enough data{% else %}{% set e = e | float %}{{ 'A' if e < 43 else 'B' if e <= 82 else 'C' if e <= 120 else 'D' if e <= 162 else 'E' if e <= 205 else 'F' if e <= 245 else 'G' }}{% endif %}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
    "title": "Energy gas estimate",
    "options": {
     "name": "Energy gas estimate",

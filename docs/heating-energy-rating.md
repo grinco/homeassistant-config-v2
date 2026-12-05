@@ -135,6 +135,34 @@ the basis of the 2007 bands, not primary energy. The `b = 0` fallback errs the o
 Until the trust condition holds the class reads `not enough data` rather than a letter from two
 readings.
 
+### All-in, with the other electricity (operator 2026-12-05)
+
+The first trusted class read B (76) on 2026-12-05, and the operator doubted it: an AC, gas, and
+appliances that never switch off. The class is right about what it counts, but every other
+appliance's electricity ends up as heat indoors and displaces gas (the office rack alone is about
+500 W during a bench run, 12 kWh/day). Counted as gas saved and never as electricity spent, it
+flatters. A cross-check holds: the 1997 permit's 7.95 kW design loss implies roughly 19 MWh/year
+before free heat. Subtracting ~6 MWh of appliance electricity, plus people and sun, gives the
+12–13 MWh measured.
+
+```
+other_day = max(0, energy_yesterday − energy_yesterday_ac)      sensor.energy_other_electricity_yesterday
+m         = 28-day time-weighted mean of other_day (average_step) sensor.energy_other_electricity_daily_mean
+all_in    = e + m · 365 / 164.41                                 sensor.energy_all_in_per_m2_year
+```
+
+`sensor.energy_class_all_in` puts `all_in` on the same bands. The ACs are left out of `other_day`
+because the heating figure already holds them. A digest with no meter reporting gives no figure, not
+a zero day. `all_in` waits until the mean covers 7 of its 28 days (`age_coverage_ratio ≥ 0.25`): one
+day of a bench run is not a year. The source helper was new on 2026-12-05, so the figure first shows
+around 12.12. On 2026-12-05 the estimate was 76 + 16.3 · 365 / 164.41 ≈ 112, class C.
+
+**A floor, for now.** There is no whole-house meter, so `energy_yesterday` covers the metered devices
+only, and unmetered loads (lights, oven) are missing. The operator is installing a house meter in
+the week of 2026-12-07. Then only `other_day` changes, to the house meter's day less the ACs, and
+the mean, `all_in` and the class read it unchanged. The electricity is delivered energy, like the gas, on the 2007 basis;
+it is all-year use, so summer appliance load is assumed equal to December's.
+
 ## First figure (2026-11-23, two readings, NOT the class)
 
 11-14 → 11-18: 33.6 m³ in 4.4 days ≈ 80 kWh/day at outdoor ≈ 5–10 °C. A rough check, not a fit.
@@ -321,7 +349,7 @@ temperature sensor in that room, or sits on an AC unit or a valve (a wall thermo
 
 ## Not covered by cases
 
-The 23:59 write itself, the statistics helper's window, notification delivery, and the blind
+The 23:59 write itself, the statistics helpers' windows (including the all-in 28-day mean), notification delivery, and the blind
 sensor's 30-minute delay. The interval
 verdict, the coefficients, the estimate and the class are templates with cases; the sum update is
 the verdict's `count` branch.
