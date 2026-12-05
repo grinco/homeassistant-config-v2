@@ -2949,7 +2949,9 @@ the room's next humidity reading, and the pet floor is the pre-v6.4 behaviour. T
 
 **To watch.** The first frosty Away: the office should heat to its floor and the radiator setpoints
 should follow it. The first humid summer week: how long dry runs, and whether 1.5/2 °C is the right
-chill guard.
+chill guard. Dry reads the raw room reading, not the 30-minute mean: the 5 % and 0.5 °C bands absorb the
+0.1 °C meters, but the bedroom's whole-degree probe can flip the chill guard between ticks. If its dry
+runs start and stop tick to tick, move the guard to the 30-minute mean (review #102 round 2).
 
 ### 30-minute inputs for the wall requirement (2026-12-05)
 
