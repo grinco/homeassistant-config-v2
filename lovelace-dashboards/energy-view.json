@@ -751,12 +751,13 @@
      "entity_id": [
       "sensor.energy_leak_ranking",
       "input_text.leak_meter_verdict",
-      "input_text.leak_meter_snapshot"
+      "input_text.leak_meter_snapshot",
+      "alarm_control_panel.home"
      ],
      "grid_options": {
       "columns": "full"
      },
-     "content": "**Leaks most** · heat lost while Away, against the flat's middle room\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
+     "content": "**Leaks most** · heat lost while Away, against the flat's middle room\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined and is_state('alarm_control_panel.home', 'armed_away') %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
     },
     {
      "type": "markdown",

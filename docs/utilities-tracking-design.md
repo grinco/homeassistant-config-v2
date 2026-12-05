@@ -240,7 +240,7 @@ records the entry. The operator confirms a wrap before the offset moves.
 
 ### Reminder
 
-- **Every 4 days** (operator 2026-12-05, "remind me more frequently"; was weekly on Monday plus
+- **Twice a day once the reading is 4 days old** (operator 2026-12-05, "remind me more frequently"; was weekly on Monday plus
   daily after 9 days): once the last accepted reading is 4 days old, a notification to Vadim only
   (the phone target, not the household) at 09:00 and again at 19:00, until a reading is entered.
   The shared tag replaces the previous ask. A reading every 3–4 days closes the degree-day
