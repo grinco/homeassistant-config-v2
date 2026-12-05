@@ -2922,7 +2922,7 @@ an AC room or radiator zone reads another room's floor or humidity.
 Where it sits in the mode law: a hot room is cooled (cooling dries too); otherwise dry; otherwise the
 air-filter toggle (cool in summer, fan in shoulder). While Away, dry runs the same way; the Away
 branch sits below the window rule, so an open window still wins. Under "Sleeping here" there is no dry:
-dry has no wind-free and is louder than cooling at night. Dry takes no setpoint and leaves the unit's
+dry has no wind-free and is louder than cooling at night. Away outranks "Sleeping here", for dry and for the Away floor alike (review #102 F1): Away means the house is empty, and the toggle is often still on from the night (it clears only after noon), so honouring it would cancel the wall protection on exactly the mornings the house is left. Dry takes no setpoint and leaves the unit's
 preset alone (presets are sent only in cool and heat: `set_preset_mode` on an off unit turns it on).
 
 The two sliders' ranges cannot overlap (`dry above` 58–80, `dry until` 40–57), so an inverted band,
@@ -2933,10 +2933,19 @@ The loop re-reads humidity on its 10-minute tick, not on every humidity change: 
 and five humidity triggers would run the whole loop several times a minute.
 
 **Not covered by cases.** The dry command reaching the unit (`climate.set_hvac_mode: dry` is the
-same call the loop already sends for every mode; all six units list `dry`), the Tado round trip for a
+same call the loop already sends for every mode; all five ACs list `dry` in `hvac_modes`, read live 2026-12-05), the Tado round trip for a
 raised away floor, and how much a room really dries per hour. The decision expressions are covered:
 `cases.py` *away:*, *radiator: away …*, *away floor …*, *dry:* and *mode: … dry …*; `mutate.py`
 *away floor: …* and *dry: …*.
+
+**Review #102, decided (2026-12-05).** F1: Away outranks "Sleeping here" for both legs (above).
+F2, clamping `away_t` to the pet floor in the two consumers, is not done: the floor template
+already takes `max` against the live `climate_away_min` and re-renders when that slider moves.
+A statistics restore feeds the template's inputs, not its output, so no stored value can reach
+a consumer below the pet floor. An `unavailable` floor falls back to the pet floor itself. F3, the
+silent pet-floor fallback while a fresh statistics helper warms up, is accepted: it lasts until
+the room's next humidity reading, and the pet floor is the pre-v6.4 behaviour. The slider ranges
+(58–80 / 40–57) were read back live.
 
 **To watch.** The first frosty Away: the office should heat to its floor and the radiator setpoints
 should follow it. The first humid summer week: how long dry runs, and whether 1.5/2 °C is the right

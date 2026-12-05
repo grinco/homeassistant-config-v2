@@ -510,6 +510,8 @@ BUGS = [
   lambda t: t.replace("temp < away_t - (0 if now_mode == 'heat' else room_hyst)", "temp < away_t")),
  ("away floor: the window rule no longer covers Away", "expr", "mode",
   lambda t: t.replace("{% elif window_open %}off{% elif away %}", "{% elif away %}").replace("{% elif sleeping %}off", "{% elif window_open %}off{% elif sleeping %}off")),
+ ("away floor: a stale 'Sleeping here' cancels Away (review #102 F1)", "expr", "mode",
+  lambda t: t.replace("{% elif window_open %}off{% elif away %}", "{% elif window_open %}off{% elif sleeping %}off{% elif away %}")),
  ("away floor: the AC is commanded the room target while Away", "expr", "want_target",
   lambda t: t.replace("{% elif away %}{{ away_t }}", "")),
  ("away floor: a missing floor reads as frost (0)", "expr", "away_t",

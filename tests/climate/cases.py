@@ -4408,6 +4408,12 @@ A(case("mode: no dry while Away with the window open", "mode", "off",
        {"house": "cool", "temp": 22.0, "dry_needed": True, "window_open": True, "away": True}, finding=_DRY))
 A(case("mode: no dry while 'Sleeping here'", "mode", "off",
        {"house": "cool", "temp": 22.0, "dry_needed": True, "sleeping": True}, finding=_DRY + " - louder than wind-free"))
+A(case("mode: Away outranks a stale 'Sleeping here' (nobody is asleep in an empty house)", "mode", "dry",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "sleeping": True, "away": True},
+       finding=_DRY + " - review #102 F1"))
+A(case("mode: Away floor heats despite a stale 'Sleeping here'", "mode", "heat",
+       {"house": "heat", "temp": 18.4, "away_t": 19.0, "has_rad": False, "sleeping": True, "away": True},
+       finding="humidity away floor - review #102 F1"))
 A(case("mode: no dry in a disabled room", "mode", "off",
        {"house": "cool", "temp": 22.0, "dry_needed": True, "enabled": False}, finding="v4"))
 A(case("mode: no dry in the heating season even if asked", "mode", "off",
