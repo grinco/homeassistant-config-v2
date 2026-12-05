@@ -135,6 +135,27 @@ offline panel watches nothing, so that case is told. It only notifies. A returni
 phone has not yet reached the home zone still gets the note, and it says so: "If that is you,
 disarm". (Issue #7.)
 
+## `house-lock-door-away.json`
+
+That note fires only on a *change* to unlocked. On 2026-12-05 the house was armed Away with
+the door already unlocked, and it stayed unlocked for two hours with nothing said. This
+locks it, on three triggers:
+
+- the house becomes armed Away;
+- the door closes (10 s) while armed Away, for someone who arms and then walks out;
+- the lock has sat unlocked for 5 minutes while armed Away.
+
+It only throws the bolt when the lock's own contact reads closed and the panel's entrance zone
+does not read open. An unavailable panel zone does not block it; the lock contact is still
+required. It waits up to 60 s for `locked` and tries once more, but only while the door is
+still closed and the house still armed Away. If the door is still not locked (jammed, offline
+or refused), both adults get a time-sensitive note. It is not gated on `zone.home`: a phone
+still counted home for a minute after the door shuts must not keep the door unlocked.
+Someone coming home unlocks and opens within seconds, well inside the 5-minute window. If
+they shut the door before disarming, the door locks behind them, which is harmless from
+the inside. `single`, `silent`: the three triggers can land together on one arm, and one
+run covers them all.
+
 ## `house-everyone-left.json`
 
 Ten minutes after the last phone leaves home, one notification to both adults: which lights are

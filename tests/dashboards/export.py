@@ -80,6 +80,7 @@ AUTOS = {
     "1791800830017": "house-everyone-left.json",
     "1791800829345": "battery-watchdog.json",
     "1792000000001": "house-front-door-away.json",
+    "1792500000001": "house-lock-door-away.json",
     "1792100000001": "energy-digest.json",
     "1792200000001": "house-morning-briefing.json",
     "1792300000002": "house-vacuum-away.json",
