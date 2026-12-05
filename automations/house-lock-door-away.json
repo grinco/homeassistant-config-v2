@@ -1,0 +1,134 @@
+{
+ "id": "1792500000001",
+ "alias": "House — lock the front door on Away",
+ "description": "2026-12-05. Armed Away at 10:06 that day with the SwitchBot lock unlocked, the door stayed unlocked until 12:01: the front-door-while-away note fires only on a change to unlocked, so a door left unlocked before arming was never said. This locks it. TRIGGERS: armed Away; the door closes for 10 s while Away (someone arms, then walks out); the lock sits unlocked 5 min while Away (an unlock nobody came through); and a WATCHDOG at 10 min armed Away (review #103 F1: a lock reading unavailable, unknown or jammed at arm time made every other run exit silently). GUARD: the bolt is thrown only when the lock reads unlocked, its own contact reads closed and the EVO entrance zone does not read open (an unavailable EVO zone does not block; the lock contact is still required). RETRY: waits up to 60 s for locked, tries once more while the door is still closed and the house still Away. TOLD: both adults, time-sensitive, when a lock attempt failed, or at the watchdog whenever the door is not locked for any reason (open, offline, jammed). Not gated on zone.home: a phone still counted home a minute after the door shuts must not keep it unlocked.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "to": "armed_away",
+   "id": "armed"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.lock_ultra_max_7b06",
+   "to": "off",
+   "for": {
+    "seconds": 10
+   },
+   "id": "closed"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "lock.lock_ultra_max_7b06",
+   "to": "unlocked",
+   "for": {
+    "minutes": 5
+   },
+   "id": "left_unlocked"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "alarm_control_panel.home",
+   "to": "armed_away",
+   "for": {
+    "minutes": 10
+   },
+   "id": "watchdog"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "state",
+   "entity_id": "alarm_control_panel.home",
+   "state": "armed_away"
+  }
+ ],
+ "actions": [
+  {
+   "variables": {
+    "can_lock": "{{ is_state('lock.lock_ultra_max_7b06', 'unlocked') and is_state('binary_sensor.lock_ultra_max_7b06', 'off') and not is_state('binary_sensor.evo192_zone_entrance_door_open', 'on') }}"
+   }
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ can_lock }}"
+    }
+   ],
+   "then": [
+    {
+     "repeat": {
+      "sequence": [
+       {
+        "action": "lock.lock",
+        "target": {
+         "entity_id": "lock.lock_ultra_max_7b06"
+        },
+        "continue_on_error": true
+       },
+       {
+        "wait_template": "{{ is_state('lock.lock_ultra_max_7b06', 'locked') }}",
+        "timeout": {
+         "seconds": 60
+        },
+        "continue_on_timeout": true
+       }
+      ],
+      "until": [
+       {
+        "condition": "template",
+        "value_template": "{{ is_state('lock.lock_ultra_max_7b06', 'locked') or repeat.index >= 2 or not is_state('binary_sensor.lock_ultra_max_7b06', 'off') or not is_state('alarm_control_panel.home', 'armed_away') }}"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "condition": "template",
+   "value_template": "{{ (can_lock or trigger.id == 'watchdog') and not is_state('lock.lock_ultra_max_7b06', 'locked') and is_state('alarm_control_panel.home', 'armed_away') }}"
+  },
+  {
+   "variables": {
+    "lock_state": "{{ states('lock.lock_ultra_max_7b06') }}",
+    "door_state": "{{ 'open' if is_state('binary_sensor.lock_ultra_max_7b06', 'on') or is_state('binary_sensor.evo192_zone_entrance_door_open', 'on') else ('closed' if is_state('binary_sensor.lock_ultra_max_7b06', 'off') else 'unknown') }}"
+   }
+  },
+  {
+   "parallel": [
+    {
+     "action": "notify.mobile_app_adult_phone_1",
+     "continue_on_error": true,
+     "data": {
+      "title": "Front door NOT locked",
+      "message": "The house is armed Away and the front door is not locked: the lock reads {{ lock_state }}, the door reads {{ door_state }}. Lock it from the SwitchBot app.",
+      "data": {
+       "tag": "door-lock-away",
+       "push": {
+        "interruption-level": "time-sensitive"
+       }
+      }
+     }
+    },
+    {
+     "action": "notify.mobile_app_adult_phone_2",
+     "continue_on_error": true,
+     "data": {
+      "title": "Front door NOT locked",
+      "message": "The house is armed Away and the front door is not locked: the lock reads {{ lock_state }}, the door reads {{ door_state }}. Lock it from the SwitchBot app.",
+      "data": {
+       "tag": "door-lock-away",
+       "push": {
+        "interruption-level": "time-sensitive"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "mode": "single",
+ "max_exceeded": "silent"
+}
