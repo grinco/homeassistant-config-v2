@@ -3371,6 +3371,52 @@ for _e, _k in (("'42.9'", "A"), ("'43'", "B"), ("'82'", "B"), ("'82.1'", "C"), (
 A(en("no annual figure: not enough data", EK, "not enough data", {EK_E: "'unknown'"},
      "never a letter from two readings"))
 
+# All-in (operator 2026-12-05): the class counts gas and AC only, yet every other appliance's
+# electricity ends up as heat indoors and displaces gas. The all-in figure adds the metered devices
+# other than the ACs (already in the heating figure), annualised from a 28-day time-weighted mean of
+# the daily digest. There is no whole-house meter: unmetered loads are still missing, so it is a floor.
+EO = "Energy other electricity yesterday"
+EO_T, EO_A, EO_N = ("states('input_number.energy_yesterday')", "states('input_number.energy_yesterday_ac')",
+                    "states('input_number.energy_yesterday_meters')")
+
+
+def eo(name, expect, t="'17.17'", a="'0.9'", n="'17'", finding=""):
+    return en(name, EO, expect, {EO_T: t, EO_A: a, EO_N: n}, finding)
+
+
+A(eo("yesterday's devices less the ACs", "16.27", finding="the ACs are already in the heating figure"))
+A(eo("a day of nothing but AC is zero", "0.0", t="'0.9'", finding="not counted twice"))
+A(eo("more AC than total never goes negative", "0.0", t="'1'", a="'2'", finding="a digest with a meter missing"))
+A(eo("no meter reported: no figure", "None", n="'0'", finding="a failed digest is not a day of zero use"))
+A(eo("an unreadable AC share: no figure", "None", a="'unknown'", finding="would count the ACs twice"))
+A(eo("an unreadable total: no figure", "None", t="'unavailable'", finding="review #105 F5: not a day of zero"))
+
+EI = "Energy all in per m2 year"
+EI_M = "states('sensor.energy_other_electricity_daily_mean')"
+EI_COV = "state_attr('sensor.energy_other_electricity_daily_mean', 'age_coverage_ratio')"
+
+
+def ei(name, expect, e="'76'", m="'16.1'", cov="0.5", finding=""):
+    return en(name, EI, expect, {EK_E: e, EI_M: m, EI_COV: cov, EY_AREA: "'164.41'"}, finding)
+
+
+A(ei("other electricity is added a year at a time per m2", "112", finding="76 + 16.1 * 365 / 164.41"))
+A(ei("a week of electricity is enough", "112", cov="0.25", finding="7 of 28 days, from above"))
+A(ei("under a week of electricity: no figure", "None", cov="0.24", finding="one day of a bench run is not a year"))
+A(ei("no coverage yet: no figure", "None", cov="None", finding="a fresh statistics helper"))
+A(ei("no heating figure: no all-in figure", "None", e="'unknown'", finding="not a class from electricity alone"))
+A(ei("no electricity mean: no all-in figure", "None", m="'unavailable'", finding="unknown is not zero"))
+
+EKI = "Energy class all in"
+EKI_E = "states('sensor.energy_all_in_per_m2_year')"
+for _e, _k in (("'42.9'", "A"), ("'43'", "B"), ("'82'", "B"), ("'82.1'", "C"), ("'120'", "C"), ("'120.1'", "D"),
+               ("'162'", "D"), ("'162.1'", "E"), ("'205'", "E"), ("'205.1'", "F"), ("'245'", "F"),
+               ("'245.1'", "G")):
+    A(en("all in: %s kWh/m2 is class %s" % (_e.strip("'"), _k), EKI, _k, {EKI_E: _e},
+         "the same bands as the class, straddled"))
+A(en("all in: no figure, not enough data", EKI, "not enough data", {EKI_E: "'unknown'"},
+     "never a letter without the heating figure"))
+
 EE = "Energy gas estimate"
 EE_S, EE_M = "states('input_text.energy_gas_snapshot')", "states('sensor.gas_total')"
 EE_CAL, EE_HDD, EE_NOW = ("states('input_number.gas_kwh_per_m3')", "states('input_number.energy_hdd_total')",

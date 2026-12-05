@@ -591,7 +591,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n</details>",
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n**All-in**: the same class with the other metered electricity added. Appliances heat the flat too, and that heat saves gas the class alone does not see. Shows once a week of electricity is averaged.\n\n</details>",
      "grid_options": {
       "columns": "full"
      }
@@ -609,6 +609,20 @@
       "rows": 1
      },
      "state_display": "[[[ return entity.state === 'not enough data' ? 'too early' : entity.state; ]]]"
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "sensor.energy_class_all_in",
+     "name": "All-in (estimate)",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "state_display": "[[[ const e = states['sensor.energy_all_in_per_m2_year']; return entity.state === 'not enough data' || !e || isNaN(parseFloat(e.state)) ? 'too early' : entity.state + ' · ' + Math.round(parseFloat(e.state)); ]]]"
     },
     {
      "type": "custom:button-card",
