@@ -154,14 +154,21 @@ all_in    = e + m · 365 / 164.41                                 sensor.energy_
 `sensor.energy_class_all_in` puts `all_in` on the same bands. The ACs are left out of `other_day`
 because the heating figure already holds them. A digest with no meter reporting gives no figure, not
 a zero day. `all_in` waits until the mean covers 7 of its 28 days (`age_coverage_ratio ≥ 0.25`): one
-day of a bench run is not a year. The source helper was new on 2026-12-05, so the figure first shows
-around 12.12. On 2026-12-05 the estimate was 76 + 16.3 · 365 / 164.41 ≈ 112, class C.
+day of a bench run is not a year. The 28-day helper started empty on 2026-12-05, so `all_in` first
+shows a figure around 2026-12-12. On 2026-12-05 the estimate was 76 + 16.3 · 365 / 164.41 ≈ 112, class C.
 
 **A floor, for now.** There is no whole-house meter, so `energy_yesterday` covers the metered devices
 only, and unmetered loads (lights, oven) are missing. The operator is installing a house meter in
 the week of 2026-12-07. Then only `other_day` changes, to the house meter's day less the ACs, and
-the mean, `all_in` and the class read it unchanged. The electricity is delivered energy, like the gas, on the 2007 basis;
-it is all-year use, so summer appliance load is assumed equal to December's.
+the mean, `all_in` and the class read it unchanged. For the 28 days after the swap the mean blends the
+two regimes (devices only, then the whole house) and reads low; that is accepted, not fixed. The AC
+meters sit inside the house meter, so subtracting them stays right. Summer appliance use is assumed
+equal to December's; the electricity is delivered energy, on the 2007 basis like the gas.
+
+Accepted (review #105 F1): the digest writes the total before the AC share, so for a moment
+`other_day` is the new total less the old share, and the statistics helper samples it. `average_step`
+weights a sample by how long it holds, and it holds for milliseconds. Only a restart between those two
+writes would give it weight.
 
 ## First figure (2026-11-23, two readings, NOT the class)
 

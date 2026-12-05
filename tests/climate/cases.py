@@ -3389,6 +3389,7 @@ A(eo("a day of nothing but AC is zero", "0.0", t="'0.9'", finding="not counted t
 A(eo("more AC than total never goes negative", "0.0", t="'1'", a="'2'", finding="a digest with a meter missing"))
 A(eo("no meter reported: no figure", "None", n="'0'", finding="a failed digest is not a day of zero use"))
 A(eo("an unreadable AC share: no figure", "None", a="'unknown'", finding="would count the ACs twice"))
+A(eo("an unreadable total: no figure", "None", t="'unavailable'", finding="review #105 F5: not a day of zero"))
 
 EI = "Energy all in per m2 year"
 EI_M = "states('sensor.energy_other_electricity_daily_mean')"
