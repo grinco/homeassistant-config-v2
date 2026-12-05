@@ -105,6 +105,7 @@ AUTOS = {
     "1793000000001": "water-running-24h.json",
     "1793000000002": "water-used-while-away.json",
     "1793000000003": "water-measure-shower-bath.json",
+    "gas_reading_reminder": "gas-reading-reminder.json",
 }
 # `automations/resolved-sensors.json` is a curated selection of config-flow helpers
 # rather than a whole-file dump: these titles, in this order, as PUBLISHED (after the

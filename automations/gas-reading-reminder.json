@@ -1,0 +1,36 @@
+{
+ "id": "gas_reading_reminder",
+ "alias": "Gas: weekly reading reminder",
+ "description": "Asks Vadim for the gas meter reading at 09:00 and 19:00 once the last accepted reading (input_datetime.gas_reading_time) is 4 days old, and keeps asking twice a day until one is entered (operator 2026-12-05: more often; was Monday plus daily after 9 days). A reading every 3-4 days closes the degree-day intervals the energy class needs. A missing stamp counts as overdue. Own notification group (iOS 'group' = thread-id) since 2026-11-23; the shared tag replaces the previous ask.",
+ "triggers": [
+  {
+   "trigger": "time",
+   "at": "09:00:00"
+  },
+  {
+   "trigger": "time",
+   "at": "19:00:00"
+  }
+ ],
+ "conditions": [
+  {
+   "alias": "reading due",
+   "condition": "template",
+   "value_template": "{{ (now().timestamp() - as_timestamp(states('input_datetime.gas_reading_time'), 0)) / 86400 >= 4 }}"
+  }
+ ],
+ "actions": [
+  {
+   "action": "notify.mobile_app_adult_phone_1",
+   "data": {
+    "title": "Gas meter reading due",
+    "message": "Read the gas meter (m3, 5 digits and 3 after the decimal point) and enter it in Gas meter reading.",
+    "data": {
+     "tag": "gas_reading_due",
+     "group": "gas-reading"
+    }
+   }
+  }
+ ],
+ "mode": "single"
+}

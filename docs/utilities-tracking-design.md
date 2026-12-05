@@ -240,10 +240,12 @@ records the entry. The operator confirms a wrap before the offset moves.
 
 ### Reminder
 
-- **Weekly**, a notification to Vadim only (the phone target, not the household). The day and
-  time are chosen to be the least intrusive that still gets a reading in within the week.
-- **Missed readings:** if no reading has been accepted for 9 days, the reminder repeats daily
-  until one is entered. A missed week is then a single gap, not a silent one.
+- **Every 4 days** (operator 2026-12-05, "remind me more frequently"; was weekly on Monday plus
+  daily after 9 days): once the last accepted reading is 4 days old, a notification to Vadim only
+  (the phone target, not the household) at 09:00 and again at 19:00, until a reading is entered.
+  The shared tag replaces the previous ask. A reading every 3–4 days closes the degree-day
+  intervals the energy class waits for (`docs/heating-energy-rating.md`), and a missing reading
+  stamp counts as overdue. Cases: `tests/climate/cases.py` *gas reminder: …*.
 
 ### Derivation
 

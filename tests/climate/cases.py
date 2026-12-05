@@ -4421,3 +4421,23 @@ A(case("mode: no dry in the heating season even if asked", "mode", "off",
 A(case("dry takes no setpoint", "needs_temp", "False", {"mode": "dry"}, finding="a dry unit is not chased"))
 A(case("dry keeps the unit's own preset", "want_preset", "none",
        {"mode": "dry", "now_preset": "none"}, finding="presets are cool/heat only (set_preset_mode on OFF turns it ON)"))
+
+
+# Gas reading reminder (operator 2026-12-05: "remind me more frequently"). It was Monday plus daily after
+# 9 days; now it asks at 09:00 and 19:00 once the last accepted reading is 4 days old, until one is
+# entered. A reading every 3-4 days closes the degree-day intervals the energy class waits for.
+GR = "gas_reading_reminder"
+GR_NOW, GR_LAST = "now().timestamp()", "as_timestamp(states('input_datetime.gas_reading_time'), 0)"
+_DAY = 86400
+_T0 = 1796032165   # the 2026-11-30 reading
+
+
+def gr(name, expect, age_days, last=None, finding=""):
+    return dict(name="gas reminder: " + name, automation=GR, expr="reading due", expect=expect, given={},
+                subs={GR_NOW: str(_T0 + age_days * _DAY), GR_LAST: last or str(_T0)}, finding=finding)
+
+
+A(gr("3.9 days: not yet", "False", 3.9, finding="2026-12-05 more often - straddles 4 days"))
+A(gr("4.0 days: due", "True", 4.0, finding="2026-12-05 more often"))
+A(gr("still due on day 5 (asks until entered)", "True", 5.0, finding="2026-12-05 more often"))
+A(gr("never read: due", "True", 1.0, last="as_timestamp('unknown', 0)", finding="a missing stamp asks, never stays silent"))
