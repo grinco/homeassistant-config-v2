@@ -705,6 +705,11 @@ BUGS = [
   lambda t: t.replace("_light_control') == 'on'", "_light_control') != 'x'"), "1792300000003"),
  ("lights: acts after the room is occupied again", "expr2", "stuck",
   lambda t: t.replace("_area_state') == 'off'", "_area_state') != 'x'"), "1792300000003"),
+ # 2026-12-05 gas reminder every 4 days (operator: "remind me more frequently")
+ ("gas reminder: back to the old 9-day wait", "expr2", "reading due",
+  lambda t: t.replace("/ 86400 >= 4", "/ 86400 >= 9"), "gas_reading_reminder"),
+ ("gas reminder: a missing stamp stays silent", "expr2", "reading due",
+  lambda t: t.replace("/ 86400 >= 4", "/ 86400 >= 4 and as_timestamp(states('input_datetime.gas_reading_time'), 0) > 0"), "gas_reading_reminder"),
  # 2026-11-23 leak meter: each row is a mistake the maths invites
  ("leak: outdoor taken at the start only", "expr2", "k",
   lambda t: t.replace("(snap.o + now_o) / 2", "snap.o"), "1792300000020"),
