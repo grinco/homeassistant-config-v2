@@ -2864,3 +2864,112 @@ meter's temperature. Whether that should also move is open until a third thermom
 Tests: `cases.py` *office humidity reads the desk sensor before the meter* and its fallbacks;
 `mutate.py` *office humidity: the meter outranks the desk sensor again* and *the desk sensor
 tier is dropped*.
+
+## v6.4 — humidity: the Away floor follows the wall, and summer dry mode (2026-12-04)
+
+**Asked (operator).** In winter the air is already dry, and an Away setback should not let the
+surfaces cool to the point where water condenses on them: that wets the wall and takes still more
+water out of dry air. In summer, keep humidity at a healthy level even when the room is not hot
+enough to need cooling.
+
+**Decided the same day.** The Away floor is raised on the radiators and, in rooms without a working
+radiator, by the AC. Dry mode turns on at 60 % and off at 55 %, at home and while Away, never in the
+heating season, never with a window open or while someone is sleeping in the room.
+
+### The Away floor
+
+Until now Away held every room at `climate_away_min` (16 °C), whatever the walls needed. The frost
+night target (docs/mould-and-frost-setback.md) already computes, per room, the room temperature that
+keeps the coldest wall under 80 % RH at the coldest hour of the next 12. Away ignored it. On the
+evening this was written (forecast −2.2 °C), the bedroom at 44 % RH needed 18 °C and the office
+17.5 °C: an empty house would have condensed on their walls.
+
+`sensor.climate_away_floor_<room>` is the frost night target with the pet floor read in place of
+the operator's night:
+
+```
+away floor = max(away_min, min(day target, ceil½(required)))
+```
+
+Same wall factor, same 0.75 hold, the same day-target cap (an empty house is never heated past its
+day target), and the same fallbacks: a missing room reading gives the pet floor, a missing pet floor
+gives `None`, and each consumer falls back to `climate_away_min`. The vapour pressure in the formula
+is the room's water content, which does not change as an empty room cools, so the requirement holds
+steady through the Away.
+
+- **Radiators** (`Climate — radiators`): Away heats each zone to its room's away floor.
+- **AC loop**: while Away, a room in the heating season with no working radiator (`has_rad` is false)
+  is heated to its away floor, with the same 0.5 re-entry deadband as comfort heating. No alert: this
+  is not the safety band, which still heats below `climate_away_min` and alerts as before. The window
+  rule and a disabled room still stand the AC down, and `climate_auto` off still turns everything off.
+  The office is the room this is for. Every other room has a radiator.
+
+Copies: the five away floors are the five night targets plus a sixth template line each. `wiring.py`
+fails if an away floor differs from its night target anywhere but the pet-floor read. Because the night
+target is already pinned to its Mould Indicator, that also covers the factor. The same check fails if
+an AC room or radiator zone reads another room's floor or humidity.
+
+### Dry mode
+
+`dry_needed` (AC loop, per room) is true when:
+
+- the house is in the cooling or shoulder season (never heat: heating already dries winter air);
+- the room's humidity (`sensor.climate_humidity_<room>`) is at `input_number.climate_dry_above` (60)
+  or more, or, while the unit is already in dry, above `input_number.climate_dry_until` (55);
+- the room is no more than 1.5 °C under its target to start, or 2 °C while running. Dry cools as it
+  dries, and this guard stops it from chilling a room. The 0.5 °C gap stops it flapping at the limit.
+
+Where it sits in the mode law: a hot room is cooled (cooling dries too); otherwise dry; otherwise the
+air-filter toggle (cool in summer, fan in shoulder). While Away, dry runs the same way; the Away
+branch sits below the window rule, so an open window still wins. Under "Sleeping here" there is no dry:
+dry has no wind-free and is louder than cooling at night. Dry takes no setpoint and leaves the unit's
+preset alone (presets are sent only in cool and heat: `set_preset_mode` on an off unit turns it on).
+
+The two sliders' ranges cannot overlap (`dry above` 58–80, `dry until` 40–57), so an inverted band,
+which would flap every 10 minutes, cannot be set. The ranges do the job a config-health check would
+otherwise do. They sit on the Climate settings view under *Dry mode*.
+
+The loop re-reads humidity on its 10-minute tick, not on every humidity change: drying is slow,
+and five humidity triggers would run the whole loop several times a minute.
+
+**Not covered by cases.** The dry command reaching the unit (`climate.set_hvac_mode: dry` is the
+same call the loop already sends for every mode; all six units list `dry`), the Tado round trip for a
+raised away floor, and how much a room really dries per hour. The decision expressions are covered:
+`cases.py` *away:*, *radiator: away …*, *away floor …*, *dry:* and *mode: … dry …*; `mutate.py`
+*away floor: …* and *dry: …*.
+
+**To watch.** The first frosty Away: the office should heat to its floor and the radiator setpoints
+should follow it. The first humid summer week: how long dry runs, and whether 1.5/2 °C is the right
+chill guard.
+
+### 30-minute inputs for the wall requirement (2026-12-05)
+
+The first evening live, `sensor.climate_away_floor_bedroom` flipped every ~10 s (18.0↔18.5,
+17.0↔18.5). The bedroom's primary sensor reports whole degrees and whole percent and sat on a step
+boundary: its humidity changed 181 times in 2.5 h, its temperature 20↔21. One whole-percent step
+moves the requirement about 0.5 °C and one whole-degree step about 1.5 °C, both past the 0.75 hold,
+which was sized for 0.1 °C meters (review #55 F1). While Away, each flip would have cost a Tado call.
+The frost night target had the same latent flaw; in the bedroom the operator's 21 °C night hid it.
+
+Both families now read `sensor.climate_temp_30min_<room>` and `sensor.climate_humidity_30min_<room>`:
+**statistics** helpers, `average_step` (time-weighted, so a value held for 25 minutes counts for 25),
+30 minutes, last sample kept. Integer dither averages to a steady value and the hold works as
+designed; a real change shows within about half an hour, which is fast enough for walls. The 30-minute
+helpers have no area, so Magic Areas does not average them into the rooms.
+
+Known: a new statistics helper reads `unavailable` until its source reports a fresh value. The kids'
+rooms' humidity means were still unavailable on the first Away, so those floors fell back to the pet floor
+(the documented fallback) until the next reading.
+
+Tests: the night-target and away-floor cases substitute the 30-minute reads (a raw read is an
+unmatched substitution: the suite errors); `mutate.py` *night target: back on the raw (dithering) room
+temperature*, *away floor: back on the raw (dithering) room humidity*.
+
+### The leak meter and the raised floor
+
+The leak meter treats a room that cooled to the Away floor as heated from then on ("kept warm, not
+measured", review #49 F5). It compared against `climate_away_min` + 0.5. A room held at a raised away
+floor would have read airtight. It now compares against the larger of `climate_away_min` and the room's
+own away floor, + 0.5; the corridor has no floor sensor and keeps the pet floor. Cases *leak meter: a
+room held at its raised away floor …*; mutations *leak: a room held at its raised away floor reads
+airtight*, *leak: a low away floor lowers the hold below the pet floor*.

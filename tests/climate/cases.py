@@ -24,6 +24,7 @@ BASE = dict(
     manual_active=False, away=False, enabled=True, house="heat", now_mode="off",
     target=22.0, hyst=1.0, room_hyst=0.5, filter_on=False,
     has_rad=False, night=False, boost=1.5, preheat=False, window_open=False, sleeping=False,
+    away_t=18.0, dry_needed=False,
 )
 
 def case(name, expr, expect, given=None, subs=None, finding=""):
@@ -1993,7 +1994,7 @@ A(case("radiator room at night: the air filter toggle still runs the unit", "mod
 RADS = "1790300000001"
 RBASE = dict(comfort=True, enabled=True, house="heat", away=False, night=False,
              day_t=22.0, night_t=20.0, away_min=18.0, last_cmd=0.0, hold_active=False,
-             z_window=False)
+             z_window=False, away_t=18.0)
 
 
 def rcase(name, expr, expect, given, finding, subs=None):
@@ -3101,11 +3102,14 @@ LEAK = "1792300000020"
 
 
 L_AWAY = "states('input_number.climate_away_min')"
+L_FLOOR = "states('sensor.climate_away_floor_' ~ r)"
 
 
 def leak(name, expr, expect, finding, subs=None, **given):
     if expr == "k" and subs is None:
         subs = {L_AWAY: "'0'"}   # the setpoint exclusion has its own cases; elsewhere it is out of the way
+    if expr == "k":
+        subs = {L_FLOOR: "'unknown'"} | subs   # 2026-12-04: a room's own away floor; its cases set it
     if expr == "k":
         # socket heat has its own cases; a room with no meters and no heat-loss figure is uncorrected
         given = {"rooms_heat": {}, "heat_w": {}, "ua": {}} | given
@@ -3136,6 +3140,24 @@ A(leak("a room that reached the Away setpoint was heated: kept warm", "k", "{'ki
 A(leak("just above the Away setpoint is measured", "k", "{'kid1': 16.1}",
        "the 0.5 C margin straddled from above", subs={L_AWAY: "'16'"},
        snap={"t": 0, "o": 5.0, "T": {"kid1": 21.0}, "C": {}}, now_T={"kid1": 16.6}, now_o=5.0, hours=2))
+# 2026-12-04: Away now holds a room at its own away floor, raised above climate_away_min where its wall
+# needs it. A room held at a raised floor was heated too, and must not read airtight.
+A(leak("a room held at its raised away floor was heated: kept warm", "k", "{'kid1': -1}",
+       "operator 2026-12-04 away floor: the asymptote is the room's own floor",
+       subs={L_AWAY: "'16'", L_FLOOR: "'18'"},
+       snap={"t": 0, "o": 5.0, "T": {"kid1": 21.0}, "C": {}}, now_T={"kid1": 18.4}, now_o=5.0, hours=2))
+A(leak("just above a raised away floor is measured", "k", "{'kid1': 8.1}",
+       "the 0.5 C margin above the room's own floor, straddled from above",
+       subs={L_AWAY: "'16'", L_FLOOR: "'18'"},
+       snap={"t": 0, "o": 5.0, "T": {"kid1": 21.0}, "C": {}}, now_T={"kid1": 18.6}, now_o=5.0, hours=2))
+A(leak("an unknown away floor falls back to climate_away_min", "k", "{'kid1': -1}",
+       "the corridor has no floor sensor; a missing one is the pet floor",
+       subs={L_AWAY: "'16'", L_FLOOR: "'unknown'"},
+       snap={"t": 0, "o": 5.0, "T": {"kid1": 21.0}, "C": {}}, now_T={"kid1": 16.4}, now_o=5.0, hours=2))
+A(leak("a floor below climate_away_min does not lower the hold", "k", "{'kid1': -1}",
+       "the larger of the two holds",
+       subs={L_AWAY: "'16'", L_FLOOR: "'10'"},
+       snap={"t": 0, "o": 5.0, "T": {"kid1": 21.0}, "C": {}}, now_T={"kid1": 16.4}, now_o=5.0, hours=2))
 
 # Socket heat (operator 2026-11-26): "the heat produced by devices when nobody is home - the rack
 # with a few servers in the office, the PoE power supply in the living room". A room with a steady
@@ -3721,6 +3743,10 @@ A(mir("a push without buttons is just its text", "body", "Still on: Corridor Lig
 NT_N, NT_D = "states('input_number.climate_target_night_' ~ room)", "states('input_number.climate_target_day_' ~ room)"
 NT_OM = "states('input_number.climate_outdoor_min_12h')"
 NT_PREV = "this.state"
+# 2026-12-05: the wall requirement reads 30-minute time-weighted means (statistics helpers), not the
+# raw room readings. The bedroom's whole-degree, whole-percent sensor dithers on a step boundary
+# every few seconds, and one step moved the requirement by up to 1.5 C, through the 0.75 hold.
+NT_T, NT_H = "states('sensor.climate_temp_30min_' ~ room)", "states('sensor.climate_humidity_30min_' ~ room)"
 # (title, label, hi just safe, hi just unsafe, hi holding a raised 19.5, hi releasing it)
 NT_ROOMS = (("Climate night target living room", "living", 44.0, 44.5, 44.0, 43.8),
             ("Climate night target office", "office", 44.0, 44.5, 44.0, 43.8),
@@ -3733,7 +3759,7 @@ NT_ROOMS = (("Climate night target living room", "living", 44.0, 44.5, 44.0, 43.
 def nt(title, label, name, expect, n="'19'", d="'23'", ti="'21'", hi="'40'", ot="'0'", om="'-5'", prev="'unknown'",
        finding=""):
     return sensor_case("night target %s: %s" % (label, name), expect,
-                       {NT_N: n, NT_D: d, W_T: ti, W_H: hi, W_OT: ot, NT_OM: om, NT_PREV: prev},
+                       {NT_N: n, NT_D: d, NT_T: ti, NT_H: hi, W_OT: ot, NT_OM: om, NT_PREV: prev},
                        finding=finding, sensor=title)
 
 
@@ -4249,3 +4275,143 @@ for _r, _mins, _damp in _HU_ROOMS:
     A(sensor_case("humidity %s: a fine room's line says OK and its direction" % _alias, "OK · improving",
                   {HU_H: "'45'", HU_M: "'50'", HU_E: "'-19'", HU_MIN: "'3'", HU_V: "'helping'", HU_OT: "'-3.2'"},
                   finding="operator 2026-12-02: OK when fine, the direction always", sensor=_line))
+
+
+# ======================================================================== humidity (2026-12-04)
+# Operator 2026-12-04: "in winter, when I already have dry air, avoid condensation on surfaces while
+# I'm not home; in summer maintain humidity at a healthy level even if the temperature is not high."
+# Decisions the same day: Away floor on the radiators AND the AC (for rooms without a working
+# radiator); dry on at 60 %, off at 55 %; home and Away, never in the heating season, never with a
+# window open or 'Sleeping here', and never chilling a room more than 2 C under its target.
+_AWAY = "operator 2026-12-04: an Away setback must not chill a wall below its 80 % RH line"
+_DRY = "operator 2026-12-04: summer dry mode, 60 % on / 55 % off"
+
+# --- Away floor in the AC loop: rooms with no working radiator (the office) heat to it.
+A(case("away: a room under its wall floor heats", "mode", "heat",
+       {"away": True, "temp": 18.9, "away_t": 19.5}, finding=_AWAY))
+A(case("away: inside the deadband an idle room waits", "mode", "off",
+       {"away": True, "temp": 19.1, "away_t": 19.5}, finding=_AWAY + " - re-entry 0.5 below"))
+A(case("away: a heating room continues up to its wall floor", "mode", "heat",
+       {"away": True, "temp": 19.4, "away_t": 19.5, "now_mode": "heat"}, finding=_AWAY))
+A(case("away: and stops on reaching it", "mode", "off",
+       {"away": True, "temp": 19.5, "away_t": 19.5, "now_mode": "heat"}, finding=_AWAY + " - the exit is reachable"))
+A(case("away: a working radiator holds the floor, the AC stays off", "mode", "off",
+       {"away": True, "temp": 18.9, "away_t": 19.5, "has_rad": True}, finding=_AWAY + " - radiators first"))
+A(case("away: an open window gets no AC floor", "mode", "off",
+       {"away": True, "temp": 18.9, "away_t": 19.5, "window_open": True}, finding="2026-11-24 window rule"))
+A(case("away: a disabled room gets no AC floor", "mode", "off",
+       {"away": True, "temp": 18.9, "away_t": 19.5, "enabled": False}, finding="v4: a disabled room is left alone"))
+A(case("away: comfort off gets no AC floor", "mode", "off",
+       {"away": True, "temp": 18.9, "away_t": 19.5, "comfort": False}, finding="the master switch still wins"))
+A(case("away: no floor outside the heating season", "mode", "off",
+       {"away": True, "temp": 18.9, "away_t": 19.5, "house": "shoulder"}, finding=_AWAY + " - heat only in heat season"))
+A(case("away: below the pet floor the safety branch still heats", "mode", "heat",
+       {"away": True, "temp": 17.0, "away_t": 16.0, "away_min": 18.0}, finding="v3.1 cat floor unchanged"))
+A(case("away: the AC is commanded the wall floor", "want_target", "19.5",
+       {"away": True, "temp": 18.9, "away_t": 19.5}, finding=_AWAY))
+A(case("home: the AC is commanded the room's target", "want_target", "22.0",
+       {"temp": 18.9, "away_t": 19.5}, finding=_AWAY + " - only while Away"))
+A(case("an unknown away floor falls back to the pet floor", "away_t", "18.0",
+       {"away_min": 18.0}, subs={"states(r.away_floor)": "'unknown'"}, finding="no raise from nothing"))
+A(case("the away floor is read from the room's sensor", "away_t", "19.5",
+       {"away_min": 18.0}, subs={"states(r.away_floor)": "'19.5'"}, finding=_AWAY))
+
+# --- Away floor on the radiators.
+A(rcase("radiator: away heats to the room's wall floor", "rad_target", "19.5", {"away": True, "away_t": 19.5},
+        _AWAY))
+A(rcase("radiator: an unknown away floor falls back to the pet floor", "away_t", "18.0", {},
+        "no raise from nothing", subs={"states(r.away_floor)": "'unknown'"}))
+A(rcase("radiator: the away floor is read from the room's sensor", "away_t", "19.5", {}, _AWAY,
+        subs={"states(r.away_floor)": "'19.5'"}))
+
+# --- The away floor sensors: the frost night target's wall physics, with the pet floor in place of
+# the operator's night. Raise only, half degrees, never above the day target, the same hold.
+AF_MIN = "states('input_number.climate_away_min')"
+AF_ROOMS = (("Climate away floor living room", "living"), ("Climate away floor office", "office"),
+            ("Climate away floor bedroom", "bedroom"), ("Climate away floor " + K1["title"], "kid1"),
+            ("Climate away floor " + K2["title"], "kid2"))
+
+
+def af(title, label, name, expect, n="'16'", d="'22'", ti="'21'", hi="'38'", ot="'0'", om="'-5'",
+       prev="'unknown'", finding=_AWAY):
+    return sensor_case("away floor %s: %s" % (label, name), expect,
+                       {AF_MIN: n, NT_D: d, NT_T: ti, NT_H: hi, W_OT: ot, NT_OM: om, NT_PREV: prev},
+                       finding=finding, sensor=title)
+
+
+for _title, _l in AF_ROOMS:
+    A(af(_title, _l, "a safe wall keeps the pet floor", "16.0", hi="'38'", finding=_AWAY + " (need 15.6)"))
+    A(af(_title, _l, "a wall at risk raises it to the next half degree", "16.5", hi="'39'",
+         finding=_AWAY + " (need 16.2): the 80 % line from above"))
+    A(af(_title, _l, "damp and frost: up to the day target, no further", "22.0", hi="'55'", om="'-10'",
+         finding="the cap: an empty house is never heated past its day target"))
+    A(af(_title, _l, "a raised floor holds while the need is within 0.75", "16.5", hi="'38.5'", prev="'16.5'",
+         finding="review #55 F1 hold: need 15.91 against a held 16.5 (release line 15.75)"))
+    A(af(_title, _l, "and is released once the need falls 0.75 below it", "16.0", hi="'38.2'", prev="'16.5'",
+         finding="review #55 F1 hold, other side: need 15.74"))
+    A(af(_title, _l, "mild outdoors: the pet floor", "16.0", hi="'50'", ot="'12'", om="'10'",
+         finding="no raise where the wall is safe"))
+    A(af(_title, _l, "room humidity unknown: the pet floor", "16.0", hi="'unavailable'",
+         finding="no raise from nothing"))
+    A(af(_title, _l, "pet floor unknown: no figure", "None", n="'unavailable'",
+         finding="the consumers keep their own fallback"))
+
+# --- Summer dry mode: when the room's air needs drying.
+A(case("dry: 60 % starts it in the cooling season", "dry_needed", "True",
+       {"house": "cool", "hum": 60.0, "dry_on": 60.0, "dry_off": 55.0}, finding=_DRY))
+A(case("dry: 59.9 % does not", "dry_needed", "False",
+       {"house": "cool", "hum": 59.9, "dry_on": 60.0, "dry_off": 55.0}, finding=_DRY + " - the on line"))
+A(case("dry: a drying room continues above 55 %", "dry_needed", "True",
+       {"house": "cool", "hum": 55.5, "now_mode": "dry", "dry_on": 60.0, "dry_off": 55.0}, finding=_DRY))
+A(case("dry: and stops at 55 %", "dry_needed", "False",
+       {"house": "cool", "hum": 55.0, "now_mode": "dry", "dry_on": 60.0, "dry_off": 55.0},
+       finding=_DRY + " - the off line is reachable"))
+A(case("dry: shoulder season too", "dry_needed", "True",
+       {"house": "shoulder", "hum": 65.0, "dry_on": 60.0, "dry_off": 55.0}, finding=_DRY))
+A(case("dry: never in the heating season", "dry_needed", "False",
+       {"house": "heat", "hum": 75.0, "dry_on": 60.0, "dry_off": 55.0},
+       finding=_DRY + " - winter air is dried by heating, never by the AC"))
+A(case("dry: an idle room 1.5 C under target may start", "dry_needed", "True",
+       {"house": "cool", "hum": 65.0, "temp": 20.5, "target": 22.0, "dry_on": 60.0, "dry_off": 55.0},
+       finding=_DRY + " - the start line of the chill guard"))
+A(case("dry: an idle room 1.6 C under target does not", "dry_needed", "False",
+       {"house": "cool", "hum": 65.0, "temp": 20.4, "target": 22.0, "dry_on": 60.0, "dry_off": 55.0},
+       finding=_DRY + " - never chill a room"))
+A(case("dry: a drying room continues to 2 C under target", "dry_needed", "True",
+       {"house": "cool", "hum": 65.0, "temp": 20.1, "target": 22.0, "now_mode": "dry", "dry_on": 60.0,
+        "dry_off": 55.0}, finding=_DRY + " - the chill guard has a deadband"))
+A(case("dry: and stops at 2 C under", "dry_needed", "False",
+       {"house": "cool", "hum": 65.0, "temp": 20.0, "target": 22.0, "now_mode": "dry", "dry_on": 60.0,
+        "dry_off": 55.0}, finding=_DRY + " - never chill a room"))
+A(case("dry: no humidity reading, no drying", "dry_needed", "False",
+       {"house": "cool", "hum": -1.0, "dry_on": 60.0, "dry_off": 55.0}, finding="no action from nothing"))
+A(case("dry: no temperature reading, no drying", "dry_needed", "False",
+       {"house": "cool", "hum": 70.0, "temp": -999.0, "dry_on": 60.0, "dry_off": 55.0},
+       finding="no action from nothing: -999 fails the chill guard (and the mode chain skips first)"))
+A(case("dry: the room's humidity is read", "hum", "61.0", {}, subs={"states(r.hum)": "'61.0'"}, finding=_DRY))
+A(case("dry: an unknown humidity reads as none", "hum", "-1.0", {}, subs={"states(r.hum)": "'unknown'"},
+       finding="no action from nothing"))
+
+# --- Where dry sits in the mode chain.
+A(case("mode: dry in the cooling season", "mode", "dry",
+       {"house": "cool", "temp": 22.0, "dry_needed": True}, finding=_DRY))
+A(case("mode: a hot room cools rather than dries", "mode", "cool",
+       {"house": "cool", "temp": 24.0, "dry_needed": True}, finding=_DRY + " - cooling dries too"))
+A(case("mode: dry outranks the filter fan in shoulder", "mode", "dry",
+       {"house": "shoulder", "dry_needed": True, "filter_on": True}, finding=_DRY))
+A(case("mode: dry in shoulder", "mode", "dry", {"house": "shoulder", "dry_needed": True}, finding=_DRY))
+A(case("mode: dry while Away", "mode", "dry",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "away": True}, finding=_DRY + " - home and Away"))
+A(case("mode: no dry with the window open", "mode", "off",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "window_open": True}, finding=_DRY))
+A(case("mode: no dry while Away with the window open", "mode", "off",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "window_open": True, "away": True}, finding=_DRY))
+A(case("mode: no dry while 'Sleeping here'", "mode", "off",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "sleeping": True}, finding=_DRY + " - louder than wind-free"))
+A(case("mode: no dry in a disabled room", "mode", "off",
+       {"house": "cool", "temp": 22.0, "dry_needed": True, "enabled": False}, finding="v4"))
+A(case("mode: no dry in the heating season even if asked", "mode", "off",
+       {"house": "heat", "temp": 23.0, "dry_needed": True}, finding=_DRY + " - the chain never dries in heat"))
+A(case("dry takes no setpoint", "needs_temp", "False", {"mode": "dry"}, finding="a dry unit is not chased"))
+A(case("dry keeps the unit's own preset", "want_preset", "none",
+       {"mode": "dry", "now_preset": "none"}, finding="presets are cool/heat only (set_preset_mode on OFF turns it ON)"))

@@ -750,7 +750,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target living room",
-    "state": "{% set room = 'living_room' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'living_room' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -762,7 +762,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target office",
-    "state": "{% set room = 'office' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'office' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -774,7 +774,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target bedroom",
-    "state": "{% set room = 'bedroom' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'bedroom' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -786,7 +786,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target kid1",
-    "state": "{% set room = 'kid1' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'kid1' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -798,10 +798,230 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate night target kid2",
-    "state": "{% set room = 'kid2' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state": "{% set room = 'kid2' %}{% set f = 1.43 %}{% set n = states('input_number.climate_target_night_' ~ room) %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate away floor living room",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate away floor living room",
+    "state": "{% set room = 'living_room' %}{% set f = 1.43 %}{% set n = states('input_number.climate_away_min') %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate away floor office",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate away floor office",
+    "state": "{% set room = 'office' %}{% set f = 1.43 %}{% set n = states('input_number.climate_away_min') %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate away floor bedroom",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate away floor bedroom",
+    "state": "{% set room = 'bedroom' %}{% set f = 1.43 %}{% set n = states('input_number.climate_away_min') %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate away floor kid1",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate away floor kid1",
+    "state": "{% set room = 'kid1' %}{% set f = 1.43 %}{% set n = states('input_number.climate_away_min') %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate away floor kid2",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate away floor kid2",
+    "state": "{% set room = 'kid2' %}{% set f = 1.43 %}{% set n = states('input_number.climate_away_min') %}{% set d = states('input_number.climate_target_day_' ~ room) %}{% set ti = states('sensor.climate_temp_30min_' ~ room) %}{% set hi = states('sensor.climate_humidity_30min_' ~ room) %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set om = states('input_number.climate_outdoor_min_12h') %}{% if not is_number(n) %}{{ none }}{% elif not (is_number(d) and is_number(ti) and is_number(hi) and hi | float > 0) or not (is_number(ot) or is_number(om)) %}{{ n | float }}{% else %}{% set te = [ot, om] | select('is_number') | map('float') | min %}{% set ti = ti | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * (hi | float) / 100 %}{% set x = log(pv / 0.8 / 6.112) %}{% set ts = 243.5 * x / (17.67 - x) %}{% set req = te + f * (ts - te) %}{% set c = [n | float, [d | float, (req * 2) | round(0, 'ceil') / 2] | min] | max %}{% set p = this.state %}{% if is_number(p) and c < p | float and req > p | float - 0.75 %}{{ [n | float, [d | float, p | float] | min] | max }}{% else %}{{ c }}{% endif %}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate temp 30min living room",
+   "options": {
+    "entity_id": "sensor.climate_temp_living_room",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate temp 30min living room",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate temp 30min office",
+   "options": {
+    "entity_id": "sensor.climate_temp_office",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate temp 30min office",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate temp 30min bedroom",
+   "options": {
+    "entity_id": "sensor.climate_temp_bedroom",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate temp 30min bedroom",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate temp 30min kid1",
+   "options": {
+    "entity_id": "sensor.climate_temp_kid1",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate temp 30min kid1",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate temp 30min kid2",
+   "options": {
+    "entity_id": "sensor.climate_temp_kid2",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate temp 30min kid2",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate humidity 30min living room",
+   "options": {
+    "entity_id": "sensor.climate_humidity_living_room",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate humidity 30min living room",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate humidity 30min office",
+   "options": {
+    "entity_id": "sensor.climate_humidity_office",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate humidity 30min office",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate humidity 30min bedroom",
+   "options": {
+    "entity_id": "sensor.climate_humidity_bedroom",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate humidity 30min bedroom",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate humidity 30min kid1",
+   "options": {
+    "entity_id": "sensor.climate_humidity_kid1",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate humidity 30min kid1",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
+   }
+  },
+  {
+   "domain": "statistics",
+   "title": "Climate humidity 30min kid2",
+   "options": {
+    "entity_id": "sensor.climate_humidity_kid2",
+    "keep_last_sample": true,
+    "max_age": {
+     "minutes": 30
+    },
+    "name": "Climate humidity 30min kid2",
+    "percentile": 50.0,
+    "precision": 2.0,
+    "sampling_size": 2000.0,
+    "state_characteristic": "average_step"
    }
   },
   {
