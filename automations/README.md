@@ -139,22 +139,32 @@ disarm". (Issue #7.)
 
 That note fires only on a *change* to unlocked. On 2026-12-05 the house was armed Away with
 the door already unlocked, and it stayed unlocked for two hours with nothing said. This
-locks it, on three triggers:
+locks it, on four triggers:
 
 - the house becomes armed Away;
 - the door closes (10 s) while armed Away, for someone who arms and then walks out;
-- the lock has sat unlocked for 5 minutes while armed Away.
+- the lock has sat unlocked for 5 minutes while armed Away;
+- a **watchdog** after 10 minutes armed Away (review #103 F1). Every other run tries to lock only
+  when the lock reads `unlocked`. A lock that reads `unavailable`, `unknown` or `jammed` at arm
+  time would make them all exit silently, which is the incident again. The watchdog says so
+  whenever the door is not `locked` for any reason, and names what the lock and door read.
 
-It only throws the bolt when the lock's own contact reads closed and the panel's entrance zone
-does not read open. An unavailable panel zone does not block it; the lock contact is still
-required. It waits up to 60 s for `locked` and tries once more, but only while the door is
-still closed and the house still armed Away. If the door is still not locked (jammed, offline
-or refused), both adults get a time-sensitive note. It is not gated on `zone.home`: a phone
-still counted home for a minute after the door shuts must not keep the door unlocked.
-Someone coming home unlocks and opens within seconds, well inside the 5-minute window. If
-they shut the door before disarming, the door locks behind them, which is harmless from
-the inside. `single`, `silent`: the three triggers can land together on one arm, and one
-run covers them all.
+It only throws the bolt when the lock reads `unlocked`, its own contact reads closed and the
+panel's entrance zone does not read open. An unavailable panel zone does not block it; the lock
+contact is still required. It waits up to 60 s for `locked` and tries once more, but only while
+the door is still closed and the house still armed Away. A failed attempt tells both adults at
+once (time-sensitive, tag `door-lock-away`, separate from the while-away note's tag because it
+is a different fact).
+
+It is not gated on `zone.home`: a phone still counted home for a minute after the door shuts
+must not keep the door unlocked. Someone coming home unlocks and opens within seconds, well
+inside the 5-minute window. If they shut the door before disarming, the 10-second close trigger
+locks it behind them. That is harmless from the inside (thumbturn) and accepted.
+
+`single`, `silent`: the triggers can land together on one arm, and one run (at most about
+2 minutes) covers them. A close dropped during a run is caught by the 5-minute trigger or the
+watchdog. Accepted: a Home Assistant restart resets the `for` clocks, so the 5-minute and
+watchdog triggers measure from the restart and not from the arm.
 
 ## `house-everyone-left.json`
 
