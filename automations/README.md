@@ -163,7 +163,9 @@ locks it behind them. That is harmless from the inside (thumbturn) and accepted.
 
 `single`, `silent`: the triggers can land together on one arm, and one run (at most about
 2 minutes) covers them. A close dropped during a run is caught by the 5-minute trigger or the
-watchdog. Accepted: a Home Assistant restart resets the `for` clocks, so the 5-minute and
+watchdog. A failed attempt and the later watchdog can both send a note; they share the tag, so
+the phone shows the newer one. A lock that is already jammed or offline at arm time is first
+said at the watchdog, 10 minutes in. Accepted: a Home Assistant restart resets the `for` clocks, so the 5-minute and
 watchdog triggers measure from the restart and not from the arm.
 
 ## `house-everyone-left.json`
