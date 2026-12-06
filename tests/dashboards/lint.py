@@ -320,6 +320,10 @@ Checks, each one written because something it catches actually shipped:
                          rules as badges that never display, so it shows exactly when the tiles
                          do (a fine room's line is empty). No second "Environment" title. Operator, 2026-12-02: the line moved off the Home room cards,
                          where it looked wrong, to the room pages.
+  C52 co2-resolved      a card reads CO2 from the rooms' resolved sensors (sensor.climate_co2_<room>),
+                         never by sweeping states.sensor for the carbon_dioxide device class:
+                         that also catches each meter's raw entity and the CO2 window detector's
+                         two statistics maxima, and named the bedroom four times (2026-12-06).
   C7 compact-layout      the vg_stat family is two lines tall, so it gets
                          `rows: 1` (56px), not `rows: 2` (120px) with half the
                          card empty; `columns` stays on the 6/12/full ladder so
@@ -2097,6 +2101,17 @@ def main():
                     bad.append("%s: a visible badge on %d room page(s): %s" % (lid, len(shown), shown))
             if bad:
                 fail("C51", "%s: a room's humidity line is not a badge on its Environment heading" % label, bad)
+
+        # C52 - CO2 is read from the rooms' resolved sensors, not by device class (2026-12-06). The
+        # carbon_dioxide class also covers each meter's raw entity and the CO2 window detector's two
+        # statistics maxima, so a class sweep named the bedroom four times on Home's banner.
+        swept = []
+        for path, card in cards(views, label):
+            text = own_text(card)
+            if "states.sensor" in text and re.search(r"['\"]carbon_dioxide['\"]", text):
+                swept.append("%s finds CO2 by device class" % path)
+        if swept:
+            fail("C52", "%s: a CO2 reading counts a meter's raw entity or a statistics helper as a room" % label, swept)
 
         # C6 - no scratch keys
         debris = ["%s/views/%d %r" % (label, i, k)

@@ -343,6 +343,82 @@ def _as_list(v):
     return v if isinstance(v, list) else [v] if v else []
 
 
+CO2_ROOM = re.compile(r"\{% set room = '([a-z0-9_]+)' %\}")
+CO2_MAXIMA = {"_max_3min": 3, "_max_20min": 20}
+
+
+def co2_window_inputs(tpls=None, entries=None, entities=None):
+    """Each CO2 window detector's two maxima exist: statistics value_max over its room's resolved CO2,
+    3 and 20 minutes. They are config-flow helpers outside the repo, and the detector reads them by a
+    concatenated id, so a missing or mis-set one makes it read false for ever, silently (review
+    2026-12-06 of the bedroom copy). Returns a list of problems."""
+    import os
+    if tpls is None:
+        tpls = {t: v for t, v in harness.load_sensor_templates().items()
+                if t.startswith("Climate CO2 window ") and "::" not in t}
+    try:
+        if entries is None:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+        if entities is None:
+            with io.open(os.path.join(os.path.dirname(harness.ENTRIES), "core.entity_registry"),
+                         encoding="utf-8") as fh:
+                entities = json.load(fh)["data"]["entities"]
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live registries: %s" % exc]
+    stats = {e["entry_id"]: e.get("options") or {} for e in entries if e.get("domain") == "statistics"}
+    owner = {e["entity_id"]: e.get("config_entry_id") for e in entities if not e.get("disabled_by")}
+    out = []
+    for title, tpl in sorted(tpls.items()):
+        m = CO2_ROOM.search(tpl)
+        if not m:
+            out.append("%s has no room header" % title)
+            continue
+        room = m.group(1)
+        for suffix, minutes in sorted(CO2_MAXIMA.items()):
+            eid = "sensor.climate_co2_%s%s" % (room, suffix)
+            opts = stats.get(owner.get(eid))
+            if opts is None:
+                out.append("%s: %s is missing or not a statistics helper" % (title, eid))
+                continue
+            age = opts.get("max_age") or {}
+            try:
+                got = float(age.get("hours", 0)) * 60 + float(age.get("minutes", 0))
+            except (TypeError, ValueError):
+                got = None
+            if (opts.get("entity_id") != "sensor.climate_co2_" + room
+                    or opts.get("state_characteristic") != "value_max" or got != minutes):
+                out.append("%s: %s is not the %d-minute maximum of sensor.climate_co2_%s"
+                           % (title, eid, minutes, room))
+    return out
+
+
+def co2_window_inputs_selftest():
+    """The check must catch a missing maximum and a wrong window, and pass a correct pair."""
+    tpl = {"Climate CO2 window x": "{% set room = 'x' %}..."}
+    good_entries = [{"entry_id": "a", "domain": "statistics", "options": {
+                        "entity_id": "sensor.climate_co2_x", "state_characteristic": "value_max",
+                        "max_age": {"minutes": 3}}},
+                    {"entry_id": "b", "domain": "statistics", "options": {
+                        "entity_id": "sensor.climate_co2_x", "state_characteristic": "value_max",
+                        "max_age": {"hours": 0, "minutes": 20, "seconds": 0}}}]
+    ents = [{"entity_id": "sensor.climate_co2_x_max_3min", "config_entry_id": "a"},
+            {"entity_id": "sensor.climate_co2_x_max_20min", "config_entry_id": "b"}]
+    out = []
+    if co2_window_inputs(tpl, good_entries, ents):
+        out.append("flags a correct pair: %s" % co2_window_inputs(tpl, good_entries, ents))
+    if not co2_window_inputs(tpl, good_entries, ents[:1]):
+        out.append("does not catch a missing 20-minute maximum")
+    wrong = [dict(good_entries[0]), dict(good_entries[1], options=dict(good_entries[1]["options"], max_age={"minutes": 10}))]
+    if not co2_window_inputs(tpl, wrong, ents):
+        out.append("does not catch a 10-minute window where 20 is needed")
+    mean = [dict(good_entries[0], options=dict(good_entries[0]["options"], state_characteristic="mean")),
+            good_entries[1]]
+    if not co2_window_inputs(tpl, mean, ents):
+        out.append("does not catch a mean where a maximum is needed")
+    return out
+
+
 def co2_window_no_flag_selftest():
     """The check must fail on the shapes it guards against, and pass a binary signal that is no flag."""
     bad = ["{% set trv_w = 'binary_sensor.x_window' %}{{ states(trv_w) == 'on' }}",
@@ -584,6 +660,11 @@ def leak_meter_heat():
     with io.open(dreg, encoding="utf-8") as fh:
         dev_area = {d["id"]: d.get("area_id") for d in json.load(fh)["data"]["devices"]}
     known = {e["entity_id"] for e in ents}
+    # 2026-12-06: the rooms are the keys of ua (temp_base, snap_json). A key whose climate_temp_
+    # sensor does not exist would drop that room from every run without a word.
+    for room in ua:
+        if "sensor.climate_temp_" + room not in known:
+            out.append("ua names %s, but sensor.climate_temp_%s does not exist" % (room, room))
     for room, m in heat.items():
         for eid in list(m.get("add") or []) + list(m.get("sub") or []) + ([m["ac"]] if m.get("ac") else []):
             if eid not in known:
@@ -1070,6 +1151,13 @@ def main():
     if placed:
         return 1
     print("  Magic Areas and the lighting templates read only placed, existing devices")
+
+    co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
+    for p in co2_inputs:
+        print("  CO2 WINDOW IN   %s" % p)
+    if co2_inputs:
+        return 1
+    print("  every CO2 window detector has its room's 3- and 20-minute maxima")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:

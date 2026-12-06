@@ -794,15 +794,40 @@
      }
     },
     {
+     "type": "custom:button-card",
+     "entity": "sensor.climate_co2_bedroom",
+     "name": "CO₂ bedroom",
+     "template": "vg_meter",
+     "variables": {
+      "max": 2000,
+      "tint": "green"
+     },
+     "styles": {
+      "icon": [
+       {
+        "color": "green"
+       }
+      ]
+     },
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": 1
+     }
+    },
+    {
      "type": "markdown",
      "grid_options": {
       "columns": "full"
      },
      "entity_id": [
       "sensor.climate_co2_living_room",
-      "sensor.climate_co2_office"
+      "sensor.climate_co2_office",
+      "sensor.climate_co2_bedroom"
      ],
-     "content": "{% set ns = namespace(worst = -1, room = '') %}{% for r, n in [('living_room','Living room'), ('office','Office')] %}{% set v = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if v > ns.worst %}{% set ns.worst = v %}{% set ns.room = n %}{% endif %}{% endfor %}{% if ns.worst < 0 %}No CO₂ reading.{% elif ns.worst >= 1400 %}**{{ ns.room }} {{ ns.worst | int }} ppm — open a window.**{% elif ns.worst >= 1000 %}**{{ ns.room }} {{ ns.worst | int }} ppm** — stuffy{% else %}Highest {{ ns.room }} {{ ns.worst | int }} ppm — fresh{% endif %}\n\n<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nBelow 1000 ppm the air is fresh. From 1000 ppm a room is stuffy, the usual sign it has been shut too long: worth airing. From 1400 ppm, open a window.\n\n</details>"
+     "content": "{% set ns = namespace(worst = -1, room = '') %}{% for r, n in [('living_room','Living room'), ('office','Office'), ('bedroom','Bedroom')] %}{% set v = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if v > ns.worst %}{% set ns.worst = v %}{% set ns.room = n %}{% endif %}{% endfor %}{% if ns.worst < 0 %}No CO₂ reading.{% elif ns.worst >= 1400 %}**{{ ns.room }} {{ ns.worst | int }} ppm — open a window.**{% elif ns.worst >= 1000 %}**{{ ns.room }} {{ ns.worst | int }} ppm** — stuffy{% else %}Highest {{ ns.room }} {{ ns.worst | int }} ppm — fresh{% endif %}\n\n<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nBelow 1000 ppm the air is fresh. From 1000 ppm a room is stuffy, the usual sign it has been shut too long: worth airing. From 1400 ppm, open a window.\n\n</details>"
     },
     {
      "type": "custom:mini-graph-card",
@@ -817,6 +842,11 @@
        "entity": "sensor.climate_co2_office",
        "name": "Office",
        "color": "#3f51b5"
+      },
+      {
+       "entity": "sensor.climate_co2_bedroom",
+       "name": "Bedroom",
+       "color": "#e91e63"
       }
      ],
      "hours_to_show": 24,

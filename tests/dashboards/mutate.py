@@ -817,6 +817,15 @@ def m_battery_hand_computed(d):
     return "C29"
 
 
+def m_co2_by_device_class(d):
+    """2026-12-06: Home's banner swept every carbon_dioxide sensor: raw meters and max helpers too."""
+    doc = _cfg(d, LOV)
+    _needs_attention(doc)["cards"].append(
+        {"type": "markdown", "content": "{% for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','carbon_dioxide') %}{{ s.name }}{% endfor %}"})
+    _save(d, LOV, doc)
+    return "C52"
+
+
 def m_battery_gate_dropped(d):
     """Needs attention no longer opens for a low battery: the 2026-10-20 leak sensor at 15 %."""
     doc = _cfg(d, LOV)
@@ -1370,6 +1379,7 @@ def m_agg_exclusion_dropped(d):
     return "C20"
 
 MUTATIONS = [
+    ("CO2 counted by device class", m_co2_by_device_class),
     ("a media twin is visible again", m_media_twin_unhidden),
     ("a rooted Echo shows as two players", m_echo_twin_unhidden),
     ("an aggregate exclusion is dropped", m_agg_exclusion_dropped),

@@ -1112,8 +1112,16 @@ A(sensor_case("a dead CO2 source yields nothing, not a fabricated number", "",
 A(sensor_case("office CO2 resolves from its BLE meter", "1031",
               {CO2_OF_SRC: "'1031'"}, sensor=CO2_OF,
               finding="proven mapping: 5fe9 is the office"))
+CO2_BR = "Climate co2 bedroom"
+CO2_BR_SRC = "states('sensor.bedroom_meter_co2_carbon_dioxide')"
+A(sensor_case("bedroom CO2 resolves from its own meter", "961",
+              {CO2_BR_SRC: "'961'"}, sensor=CO2_BR,
+              finding="2026-12-06: the bedroom gains a CO2 meter (mould-riskiest room, fastest to cool)"))
+A(sensor_case("a dead bedroom CO2 meter yields nothing", "",
+              {CO2_BR_SRC: "'unavailable'"}, sensor=CO2_BR,
+              finding="absence is not a reading: health risk, leak meter and banner all skip it"))
 
-# The health-risk sensor gains CO2. It iterates five rooms but only two have a meter,
+# The health-risk sensor gains CO2. It iterates five rooms but only three have a meter (2026-12-06),
 # so a missing reading must never fire it -- the same shape as the existing temp/humidity
 # guard. Substituting the whole states(...) call sets every room at once, which is what
 # these cases want.
@@ -1145,7 +1153,7 @@ A(hr("CO2 above the impairment line is a risk", "True", "22", "45", "1500",
 A(hr("CO2 just below the line is not", "False", "22", "45", "1399",
      finding="boundary - the threshold must be an inequality, not a vibe"))
 A(hr("a missing CO2 reading never fires it", "False", "22", "45", "unavailable",
-     finding="only 2 of the 5 rooms have a meter; absence must not read as danger"))
+     finding="only 3 of the 5 rooms have a meter; absence must not read as danger"))
 A(hr("CO2 does not mask a humidity risk", "True", "22", "70", "500",
      finding="the existing mould check must survive the addition"))
 A(hr("CO2 does not mask a cold-room risk", "True", "14", "45", "500",
@@ -3305,6 +3313,28 @@ A(leak("one of its sensors unreadable: the room has no reading", "room_t",
 A(leak("a single-sensor room unreadable has no reading", "room_t", "{'corridor': None}",
        "unavailable is not cold", temp_base={"corridor": "unknown"}, room_temps=_RT, temp_reads={}))
 
+# 2026-12-06: the rooms are the flat's rooms (ua), not every sensor whose id starts with the prefix.
+# The 30-min temperature statistics and the CO2 window detector's max helpers share the prefixes; the
+# 05.12 verdict listed "living_room_max_20min" as a room and the snapshot grew toward its 255-char cap.
+_SENSORS = [{"entity_id": "sensor.climate_temp_kid1", "state": "20.9"},
+            {"entity_id": "sensor.climate_temp_30min_kid1", "state": "20.8"},
+            {"entity_id": "sensor.climate_temp_30min_max_kid1", "state": "21.4"},
+            {"entity_id": "sensor.climate_temp_outdoor", "state": "3"},
+            {"entity_id": "sensor.climate_co2_living_room", "state": "612"},
+            {"entity_id": "sensor.climate_co2_living_room_max_20min", "state": "640"},
+            {"entity_id": "sensor.climate_co2_living_room_max_3min", "state": "615"},
+            {"entity_id": "sensor.climate_co2_bedroom", "state": "1011"},
+            {"entity_id": "sensor.climate_co2_bedroom_max_20min", "state": "1100"}]
+A(leak("a statistics helper with the temperature prefix is not a room", "temp_base", "{'kid1': '20.9'}",
+       "2026-12-06: climate_temp_30min_<room> and _30min_max_<room> were read as rooms",
+       subs={"states.sensor": repr(_SENSORS)}, ua={"kid1": 9, "living_room": 61}))
+A(leak("the snapshot holds the flat's rooms only", "snap_json",
+       '{"t":0,"o":3.0,"T":{"kid1":20.9},"C":{"living_room":612,"bedroom":1011}}',
+       "2026-12-06: the 05.12 verdict listed living_room_max_20min as a room; the snapshot's 255-char cap",
+       subs={"states.sensor": repr(_SENSORS), "as_timestamp(now())": "0",
+             "states('sensor.climate_temp_outdoor')": "'3'"},
+       ua={"kid1": 9, "living_room": 61, "bedroom": 22}, room_t={"kid1": 20.9}))
+
 # heat_now: per metered room, [net kWh, AC kWh] from meter_vals (each meter's state, read once)
 _HROOMS = {"office": {"add": ["m.rack", "m.out"], "sub": ["m.in"], "ac": "m.ac"},
            "kid2": {"add": [], "sub": [], "ac": "m.ac2"}, "corridor": {"add": ["m.l"], "sub": [], "ac": ""}}
@@ -3771,7 +3801,10 @@ def cw(title, name, expect, c="'800'", m="'800'", ot="'4'", finding=""):
                        {CW_C: c, CW_M: m, CW_OT: ot}, finding=finding, sensor=title)
 
 
-for _title in ("Climate CO2 window living room", "Climate CO2 window office"):
+# 2026-12-06: the bedroom gains a CO2 meter. It already has the VOC detector (valve-led, the one the
+# airing counter, the push and the AC loop read), so its CO2 copy feeds nothing: it is the bench where
+# the provisional CO2 rule is checked against the graduated one, airing by airing.
+for _title in ("Climate CO2 window living room", "Climate CO2 window office", "Climate CO2 window bedroom"):
     A(cw(_title, "a steady room", "False", finding="no fall, no window"))
     A(cw(_title, "aired: 900 to 600 ppm", "True", m="'900'", c="'600'", finding="62 % of the excess"))
     A(cw(_title, "a 99 ppm fall is noise", "False", m="'600'", c="'501'", finding="the fall from below"))
