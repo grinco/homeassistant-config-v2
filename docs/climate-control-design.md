@@ -591,7 +591,7 @@ discard the restored value on every HA restart and silently reset the operator's
 | Safety master | `input_boolean.climate_safety_always` | on |
 | Per room, enable | `input_boolean.climate_room_<room>` ×5 | on for Living room / Office |
 | Per room, air filter | `input_boolean.climate_air_filter_<room>` ×5 | off |
-| Per room, AC at night (v6.5) | `input_boolean.climate_ac_night_<room>` ×5 | off (a room without a radiator counts as on) |
+| Per room, AC at night (v6.5) | `input_boolean.climate_ac_night_<room>` ×5 | off (a room without a radiator heats at night regardless) |
 | Per room, day target | `input_number.climate_target_day_<room>` ×5 | 22 °C |
 | Per room, night target | `input_number.climate_target_night_<room>` ×5 | 20 °C |
 | House mode | `input_number.climate_heat_below_outdoor` | 17 °C |
@@ -3020,18 +3020,23 @@ opt-in"*). Comfort cooling and dry, in the cooling and shoulder seasons, need th
 cool:     temp > target + hyst and (ac_night or not night)  -> cool
           dry_needed and (ac_night or not night)            -> dry
 shoulder: dry_needed and (ac_night or not night)            -> dry
-ac_night := is_state(r.ac_night, 'on') or r.rad == ''
+ac_night := is_state(r.ac_night, 'on')
 ```
 
-**A room with no radiator is always opted in** (operator: *"the option must be on for rooms without
-radiators unless 'someone is sleeping here' overrides it"*). That is the office. "Without a radiator"
-is the room map's static `r.rad`, not the dynamic `has_rad`: in summer every valve is off, and the
-dynamic flag would make every room count as radiator-less and cool it at night. "Sleeping here"
-still stops it, since it sits above in the mode law. A radiator room whose valve is offline in winter
-keeps the v6 fallback ("heat it with air, even at night"); that fallback does not need the toggle.
-The sentinel is exactly `''` in the room map (checked live: only the office). The forced-on half of
-`ac_night` reaches the heating branch only through `has_rad`, so a radiator-less room's night heating is
-unchanged; keep that in mind before touching the heating branch (review #106 round 2).
+**Heating in a room without a radiator is opt-out; cooling and dry are always opt-in** (operator, same
+day, after two drafts: *"opt out only for heating. cooling and drying is always opt in"*). So:
+
+| At night | Room without a radiator (the office) | Radiator room |
+|---|---|---|
+| Heating | runs, as in v6 ("heat it with air, even at night"); Sleeping here or the room's Auto switch stops it | opt-in (toggle) |
+| Cooling, dry | opt-in (toggle) | opt-in (toggle) |
+
+The rule reads only the toggle, `ac_night := is_state(r.ac_night, 'on')`, and every toggle starts off.
+In the office the toggle therefore governs cooling and dry only. When a valve is fitted to a room and
+added to the room map (`rad`), its night heating becomes opt-in through the same toggle. A radiator
+room whose valve is offline in winter keeps the v6 fallback, which needs no toggle. Two drafts the same
+day were withdrawn: forcing the office on from the room map (`or r.rad == ''`), and an opt-out
+toggle defaulting on, which would also have cooled the office at night.
 
 **Not gated:** the air-filter and morning warm-up toggles (each an opt-in of its own), Away (dry and
 the Away floor: the house is empty), and the frost and 18–30 °C safety band. On a hot night a room
@@ -3046,7 +3051,6 @@ trade the operator opts into per room. The night target itself is unchanged; a r
 enough by its sensor stays off either way.
 
 Tests: `cases.py` *AC at night: …*, *night cooling: …*, *night dry: …*, *night: …* (entry and stop edges
-straddled, each guard that still outranks it, the day rule unchanged, the no-radiator room opted in,
+straddled, each guard that still outranks it, the day rule unchanged, the no-radiator room needing it to cool,
 the toggle read); `mutate.py` *AC at night: …* and *night: …* (ignored, falls into the boost band,
-lifts Sleeping here, lifts the day boost, never read, cooling or dry ungated, filter gated, the
-no-radiator room needing the toggle).
+lifts Sleeping here, lifts the day boost, never read, cooling or dry ungated, filter gated).

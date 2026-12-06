@@ -2061,6 +2061,9 @@ A(case("night cooling: Sleeping here still stops an opted-in room", "mode", "off
        finding="operator 2026-12-06: unless someone is sleeping here"))
 A(case("night: Away dry is not gated by the opt-in", "mode", "dry",
        cooln({"temp": 24.0, "dry_needed": True, "away": True}), finding="Away means the house is empty"))
+A(case("night cooling: a room without a radiator needs the opt-in to cool", "mode", "off",
+       cooln({"temp": 26.0, "ac_night": False, "has_rad": False}),
+       finding="operator 2026-12-06: cooling and dry are always opt-in"))
 A(case("night: a room without a radiator still heats without the opt-in", "mode", "heat",
        {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": False, "has_rad": False},
        finding="operator 2026-10-11: no valve, heat with air even at night, otherwise we'll freeze"))
@@ -2073,12 +2076,10 @@ A(case("AC at night: a room without a radiator, opt-in off, heats the same", "mo
        {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": False},
        finding="review #106 F2: twin of the case above"))
 A(case("the room's AC-at-night toggle is read", "ac_night", "True", {},
-       subs={"is_state(r.ac_night, 'on')": "true", "r.rad": "'climate.v'"}, finding="per-room input_boolean"))
-A(case("the room's AC-at-night toggle off reads off", "ac_night", "False", {},
-       subs={"is_state(r.ac_night, 'on')": "false", "r.rad": "'climate.v'"}, finding="per-room input_boolean"))
-A(case("a room with no radiator configured is always opted in", "ac_night", "True", {},
-       subs={"is_state(r.ac_night, 'on')": "false", "r.rad": "''"},
-       finding="operator 2026-12-06: the option must be on for rooms without radiators"))
+       subs={"is_state(r.ac_night, 'on')": "true"}, finding="per-room input_boolean"))
+A(case("the room's AC-at-night toggle off reads off, radiator or not", "ac_night", "False", {},
+       subs={"is_state(r.ac_night, 'on')": "false"},
+       finding="operator 2026-12-06: cooling and dry are always opt-in, radiator or not"))
 
 # The radiator automation (id 1790300000001): what each Tado zone should be set to, and whether
 # that needs a command.  Tado's cloud quota is small on the free plan, so a command goes out only
