@@ -394,7 +394,7 @@ The two rooms with a CO2 meter have no VOC sensor, and the moisture rule does no
 than the flat mean, not aired. The usable signal is CO2 falling fast. `binary_sensor.climate_co2_window_<room>`
 is on when the reading is at least 100 ppm **and** at least 50 % (30 % until 2026-12-06) of its excess
 over outdoor air (420 ppm) below its 20-minute maximum (`sensor.climate_co2_<room>_max_20min`, a statistics helper),
-with outdoor air below 12 °C; the living room's thermostat window flag also opens it. 5 min off-delay.
+with outdoor air below 12 °C. 5 min off-delay.
 Missing inputs read closed. A person leaving with the door open decays the excess by roughly 15 % in
 20 min; an open window takes most of it. In the backtest this rule fired about 10 times in 10 days in
 the living room and 15 in the office, with no record yet of which were real airings.
@@ -428,4 +428,8 @@ Two changes:
   first logged one.
 - Backtest 26.11-05.12 on the recorded readings: the old rule fired 7 times (all glitches or the leak),
   the new one never.
-The thermostat flag is unchanged; whether to keep trusting it in the living room is open.
+**The thermostat flag is no longer read (operator, 2026-12-06).** Both of its openings this week were
+false, so the CO2 detectors read the air only; the office never had a flag. `run.py` would miss a
+removed read, so `tests/climate/wiring.py` fails if a CO2 window template reads a window flag again.
+The climate loop and the radiator automation still read the flag, on purpose: the thermostat acts on
+its own flag (it shuts its valve), and HA must not fight it or call it a person.

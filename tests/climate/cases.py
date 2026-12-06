@@ -3759,12 +3759,14 @@ for _title in ("Climate window bedroom", "Climate window " + K1["title"]):
 # this rule was calibrated on was the same glitch (753, 557, 689, 747 ppm in four minutes): no real
 # airing is on record here. A window open in winter changes most of a room's air within minutes.
 CW_C, CW_M = "states('sensor.climate_co2_' ~ room ~ '_max_3min')", "states('sensor.climate_co2_' ~ room ~ '_max_20min')"
-CW_OT, CW_TW = "states('sensor.climate_temp_outdoor')", "states(trv_w)"
+CW_OT = "states('sensor.climate_temp_outdoor')"
+# 2026-12-06 operator: the living-room thermostat's window flag is no longer trusted (two openings in
+# a week, no window). The detectors read the air only; wiring.py checks no flag read comes back.
 
 
-def cw(title, name, expect, c="'800'", m="'800'", ot="'4'", tw="'off'", finding=""):
+def cw(title, name, expect, c="'800'", m="'800'", ot="'4'", finding=""):
     return sensor_case("co2 window %s: %s" % (title[len("Climate CO2 window "):], name), expect,
-                       {CW_C: c, CW_M: m, CW_OT: ot, CW_TW: tw}, finding=finding, sensor=title)
+                       {CW_C: c, CW_M: m, CW_OT: ot}, finding=finding, sensor=title)
 
 
 for _title in ("Climate CO2 window living room", "Climate CO2 window office"):
@@ -3783,10 +3785,8 @@ for _title in ("Climate CO2 window living room", "Climate CO2 window office"):
          finding="the season from below"))
     A(cw(_title, "12 C outside is not", "False", m="'900'", c="'600'", ot="'12'",
          finding="in mild weather airing is no loss and no news"))
-    A(cw(_title, "the valve's own window flag is an opening", "True", tw="'on'",
-         finding="the thermostat saw it, whatever the air says"))
     for _k, _sub in ((CW_C, "3-minute maximum"), (CW_M, "20-minute maximum"), (CW_OT, "outdoor temperature")):
-        _kw = {CW_C: "'600'", CW_M: "'900'", CW_OT: "'4'", CW_TW: "'off'"}
+        _kw = {CW_C: "'600'", CW_M: "'900'", CW_OT: "'4'"}
         _kw[_k] = "'unavailable'"
         A(sensor_case("co2 window %s: no %s is not a window" % (_title[len("Climate CO2 window "):], _sub),
                       "False", _kw, finding="unknown is not open", sensor=_title))

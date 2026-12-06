@@ -214,7 +214,7 @@ def grid_meters(prefs_path=ENERGY):
 
 
 WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set voc_e = '[a-z0-9_.]+' %\}\{% set trv_w = '[a-z0-9_.]+' %\}")
-CO2_WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set trv_w = '[a-z0-9_.]*' %\}")
+CO2_WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}")
 NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.]+) %\}")
 
 # Formulas copied per room on purpose: run.py substitutes the reads in each sensor's own text and
@@ -265,6 +265,33 @@ def family_copies(prefix, header, exclude):
 
 def window_copies():
     return family_copies(*[f for f in COPIED_FAMILIES if f[0] == "Climate window "][0])
+
+
+CO2_FLAG = re.compile(r"trv_w|binary_sensor\.[a-z0-9_]*window")
+
+
+def co2_window_no_flag(tpls=None):
+    """2026-12-06 operator: the living-room thermostat's window flag opened the CO2 detector twice in
+    a week with no window open; it is no longer trusted (docs/heating-energy-rating.md). run.py cannot
+    detect a read that is gone (a substitution for it just fails to match), so wiring.py checks for it
+    directly. Only window flags are banned; another binary signal may join the rule later."""
+    if tpls is None:
+        tpls = {t: v for t, v in harness.load_sensor_templates().items()
+                if t.startswith("Climate CO2 window ") and "::" not in t}
+    if not tpls:
+        return ["no 'Climate CO2 window' sensors found"]
+    return ["%s reads a window flag" % t for t, v in sorted(tpls.items()) if CO2_FLAG.search(v)]
+
+
+def co2_window_no_flag_selftest():
+    """The check must fail on the shapes it guards against, and pass a binary signal that is no flag."""
+    bad = ["{% set trv_w = 'binary_sensor.x_window' %}{{ states(trv_w) == 'on' }}",
+           "{{ is_state('binary_sensor.livingroom_thermostat_livingroom_thermostat_window', 'on') }}"]
+    good = "{{ is_state('binary_sensor.living_room_motion', 'on') and states('sensor.co2') | float < 500 }}"
+    out = ["does not catch: %s" % b for b in bad if not co2_window_no_flag({"t": b})]
+    if co2_window_no_flag({"t": good}):
+        out.append("flags a binary signal that is no window flag")
+    return out
 
 
 def humidity_room_inputs():
@@ -841,6 +868,12 @@ def main():
             print("  COPIES          %s" % problem)
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
+    flag_problems = ["self-test: " + w for w in co2_window_no_flag_selftest()] or co2_window_no_flag()
+    for p in flag_problems:
+        print("  CO2 WINDOW      %s" % p)
+    if flag_problems:
+        return 1
+    print("  the CO2 window detectors read the air only, no thermostat window flag")
     hum_problems = humidity_room_inputs()
     for p in hum_problems:
         print("  HUMIDITY        %s" % p)
