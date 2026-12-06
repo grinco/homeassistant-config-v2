@@ -24,7 +24,7 @@ BASE = dict(
     manual_active=False, away=False, enabled=True, house="heat", now_mode="off",
     target=22.0, hyst=1.0, room_hyst=0.5, filter_on=False,
     has_rad=False, night=False, boost=1.5, preheat=False, window_open=False, sleeping=False,
-    away_t=18.0, dry_needed=False,
+    away_t=18.0, dry_needed=False, ac_night=False,
 )
 
 def case(name, expr, expect, given=None, subs=None, finding=""):
@@ -1987,6 +1987,99 @@ A(case("radiator room in cooling season cools as before", "mode", "cool",
 A(case("radiator room at night: the air filter toggle still runs the unit", "mode", "heat",
        rad({"night": True, "temp": 23.0, "filter_on": True}),
        finding="v6: an explicit operator toggle wins - recorded, not silently dropped"))
+
+# 2026-12-06 operator: "AC at night", a per-room opt-in. On 5-6 Dec the bedroom air read 20 C all
+# night against a 21 C night target while its valve, reading ~21 C beside the hot radiator, sat at
+# 26-45 %; the AC was off by the v6 night rule and a child woke up cold. The opt-in lifts that one
+# rule: a radiator room heats by AC at night to its night target, like a room without a radiator.
+# Everything above it in the mode law (safety, a person's hold, Away, window, Sleeping here) is kept.
+# Night target 21, room_hyst 0.5: the entry edge is 20.5, the stop edge is 21.0.
+def acn(given):
+    g = rad({"night": True, "target": 21.0, "ac_night": True}); g.update(given); return g
+
+
+A(case("AC at night: a radiator room behind its night target heats", "mode", "heat", acn({"temp": 20.0}),
+       finding="2026-12-06: bedroom 20 C against 21 all night, AC off"))
+A(case("the same room without the opt-in stays on the radiator", "mode", "off", acn({"temp": 20.0, "ac_night": False}),
+       finding="the case above crosses only the toggle"))
+A(case("AC at night: just inside the deadband stays off", "mode", "off", acn({"temp": 20.6}),
+       finding="entry edge 20.5, from above"))
+A(case("AC at night: just past the deadband heats", "mode", "heat", acn({"temp": 20.4}),
+       finding="entry edge 20.5, from below"))
+A(case("AC at night: a heating AC keeps going until the target", "mode", "heat", acn({"temp": 20.9, "now_mode": "heat"}),
+       finding="stop edge 21.0, from below"))
+A(case("AC at night: a heating AC stops at the target", "mode", "off", acn({"temp": 21.0, "now_mode": "heat"}),
+       finding="stop edge 21.0, from above"))
+A(case("AC at night: the night target, not a boost band", "mode", "heat", acn({"temp": 20.4, "boost": 1.5}),
+       finding="0.6 behind: the day boost rule would leave it to the radiator"))
+A(case("AC at night: Sleeping here still stops it", "mode", "off", acn({"temp": 20.0, "sleeping": True}),
+       finding="the opt-in lifts the radiator rule only"))
+A(case("AC at night: Away still stops it", "mode", "off", acn({"temp": 20.0, "away": True}),
+       finding="the house is empty"))
+A(case("AC at night: an open window still stops it", "mode", "off", acn({"temp": 20.0, "window_open": True}),
+       finding="hot air out of a window"))
+A(case("AC at night: by day the boost rule is unchanged", "mode", "off",
+       acn({"night": False, "target": 22.0, "temp": 20.6}), finding="the opt-in is for the night only"))
+A(case("AC at night: a person's hold still wins", "mode", "manual", acn({"temp": 20.0, "manual_active": True}),
+       finding="a person at the remote"))
+# 2026-12-06 operator, same day: "night operation of the AC should be opt-in" - cooling and dry too.
+# Kept outside the opt-in: the no-radiator heat fallback (operator 2026-10-11, "otherwise we'll freeze"),
+# the air-filter and warm-up toggles (opt-ins of their own), Away, and the 30 C safety ceiling.
+COOLN = dict(house="cool", night=True, target=24.0, now_mode="off")
+
+
+def cooln(given):
+    g = dict(COOLN); g.update(given); return g
+
+
+A(case("night cooling: off without the opt-in", "mode", "off", cooln({"temp": 26.0}),
+       finding="2026-12-06: night operation of the AC is opt-in"))
+A(case("night cooling: with the opt-in it cools", "mode", "cool", cooln({"temp": 26.0, "ac_night": True}),
+       finding="the case above crosses only the toggle"))
+A(case("night cooling: by day it cools without the opt-in", "mode", "cool", cooln({"temp": 26.0, "night": False}),
+       finding="the case above crosses only the night"))
+A(case("night cooling: the opt-in keeps the deadband", "mode", "off",
+       cooln({"temp": 24.4, "ac_night": True}), finding="target 24 + room_hyst 0.5, from below"))
+A(case("night cooling: the opt-in cools past the deadband", "mode", "cool",
+       cooln({"temp": 24.6, "ac_night": True}), finding="target 24 + room_hyst 0.5, from above"))
+A(case("night cooling: the safety ceiling still cools without the opt-in", "mode", "cool",
+       cooln({"temp": 31.0}), finding="30 C ceiling outranks the opt-in"))
+A(case("night dry: off without the opt-in", "mode", "off", cooln({"temp": 24.0, "dry_needed": True}),
+       finding="dry is the AC running too"))
+A(case("night dry: with the opt-in it dries", "mode", "dry", cooln({"temp": 24.0, "dry_needed": True, "ac_night": True}),
+       finding="the case above crosses only the toggle"))
+A(case("night dry in shoulder season: off without the opt-in", "mode", "off",
+       cooln({"house": "shoulder", "temp": 22.0, "dry_needed": True}), finding="shoulder dry at night"))
+A(case("night dry in shoulder season: with the opt-in it dries", "mode", "dry",
+       cooln({"house": "shoulder", "temp": 22.0, "dry_needed": True, "ac_night": True}), finding="twin"))
+A(case("night: the air-filter toggle still runs the unit in cooling", "mode", "cool",
+       cooln({"temp": 23.0, "filter_on": True}), finding="the filter is an opt-in of its own"))
+A(case("night: the air-filter fan still runs in shoulder season", "mode", "fan_only",
+       cooln({"house": "shoulder", "temp": 22.0, "filter_on": True}), finding="the filter is an opt-in of its own"))
+A(case("night cooling: Sleeping here still stops an opted-in room", "mode", "off",
+       cooln({"temp": 26.0, "ac_night": True, "sleeping": True}),
+       finding="operator 2026-12-06: unless someone is sleeping here"))
+A(case("night: Away dry is not gated by the opt-in", "mode", "dry",
+       cooln({"temp": 24.0, "dry_needed": True, "away": True}), finding="Away means the house is empty"))
+A(case("night cooling: a room without a radiator needs the opt-in to cool", "mode", "off",
+       cooln({"temp": 26.0, "ac_night": False, "has_rad": False}),
+       finding="operator 2026-12-06: cooling and dry are always opt-in"))
+A(case("night: a room without a radiator still heats without the opt-in", "mode", "heat",
+       {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": False, "has_rad": False},
+       finding="operator 2026-10-11: no valve, heat with air even at night, otherwise we'll freeze"))
+A(case("AC at night: it heats in the quiet preset", "want_preset", "quiet",
+       acn({"mode": "heat", "now_preset": "none"}), finding="review #106 F1: an opted-in radiator room, v5.8 quiet"))
+A(case("AC at night: a room without a radiator is unchanged", "mode", "heat",
+       {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": True},
+       finding="review #106 F2: the office already heats at night"))
+A(case("AC at night: a room without a radiator, opt-in off, heats the same", "mode", "heat",
+       {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": False},
+       finding="review #106 F2: twin of the case above"))
+A(case("the room's AC-at-night toggle is read", "ac_night", "True", {},
+       subs={"is_state(r.ac_night, 'on')": "true"}, finding="per-room input_boolean"))
+A(case("the room's AC-at-night toggle off reads off, radiator or not", "ac_night", "False", {},
+       subs={"is_state(r.ac_night, 'on')": "false"},
+       finding="operator 2026-12-06: cooling and dry are always opt-in, radiator or not"))
 
 # The radiator automation (id 1790300000001): what each Tado zone should be set to, and whether
 # that needs a command.  Tado's cloud quota is small on the free plan, so a command goes out only

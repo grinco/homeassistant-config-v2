@@ -392,6 +392,20 @@
       },
       {
        "type": "entity",
+       "entity": "input_boolean.climate_ac_night_living_room",
+       "name": "Night AC",
+       "show_state": true,
+       "show_icon": true,
+       "color": "indigo",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       }
+      },
+      {
+       "type": "entity",
        "entity": "input_boolean.climate_preheat_living_room",
        "name": "Warm-up",
        "show_state": true,
@@ -463,6 +477,20 @@
        "show_state": true,
        "show_icon": true,
        "color": "cyan",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       }
+      },
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_ac_night_office",
+       "name": "Night AC",
+       "show_state": true,
+       "show_icon": true,
+       "color": "indigo",
        "state_content": [
         "name"
        ],
@@ -552,6 +580,20 @@
       },
       {
        "type": "entity",
+       "entity": "input_boolean.climate_ac_night_bedroom",
+       "name": "Night AC",
+       "show_state": true,
+       "show_icon": true,
+       "color": "indigo",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       }
+      },
+      {
+       "type": "entity",
        "entity": "input_boolean.climate_preheat_bedroom",
        "name": "Warm-up",
        "show_state": true,
@@ -632,6 +674,20 @@
       },
       {
        "type": "entity",
+       "entity": "input_boolean.climate_ac_night_kid1",
+       "name": "Night AC",
+       "show_state": true,
+       "show_icon": true,
+       "color": "indigo",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       }
+      },
+      {
+       "type": "entity",
        "entity": "input_boolean.climate_preheat_kid1",
        "name": "Warm-up",
        "show_state": true,
@@ -703,6 +759,20 @@
        "show_state": true,
        "show_icon": true,
        "color": "cyan",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       }
+      },
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_ac_night_kid2",
+       "name": "Night AC",
+       "show_state": true,
+       "show_icon": true,
+       "color": "indigo",
        "state_content": [
         "name"
        ],
