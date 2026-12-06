@@ -946,6 +946,92 @@ CORRIDOR_GROUPS = {"accent_lights": (["light.wardrobe_light"], ["accented"]),
                    "task_lights": (["light.corridor_light"], ["occupied", "accented", "sleep"])}
 
 
+CORRIDOR_ZONE_REGIONS = {"binary_sensor.corridor_zone_wardrobe": 1, "binary_sensor.corridor_zone_entrance": 2}
+FP1_TOPIC = "zigbee2mqtt/Corridor Presence"
+FP1_PRESENCE = "binary_sensor.corridor_presence_presence"
+
+
+def _yaml_any_tag(text):
+    """configuration.yaml with !secret / !include read as plain strings (only the structure is used)."""
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        pass
+    Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
+    return yaml.load(text, Loader=Loader)
+
+
+def corridor_zone_triggers(conf=None):
+    """Each corridor zone sensor turns on at its own region's enter/occupied, off at its unoccupied,
+    and off when the FP1 sees nobody (review 2026-12-06: the sensors live in configuration.yaml,
+    outside the repo, and a swapped region number would light the wrong lamp with every check green).
+    Returns a list of problems."""
+    import os
+    if conf is None:
+        path = os.path.join(os.path.dirname(os.path.dirname(harness.ENTRIES)), "configuration.yaml")
+        try:
+            with io.open(path, encoding="utf-8") as fh:
+                conf = _yaml_any_tag(fh.read())
+        except (OSError, ValueError) as exc:
+            return ["cannot read configuration.yaml: %s" % exc]
+    out, found = [], set()
+    for block in (conf or {}).get("template") or []:
+        if not isinstance(block, dict):
+            continue
+        trig = block.get("triggers") or block.get("trigger") or []
+        for bs in block.get("binary_sensor") or []:
+            eid = bs.get("default_entity_id")
+            n = CORRIDOR_ZONE_REGIONS.get(eid)
+            if n is None:
+                continue
+            found.add(eid)
+            ids = {}
+            for t in trig:
+                key = t.get("id")
+                if t.get("trigger") == "mqtt" and t.get("topic") == FP1_TOPIC:
+                    ids.setdefault(key, set()).add(t.get("payload"))
+                elif (t.get("trigger") == "state" and t.get("entity_id") == FP1_PRESENCE
+                      and t.get("to") == "off"):
+                    ids.setdefault(key, set()).add("presence off")
+            on = {k for k, v in ids.items() if v == {"region_%d_enter" % n, "region_%d_occupied" % n}}
+            off = {k for k, v in ids.items() if v == {"region_%d_unoccupied" % n}}
+            clear = {k for k, v in ids.items() if v == {"presence off"}}
+            st = str(bs.get("state", ""))
+            if not on or not any("trigger.id == '%s'" % k in st for k in on):
+                out.append("%s does not turn on at region %d enter/occupied" % (eid, n))
+            if not off or not any("'%s'" % k in st for k in off):
+                out.append("%s does not turn off at region %d unoccupied" % (eid, n))
+            if not clear or not any("'%s'" % k in st for k in clear):
+                out.append("%s does not clear when the FP1 sees nobody" % eid)
+    for eid in sorted(set(CORRIDOR_ZONE_REGIONS) - found):
+        out.append("%s is not a template binary sensor in configuration.yaml" % eid)
+    return out
+
+
+def corridor_zone_triggers_selftest():
+    """The check must pass the deployed shape and catch swapped regions and a missing clear."""
+    def conf(r1, r2, clear=True):
+        trig = []
+        for n, k in ((r1, "1"), (r2, "2")):
+            trig += [{"trigger": "mqtt", "topic": FP1_TOPIC, "payload": "region_%d_%s" % (n, a),
+                      "id": k + ("_off" if a == "unoccupied" else "_on")}
+                     for a in ("enter", "occupied", "unoccupied")]
+        if clear:
+            trig.append({"trigger": "state", "entity_id": FP1_PRESENCE, "to": "off", "id": "clear"})
+        bs = [{"default_entity_id": e, "state": "{{ trigger.id == '%s_on' or (trigger.id not in "
+               "['%s_off', 'clear'] and this.state == 'on') }}" % (k, k)}
+              for e, k in (("binary_sensor.corridor_zone_wardrobe", "1"), ("binary_sensor.corridor_zone_entrance", "2"))]
+        return {"template": [{"triggers": trig, "binary_sensor": bs}]}
+    out = []
+    if corridor_zone_triggers(conf(1, 2)):
+        out.append("flags the deployed shape: %s" % corridor_zone_triggers(conf(1, 2)))
+    if not corridor_zone_triggers(conf(2, 1)):
+        out.append("does not catch swapped regions")
+    if not corridor_zone_triggers(conf(1, 2, clear=False)):
+        out.append("does not catch a missing presence clear")
+    return out
+
+
 def corridor_zones(entries=None):
     """The corridor's lights follow the FP1's zones through Magic Areas' secondary states.
 
@@ -1220,6 +1306,13 @@ def main():
     if co2_inputs:
         return 1
     print("  every CO2 window detector has its room's 3- and 20-minute maxima")
+
+    zt = ["self-test: " + w for w in corridor_zone_triggers_selftest()] or corridor_zone_triggers()
+    for p in zt:
+        print("  CORRIDOR ZONE   %s" % p)
+    if zt:
+        return 1
+    print("  each corridor zone sensor follows its own FP1 region and clears with the FP1")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:

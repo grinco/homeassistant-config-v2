@@ -676,7 +676,10 @@ use of `lighting_night` are retired; the template is left in place, unused.
 **The zone sensors** are trigger-based template binary sensors in `configuration.yaml` (the regions
 arrive only as MQTT events, which the UI template helper cannot take): on at `region_N_enter` or
 `region_N_occupied`, off at `region_N_unoccupied`, and both off whenever the FP1's own presence goes
-off, so a missed "unoccupied" cannot hold a light on. The regions themselves live in the sensor
+off. A missed "unoccupied", or a stray "enter", therefore clears when the FP1 sees nobody. While
+someone is still elsewhere in the corridor, the zone stays on. Both zones can hold at once, for
+example with one person at each end. Then the corridor is *accented* and in *sleep* together, and
+both the wardrobe and the entrance light are on, which is right. The regions themselves live in the sensor
 (`region_upsert` on `zigbee2mqtt/Corridor Presence/set`) and show in
 `sensor.corridor_presence_configured_regions`.
 
@@ -685,7 +688,11 @@ an extra command straight after a light came on, and every 90 s. Magic Areas rea
 not make as a manual override and stops controlling that group until the corridor clears, and an
 FP1 corridor rarely clears. In the walk test the Wardrobe Light stayed on after zone 1 emptied. Now
 Adaptive Lighting adapts the three Magic Areas groups themselves (its intercept puts the brightness
-into Magic Areas' own turn-on call) and only at turn-on (`only_once`).
+into Magic Areas' own turn-on call) and only at turn-on (`only_once`). What remains is Magic Areas' own rule: a light
+switched by hand, by the wall switch, Alexa or the app, drops its group's control until the corridor
+clears. Once the corridor has been occupied for 5 minutes (*extended*), clearing takes 10 quiet
+minutes. Switching a corridor light by hand to test it is what kept the Wardrobe Light off on
+2026-12-06's second walk.
 
 `tests/climate/wiring.py` (`corridor_zones`) fails if the corridor's accent or sleep entity, or any of
 its three groups and their states, drift from this table, or if Adaptive Lighting adapts anything
