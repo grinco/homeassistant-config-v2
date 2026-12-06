@@ -283,6 +283,58 @@ def co2_window_no_flag(tpls=None):
     return ["%s reads a window flag" % t for t, v in sorted(tpls.items()) if CO2_FLAG.search(v)]
 
 
+# 2026-12-06 operator: the living-room thermostat's window flag is not trusted as a window. The
+# radiator logic still reads it (rad_window): the thermostat shuts its own valve on it.
+DISTRUSTED_WINDOW_FLAGS = ("binary_sensor.livingroom_thermostat_livingroom_thermostat_window",)
+
+
+def climate_loop_windows(auto=None):
+    """The climate loop's per-room `win` must name no distrusted flag, and its window trigger must
+    list exactly the rooms' windows (a stale trigger would re-run the loop on a flag nobody reads)."""
+    if auto is None:
+        import yaml
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            auto = [a for a in yaml.safe_load(fh) if str(a.get("id")) == harness.AUTOMATION_ID][0]
+    rooms = [r for act in auto.get("actions", []) if isinstance(act, dict)
+             for r in (act.get("variables") or {}).get("rooms") or [] if isinstance(r, dict) and "win" in r]
+    if not rooms:
+        return ["no room table with `win` found in the climate loop"]
+    wins = {r["win"] for r in rooms if r["win"]}
+    out = ["%s uses the distrusted flag %s as its window" % (r.get("name"), r["win"])
+           for r in rooms if r["win"] in DISTRUSTED_WINDOW_FLAGS]
+    trig = [t for t in auto.get("triggers", auto.get("trigger", []))
+            if t.get("to") == ["on", "off"] and any("window" in e for e in _as_list(t.get("entity_id")))]
+    if len(trig) != 1:
+        return out + ["expected one window trigger in the climate loop, found %d" % len(trig)]
+    tw = set(_as_list(trig[0]["entity_id"]))
+    out += ["the window trigger lists %s, which no room reads" % e for e in sorted(tw - wins)]
+    out += ["%s is a room's window but not in the window trigger" % e for e in sorted(wins - tw)]
+    return out
+
+
+def climate_loop_windows_selftest():
+    """The check must catch a distrusted win, a stale trigger and a missing one, and pass a clean loop."""
+    F = DISTRUSTED_WINDOW_FLAGS[0]
+
+    def loop(win, trig):
+        return {"actions": [{"variables": {"rooms": [{"name": "R", "win": win}]}}],
+                "triggers": [{"trigger": "state", "entity_id": trig, "to": ["on", "off"]}]}
+    out = []
+    if not climate_loop_windows(loop(F, [F])):
+        out.append("does not catch a distrusted flag as a room's window")
+    if not climate_loop_windows(loop("", ["binary_sensor.x_window"])):
+        out.append("does not catch a trigger no room reads")
+    if not climate_loop_windows(loop("binary_sensor.y_window", ["binary_sensor.x_window"])):
+        out.append("does not catch a room window missing from the trigger")
+    if climate_loop_windows(loop("binary_sensor.x_window", ["binary_sensor.x_window"])):
+        out.append("flags a clean loop")
+    return out
+
+
+def _as_list(v):
+    return v if isinstance(v, list) else [v] if v else []
+
+
 def co2_window_no_flag_selftest():
     """The check must fail on the shapes it guards against, and pass a binary signal that is no flag."""
     bad = ["{% set trv_w = 'binary_sensor.x_window' %}{{ states(trv_w) == 'on' }}",
@@ -868,12 +920,14 @@ def main():
             print("  COPIES          %s" % problem)
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
-    flag_problems = ["self-test: " + w for w in co2_window_no_flag_selftest()] or co2_window_no_flag()
+    flag_problems = (["self-test: " + w for w in co2_window_no_flag_selftest()] or co2_window_no_flag()) \
+        + (["self-test: " + w for w in climate_loop_windows_selftest()] or climate_loop_windows())
     for p in flag_problems:
         print("  CO2 WINDOW      %s" % p)
     if flag_problems:
         return 1
-    print("  the CO2 window detectors read the air only, no thermostat window flag")
+    print("  the CO2 window detectors and the climate loop read no distrusted window flag;"
+          " the loop's window trigger lists exactly its rooms' windows")
     hum_problems = humidity_room_inputs()
     for p in hum_problems:
         print("  HUMIDITY        %s" % p)

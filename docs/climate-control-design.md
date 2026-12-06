@@ -3054,3 +3054,23 @@ Tests: `cases.py` *AC at night: …*, *night cooling: …*, *night dry: …*, *n
 straddled, each guard that still outranks it, the day rule unchanged, the no-radiator room needing it to cool,
 the toggle read); `mutate.py` *AC at night: …* and *night: …* (ignored, falls into the boost band,
 lifts Sleeping here, lifts the day boost, never read, cooling or dry ungated, filter gated).
+
+## v6.6 — the living-room thermostat's window flag is not a window (2026-12-06)
+
+The living room's `win` was its wall thermostat's own window flag. On 02.12 10:16 and 03.12 12:21 it
+flagged an open window for 15 minutes each, with no window open (operator), and each time the loop
+switched the living-room AC off for the duration. The operator ruled it untrusted: the living room's
+`win` is now empty, so `window_open` is false there and the window rule never stops its AC. The loop's
+window trigger no longer lists the flag. `rad_window` still reads it, on purpose: the thermostat acts on
+its own flag by shutting its valve, and the v6 radiator logic must keep treating that as a radiator
+switched off by a window, not a person and not a missing radiator. The CO2 airing detector stopped
+reading the flag the same day (`docs/heating-energy-rating.md`).
+
+`run.py` substitutes `r.win` with a literal and cannot see the room table, so `tests/climate/wiring.py`
+holds the line: no room's `win` may be a flag in `DISTRUSTED_WINDOW_FLAGS`, and the window trigger must
+list exactly the rooms' windows (a stale entry would re-run the loop on a flag nobody reads). Both
+checks have a self-test.
+
+Temporary by design: the operator is fitting Tado valves to every radiator (week of 2026-12-07). When the
+living room has one, its valve's window flag becomes the room's `win` and the trigger gains it, as for
+the bedroom and kid 2 room.
