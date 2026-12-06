@@ -3663,11 +3663,20 @@ W_OT, W_OH = "states('sensor.climate_temp_outdoor')", "state_attr('weather.home'
 W_TW = "states(trv_w)"
 W_TAGE = "now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0)"
 
+# 2026-12-06 operator: a push "Window open, fresh air for 20 minutes" for a room nobody had aired.
+# Ratio 0.54 (the room radiator-dry at 32 %, the flat at 35 %) with the VOC index dipping to 38,
+# while the room held 20.1-20.2 C for over an hour at 1 C outside. Every real airing on record
+# (27.11 twice, 28.11) pulled the room 1.5-3 C down within minutes. The air reading now also needs
+# the room 0.5 C under its own 30-minute maximum. win() defaults to tmax 21 with ti 20, a 1 C drop, so
+# the earlier airing cases (no tmax argument) still expect True.
+W_TMAX = "states('sensor.climate_temp_30min_max_' ~ room)"
+
 
 def win(title, name, expect, ti="'20'", hi="'45'", voc="'100'", ft="'20'", fh="'40'", ot="'4'", oh="70",
-        tw="'off'", tage="99999", finding=""):
+        tw="'off'", tage="99999", tmax="'21'", finding=""):
     return sensor_case("window %s: %s" % (title.split()[-1] if "bedroom" in title else "kid1", name), expect,
-                       {W_T: ti, W_H: hi, W_V: voc, W_FT: ft, W_FH: fh, W_OT: ot, W_OH: oh, W_TW: tw, W_TAGE: tage},
+                       {W_T: ti, W_H: hi, W_V: voc, W_FT: ft, W_FH: fh, W_OT: ot, W_OH: oh, W_TW: tw, W_TAGE: tage,
+                        W_TMAX: tmax},
                        finding=finding, sensor=title)
 
 
@@ -3716,6 +3725,23 @@ for _title in ("Climate window bedroom", "Climate window " + K1["title"]):
           finding="review #53 F4: the tolerance from inside"))
     A(win(_title, "0.56 g/m3 under is not an airing", "False", hi="'22.5'", voc="'6'",
           finding="review #53 F4: the tolerance from outside"))
+    # 2026-12-06: a dry room with fresh-looking air but a steady temperature is no window.
+    A(win(_title, "a dry room holding its temperature is not a window", "False", ti="'20.1'", hi="'32'",
+          ft="'20.9'", fh="'35.3'", voc="'38'", ot="'1'", oh="88", tmax="'20.2'",
+          finding="2026-12-06 false push: ratio 0.54, VOC 38, 0.1 C off its 30-min max"))
+    A(win(_title, "0.4 C under the 30-min max is not yet an airing", "False", hi="'33'", voc="'6'",
+          ti="'20'", tmax="'20.4'", finding="2026-12-06: the drop from below"))
+    A(win(_title, "0.5 C under the 30-min max is an airing", "True", hi="'33'", voc="'6'",
+          ti="'20'", tmax="'20.5'", finding="2026-12-06: the drop from above"))
+    # Review 2026-12-06 F4: the drop is rounded to 0.1 before the compare, so 0.45 is the real edge.
+    A(win(_title, "0.44 C under rounds to 0.4: not yet", "False", hi="'33'", voc="'6'",
+          ti="'20'", tmax="'20.44'", finding="review 2026-12-06 F4: the rounding edge from below"))
+    A(win(_title, "0.46 C under rounds to 0.5: an airing", "True", hi="'33'", voc="'6'",
+          ti="'20'", tmax="'20.46'", finding="review 2026-12-06 F4: the rounding edge from above"))
+    A(win(_title, "a missing 30-min max is not a window", "False", hi="'33'", voc="'6'", tmax="'unavailable'",
+          finding="review #53 F3: the new input fails closed too"))
+    A(win(_title, "the valve's own flag needs no temperature drop", "True", tw="'on'", tmax="'20'",
+          finding="2026-12-06: the gate is on the air reading only"))
 
 
 # CO2 window detector (operator 2026-11-28): the living room and office have CO2 meters but no VOC

@@ -1,7 +1,7 @@
 {
  "id": "1792300000040",
  "alias": "Climate — window open in the cold",
- "description": "binary_sensor.climate_window_* (fresh air: VOC < 40 and the room's moisture falling toward outdoors while the flat keeps it; heating season only) held for 20 min: tell Vadim which room and how warm it still is. Cleared when it closes. Decision is in the sensors (cases in tests/climate); this only delivers.",
+ "description": "binary_sensor.climate_window_* (fresh air: VOC < 40 and the room's moisture falling toward outdoors while the flat keeps it; heating season only) held for 20 min: tell Vadim which room and how warm it still is. Cleared when it closes. Decision is in the sensors (cases in tests/climate); this only delivers. 2026-12-06: worded as a report ('Looks like a window has been open'), not an instruction; the air reading also needs the room 0.5 C under its 30-min max (sensor.climate_temp_30min_max_*).",
  "triggers": [
   {
    "trigger": "state",
@@ -45,8 +45,8 @@
        "action": "notify.mobile_app_adult_phone_1",
        "continue_on_error": true,
        "data": {
-        "title": "Window open: {{ area_name('sensor.climate_temp_' ~ room) or room }}",
-        "message": "Fresh air for 20 minutes now; the room is at {{ states('sensor.climate_temp_' ~ room) }} °C with {{ states('sensor.climate_temp_outdoor') | float(0) | round(0) | int }} °C outside.",
+        "title": "Window open? {{ area_name('sensor.climate_temp_' ~ room) or room }}",
+        "message": "Looks like a window has been open for 20 minutes. The room is at {{ states('sensor.climate_temp_' ~ room) }} °C, {{ states('sensor.climate_temp_outdoor') | float(0) | round(0) | int }} °C outside.",
         "data": {
          "tag": "window-{{ room }}",
          "group": "windows"
