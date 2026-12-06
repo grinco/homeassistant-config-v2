@@ -429,7 +429,7 @@ Two changes:
 - Backtest 26.11-05.12 on the recorded readings: the old rule fired 7 times (all glitches or the leak),
   the new one never.
 **The thermostat flag is no longer read (operator, 2026-12-06).** Both of its openings this week were
-false, so the CO2 detectors read the air only; the office never had a flag. `tests/climate/wiring.py`
-fails if a CO2 window template reads a window flag again (`run.py` cannot see a read that is gone).
+false, so the CO2 detectors read the air only; the office never had a flag. `run.py` would miss a
+removed read, so `tests/climate/wiring.py` fails if a CO2 window template reads a window flag again.
 The climate loop and the radiator automation still read the flag, on purpose: the thermostat acts on
 its own flag (it shuts its valve), and HA must not fight it or call it a person.
