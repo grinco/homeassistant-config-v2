@@ -382,7 +382,10 @@ def co2_window_inputs(tpls=None, entries=None, entities=None):
                 out.append("%s: %s is missing or not a statistics helper" % (title, eid))
                 continue
             age = opts.get("max_age") or {}
-            got = int(age.get("hours", 0)) * 60 + int(age.get("minutes", 0))
+            try:
+                got = float(age.get("hours", 0)) * 60 + float(age.get("minutes", 0))
+            except (TypeError, ValueError):
+                got = None
             if (opts.get("entity_id") != "sensor.climate_co2_" + room
                     or opts.get("state_characteristic") != "value_max" or got != minutes):
                 out.append("%s: %s is not the %d-minute maximum of sensor.climate_co2_%s"
@@ -409,6 +412,10 @@ def co2_window_inputs_selftest():
     wrong = [dict(good_entries[0]), dict(good_entries[1], options=dict(good_entries[1]["options"], max_age={"minutes": 10}))]
     if not co2_window_inputs(tpl, wrong, ents):
         out.append("does not catch a 10-minute window where 20 is needed")
+    mean = [dict(good_entries[0], options=dict(good_entries[0]["options"], state_characteristic="mean")),
+            good_entries[1]]
+    if not co2_window_inputs(tpl, mean, ents):
+        out.append("does not catch a mean where a maximum is needed")
     return out
 
 

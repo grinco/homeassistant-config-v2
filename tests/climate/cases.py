@@ -3322,16 +3322,18 @@ _SENSORS = [{"entity_id": "sensor.climate_temp_kid1", "state": "20.9"},
             {"entity_id": "sensor.climate_temp_outdoor", "state": "3"},
             {"entity_id": "sensor.climate_co2_living_room", "state": "612"},
             {"entity_id": "sensor.climate_co2_living_room_max_20min", "state": "640"},
-            {"entity_id": "sensor.climate_co2_living_room_max_3min", "state": "615"}]
+            {"entity_id": "sensor.climate_co2_living_room_max_3min", "state": "615"},
+            {"entity_id": "sensor.climate_co2_bedroom", "state": "1011"},
+            {"entity_id": "sensor.climate_co2_bedroom_max_20min", "state": "1100"}]
 A(leak("a statistics helper with the temperature prefix is not a room", "temp_base", "{'kid1': '20.9'}",
        "2026-12-06: climate_temp_30min_<room> and _30min_max_<room> were read as rooms",
        subs={"states.sensor": repr(_SENSORS)}, ua={"kid1": 9, "living_room": 61}))
 A(leak("the snapshot holds the flat's rooms only", "snap_json",
-       '{"t":0,"o":3.0,"T":{"kid1":20.9},"C":{"living_room":612}}',
+       '{"t":0,"o":3.0,"T":{"kid1":20.9},"C":{"living_room":612,"bedroom":1011}}',
        "2026-12-06: the 05.12 verdict listed living_room_max_20min as a room; the snapshot's 255-char cap",
        subs={"states.sensor": repr(_SENSORS), "as_timestamp(now())": "0",
              "states('sensor.climate_temp_outdoor')": "'3'"},
-       ua={"kid1": 9, "living_room": 61}, room_t={"kid1": 20.9}))
+       ua={"kid1": 9, "living_room": 61, "bedroom": 22}, room_t={"kid1": 20.9}))
 
 # heat_now: per metered room, [net kWh, AC kWh] from meter_vals (each meter's state, read once)
 _HROOMS = {"office": {"add": ["m.rack", "m.out"], "sub": ["m.in"], "ac": "m.ac"},
