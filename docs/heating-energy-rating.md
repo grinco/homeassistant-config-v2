@@ -374,6 +374,7 @@ chip temperatures, and the kid 1 room's corner probe (it measures the wall surfa
 | Office | the CO₂ meter on one desk, the thermometer on the other |
 | Living room | the CO₂ meter, the Tado wall thermostat |
 | Kid 1 room | the furniture thermometer, the air-quality sensor |
+| Bedroom (2026-12-06) | the CO₂ meter, the air-quality sensor |
 
 A room with one of its sensors unreadable at either end has no reading, and is not measured: a mean
 of the one left would step to that sensor's level. Climate control keeps its own sensors; this is the
@@ -433,3 +434,51 @@ false, so the CO2 detectors read the air only; the office never had a flag. `run
 removed read, so `tests/climate/wiring.py` fails if a CO2 window template reads a window flag again.
 The climate loop and the radiator automation still read the flag, on purpose: the thermostat acts on
 its own flag (it shuts its valve), and HA must not fight it or call it a person.
+
+### The bedroom's CO₂ meter (2026-12-06)
+
+The bedroom now has a SwitchBot Meter Pro CO₂ of its own (area `bedroom_2`, next to the VINDSTYRKA).
+It is the room at most risk of mould and the one that cools fastest, and the operator's question is
+**how** it loses heat: through air (a draught or a leak) or through the walls (poor insulation). The
+leak meter answers that once the bedroom has both figures from the same Away run:
+
+- `leak_k_bedroom`, the % of its indoor-outdoor gap lost per hour. This was already measured.
+- `leak_ach_bedroom`, its air changes per hour from the CO₂ decay. This is new.
+
+**Reading the two figures.** If heat loss is high and air changes are low, the heat goes through the
+envelope. If both are high, it goes out with the air. The living room's rate is the flat's, because
+air moves freely over the open stairs. The bedroom has a door, so its rate is its own when the door
+is shut, and close to the flat's when it is open. The note of the run should say which. This
+document sets no threshold for "high" until two or three runs exist to compare.
+
+What changed:
+
+| Feature | Before | Now |
+|---|---|---|
+| `sensor.climate_co2_bedroom` | none | resolved from the meter, same shape as the other two; on the room page (label `on_room_page`) and the Climate view's CO₂ tiles, line and graph |
+| Health risk (CO₂ ≥ 1400 ppm) | already looped over the bedroom, read nothing | reads it, no template change |
+| Leak meter `room_temps` | the VINDSTYRKA alone (whole degrees) | the mean of the meter and the VINDSTYRKA |
+| Leak meter air changes | living room, office | also the bedroom: `input_number.leak_ach_bedroom` (0–5 /h) |
+| CO₂ window detector | living room, office | also the bedroom, identical copy plus its two statistics helpers |
+
+**The bedroom's CO₂ window detector is a bench, not a source.** The bedroom keeps the VOC/valve
+detector that the airing counter, the 20-minute push and the AC loop read. Its CO₂ copy feeds none of
+them, and `sensor.airing_bedroom_last_7_days` still tracks the VOC detector. This is the one room
+where both rules watch the same air, so each logged airing shows whether the provisional CO₂ rule
+(50 % of the excess within 3 minutes held, 100 ppm minimum) agrees with the graduated one. Only after
+that would the rule graduate in the living room and office.
+
+**Not changed: `Climate temp bedroom` / `Climate humidity bedroom` still read the VINDSTYRKA first.**
+At install the meter read 22.3 °C against the VINDSTYRKA's 21. The office's identical meter reads
+about 1 °C warm and 10 RH points low (self-heating, `climate-control-design.md`). Switching the
+climate loop's source to it would be a calibration question. That needs a week of side-by-side data,
+which InfluxDB is now collecting.
+
+**A bug found while adding it.** The leak meter found its rooms by entity-id prefix:
+`sensor\.climate_temp_` for temperatures, `sensor\.climate_co2_` for the snapshot. Both prefixes also
+match helpers added later: the 30-minute temperature statistics (`climate_temp_30min_*`, 2026-12-04)
+and the CO₂ window detector's maxima (`climate_co2_*_max_20min` / `_max_3min`, 2026-11-28). As a
+result, the 05.12 verdict listed `living_room_max_20min` as a room, and the snapshot was heading for
+its 255-character cap, past which a run is skipped. The rooms are now the keys of `ua`, the flat's
+six rooms. `tests/climate/cases.py` holds a case for each discovery, with mutations in `mutate.py`.
+

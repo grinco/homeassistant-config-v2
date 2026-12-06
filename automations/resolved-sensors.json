@@ -326,6 +326,18 @@
   },
   {
    "domain": "template",
+   "title": "Climate co2 bedroom",
+   "options": {
+    "device_class": "carbon_dioxide",
+    "name": "Climate co2 bedroom",
+    "state": "{% set p = states('sensor.bedroom_meter_co2_carbon_dioxide') | float(-1) %}{% if p >= 0 %}{{ p | round(0) | int }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "ppm"
+   }
+  },
+  {
+   "domain": "template",
    "title": "Radiation dose rate",
    "options": {
     "additional_options": {
@@ -725,6 +737,23 @@
     "device_class": "window",
     "name": "Climate CO2 window office",
     "state": "{% set room = 'office' %}{% set c = states('sensor.climate_co2_' ~ room ~ '_max_3min') %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.5 * (m - 420) }}{% endif %}",
+    "template_type": "binary_sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate CO2 window bedroom",
+   "options": {
+    "additional_options": {
+     "delay_off": {
+      "hours": 0,
+      "minutes": 5,
+      "seconds": 0
+     }
+    },
+    "device_class": "window",
+    "name": "Climate CO2 window bedroom",
+    "state": "{% set room = 'bedroom' %}{% set c = states('sensor.climate_co2_' ~ room ~ '_max_3min') %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.5 * (m - 420) }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },
