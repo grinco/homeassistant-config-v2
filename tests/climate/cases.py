@@ -3297,6 +3297,109 @@ A(leak("exactly 3 C over the equilibrium is measured", "k", "{'office': 3.4}",
        now_T={"office": 22.8}, now_o=5.0, hours=2, rooms_heat=_OFFICE,
        heat_w={"office": {"w": 345, "ac": 0}}, ua={"office": 23}))
 
+# Empty-room air changes (operator 2026-12-07: "do you really need people to be away or the room
+# unoccupied to measure?"). Only the CO2 room must be empty: nobody breathing in it, window shut.
+# A run starts once the room has been empty 10 minutes with CO2 >= 900 ppm and no window flagged,
+# and ends when someone comes back, a window opens, CO2 is within 150 ppm of outdoors, or after
+# 6 hours. The rate is the leak meter's own: ln((c1-400) / max(c2-400, 30)) / hours. A run cut by a
+# window is discarded, and so is one faster than 3 /h (an airing the detector missed).
+DECAY = "1792500000040"
+_DK = dict(settle_min=10, start_ppm=900, max_h=6, floor_excess=150, now_ts=36000)
+
+
+def decay(name, expr, expect, finding="operator 2026-12-07: measure air changes in an empty room", **given):
+    return dict(name="air changes: " + name, automation=DECAY, expr=expr, expect=expect,
+                given=_DK | given, subs={}, finding=finding)
+
+
+def _o(empty=30, c=1500, win=False):
+    return {"empty": empty, "c": c, "win": win}
+
+
+# starts: which rooms begin a run now
+A(decay("an empty room above 900 ppm starts a run", "starts", "['bedroom']",
+        runs={}, obs={"bedroom": _o()}))
+A(decay("a room empty for under 10 minutes does not start yet", "starts", "[]",
+        "someone may only have stepped out", runs={}, obs={"bedroom": _o(empty=9.9)}))
+A(decay("empty for exactly 10 minutes starts", "starts", "['bedroom']",
+        "the settle time straddled from above", runs={}, obs={"bedroom": _o(empty=10)}))
+A(decay("an occupied room does not start", "starts", "[]",
+        "a sleeper breathes CO2 in: the decay would read far too tight", runs={}, obs={"bedroom": _o(empty=-1)}))
+A(decay("below 900 ppm there is too little excess to measure", "starts", "[]",
+        "the sensors' 30-50 ppm noise swamps a small excess", runs={}, obs={"bedroom": _o(c=899)}))
+A(decay("exactly 900 ppm starts", "starts", "['bedroom']",
+        "the start threshold straddled from above", runs={}, obs={"bedroom": _o(c=900)}))
+A(decay("a flagged window does not start", "starts", "[]",
+        "an airing is not a leak", runs={}, obs={"bedroom": _o(win=True)}))
+A(decay("a room already measuring does not restart", "starts", "[]",
+        "a restart would move the start and lose the run",
+        runs={"bedroom": [0, 2000]}, obs={"bedroom": _o()}))
+A(decay("a room with no CO2 reading does not start", "starts", "[]",
+        "unavailable is not low", runs={}, obs={"bedroom": _o(c=None)}))
+A(decay("each room starts on its own", "starts", "['office']",
+        runs={}, obs={"bedroom": _o(empty=-1), "office": _o()}))
+
+# ends: which running rooms stop, and why
+A(decay("someone coming back ends the run", "ends", "{'bedroom': 'occupied'}",
+        runs={"bedroom": [0, 2000]}, obs={"bedroom": _o(empty=-1)}))
+A(decay("a window ends the run, even with someone back", "ends", "{'bedroom': 'window'}",
+        "a window decides the run is void, whatever else happened",
+        runs={"bedroom": [0, 2000]}, obs={"bedroom": _o(empty=-1, win=True)}))
+A(decay("CO2 within 150 ppm of outdoors ends the run", "ends", "{'bedroom': 'floor'}",
+        "near outdoors the log amplifies the sensor noise",
+        runs={"bedroom": [0, 2000]}, obs={"bedroom": _o(c=550)}))
+A(decay("151 ppm above outdoors keeps going", "ends", "{}",
+        "the floor straddled from above", runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o(c=551)}))
+A(decay("six hours end the run", "ends", "{'bedroom': 'time'}",
+        runs={"bedroom": [36000 - 6 * 3600, 2000]}, obs={"bedroom": _o()}))
+A(decay("just under six hours keeps going", "ends", "{}",
+        "the limit straddled from below", runs={"bedroom": [36000 - 6 * 3600 + 60, 2000]}, obs={"bedroom": _o()}))
+A(decay("a room no longer configured ends", "ends", "{'kid1': 'gone'}",
+        "a stale run must not stay in the store forever", runs={"kid1": [0, 2000]}, obs={}))
+A(decay("an empty room still above the floor keeps going", "ends", "{}",
+        runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o()}))
+
+# results: the rate of a finished run, or why there is none
+A(decay("the rate is the leak meter's: ln of the excess ratio per hour", "results", "{'bedroom': 0.35}",
+        "ln(1600/800)/2 = 0.347: the same formula as the Away run",
+        runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(empty=-1, c=1200)},
+        ends={"bedroom": "occupied"}))
+A(decay("a window-ended run is discarded", "results", "{'bedroom': 'window'}",
+        "an airing would be stored as a leak",
+        runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(c=1200, win=True)},
+        ends={"bedroom": "window"}))
+A(decay("under an hour is too short", "results", "{'bedroom': 'too short'}",
+        "a short run is mostly noise", runs={"bedroom": [36000 - 3540, 2000]},
+        obs={"bedroom": _o(empty=-1, c=1500)}, ends={"bedroom": "occupied"}))
+A(decay("exactly an hour is measured", "results", "{'bedroom': 0.29}",
+        "the minimum straddled from above: ln(1600/1200)/1", runs={"bedroom": [36000 - 3600, 2000]},
+        obs={"bedroom": _o(empty=-1, c=1600)}, ends={"bedroom": "occupied"}))
+A(decay("a fall under 15 % of the excess is not measured", "results", "{'bedroom': 'too little fall'}",
+        "two sensor steps would decide the figure", runs={"bedroom": [36000 - 7200, 2000]},
+        obs={"bedroom": _o(empty=-1, c=1800)}, ends={"bedroom": "occupied"}))
+A(decay("a rise is not a decay", "results", "{'bedroom': 'too little fall'}",
+        "someone breathing in it unseen, or a door open to an occupied room",
+        runs={"bedroom": [36000 - 7200, 1500]}, obs={"bedroom": _o(empty=-1, c=1600)},
+        ends={"bedroom": "occupied"}))
+A(decay("faster than 3 /h is an airing, not a leak", "results", "{'bedroom': 'airing'}",
+        "a window the detector missed: ln(1600/70)/1 = 3.1",
+        runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o(empty=-1, c=470)},
+        ends={"bedroom": "occupied"}))
+A(decay("3 /h or less is stored", "results", "{'bedroom': 2.97}",
+        "the airing limit straddled from below: ln(1600/82)/1 = 2.97",
+        runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o(empty=-1, c=482)},
+        ends={"bedroom": "occupied"}))
+A(decay("no reading at the end gives no figure", "results", "{'bedroom': 'no reading'}",
+        runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(empty=-1, c=None)},
+        ends={"bedroom": "occupied"}))
+A(decay("a removed room gives no figure", "results", "{'kid1': 'gone'}",
+        runs={"kid1": [0, 2000]}, obs={}, ends={"kid1": "gone"}))
+
+# next_runs: what is stored for the next trigger
+A(decay("a finished run is dropped and a new one stored", "next_runs", "{'office': [36000, 1500]}",
+        runs={"bedroom": [0, 2000]}, ends={"bedroom": "occupied"}, starts=["office"],
+        obs={"bedroom": _o(empty=-1), "office": _o()}))
+
 # room_t: a room's temperature for the leak meter (operator 2026-11-27: "use the average for the
 # leak meter, same for all rooms that have multiple sensors"). The office's two desk sensors read
 # 21.3 and 20.1: one desk is not the room. Rooms with several air sensors (room_temps) take their

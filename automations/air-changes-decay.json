@@ -1,0 +1,143 @@
+{
+ "id": "1792500000040",
+ "alias": "Air changes — empty-room decay",
+ "description": "2026-12-07 (operator: 'do you really need people to be away or the room unoccupied to measure?'). Air changes per hour come from CO2 falling towards outdoors (400 ppm), which needs only the CO2 room to be empty, not the house. A run starts once a room has been empty (its Magic Areas state off) for 10 minutes with CO2 >= 900 ppm and no window flagged; it ends when someone comes back, a window opens (run discarded), CO2 is within 150 ppm of outdoors, or after 6 hours. The rate is the leak meter's own: ln((c1-400) / max(c2-400, 30)) / hours, from runs of at least an hour whose excess fell by at least 15 %; faster than 3 /h is an airing the window detector missed and is discarded. Stored in input_number.leak_ach_<room>, the same helpers as the Away leak meter (the Energy view's tile); the open runs in input_text.air_change_runs (survive a restart), the last outcome in input_text.air_change_verdict. Not seen: an open door to an occupied room (CO2 flows in, reads too tight) or to the rest of the flat (reads the exchange with the flat, not outdoors). Templates because the decay maths has no native helper. Tests: tests/climate/cases.py (air changes), wiring.py decay_rooms. Design: docs/heating-energy-rating.md.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",
+    "binary_sensor.climate_co2_window_living_room",
+    "binary_sensor.climate_co2_window_office",
+    "binary_sensor.climate_co2_window_bedroom",
+    "binary_sensor.climate_window_bedroom"
+   ]
+  },
+  {
+   "trigger": "time_pattern",
+   "minutes": "/5"
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start"
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "variables": {
+    "rooms": {
+     "living_room": {
+      "area": "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
+      "win": [
+       "binary_sensor.climate_co2_window_living_room"
+      ]
+     },
+     "office": {
+      "area": "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+      "win": [
+       "binary_sensor.climate_co2_window_office"
+      ]
+     },
+     "bedroom": {
+      "area": "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",
+      "win": [
+       "binary_sensor.climate_co2_window_bedroom",
+       "binary_sensor.climate_window_bedroom"
+      ]
+     }
+    },
+    "settle_min": 10,
+    "start_ppm": 900,
+    "max_h": 6,
+    "floor_excess": 150
+   }
+  },
+  {
+   "variables": {
+    "now_ts": "{{ as_timestamp(now()) | int }}",
+    "runs": "{% set v = states('input_text.air_change_runs') %}{{ (v | from_json) if v.startswith('{') else {} }}"
+   }
+  },
+  {
+   "variables": {
+    "obs": "{% set ns = namespace(d={}) %}{% for r, m in rooms.items() %}{% set a = expand(m.area) | first | default(none) %}{% set c = states('sensor.climate_co2_' ~ r) %}{% set e = (((now_ts - as_timestamp(a.last_changed)) / 60) | round(1)) if a is not none and a.state == 'off' else -1 %}{% set ns.d = dict(ns.d, **{r: {'empty': e, 'c': (c | float) if is_number(c) else none, 'win': (m.win | select('is_state', 'on') | list | count) > 0}}) %}{% endfor %}{{ ns.d }}"
+   }
+  },
+  {
+   "variables": {
+    "ends": "{% set ns = namespace(d={}) %}{% for r, run in runs.items() %}{% set o = obs.get(r) %}{% set h = (now_ts - run[0]) / 3600 %}{% if o is not mapping %}{% set w = 'gone' %}{% elif o.win %}{% set w = 'window' %}{% elif o.empty < 0 %}{% set w = 'occupied' %}{% elif o.c is number and (o.c - 400) <= floor_excess %}{% set w = 'floor' %}{% elif h >= max_h %}{% set w = 'time' %}{% else %}{% set w = '' %}{% endif %}{% if w %}{% set ns.d = dict(ns.d, **{r: w}) %}{% endif %}{% endfor %}{{ ns.d }}",
+    "starts": "{% set ns = namespace(l=[]) %}{% for r, o in obs.items() %}{% if r not in runs and o.empty >= settle_min and o.c is number and o.c >= start_ppm and not o.win %}{% set ns.l = ns.l + [r] %}{% endif %}{% endfor %}{{ ns.l }}"
+   }
+  },
+  {
+   "variables": {
+    "results": "{% set ns = namespace(d={}) %}{% for r, w in ends.items() %}{% set run = runs.get(r) %}{% set o = obs.get(r) %}{% if w in ['window', 'gone'] or run is none or o is not mapping %}{% set v = w if w in ['window', 'gone'] else 'gone' %}{% elif o.c is not number %}{% set v = 'no reading' %}{% else %}{% set h = (now_ts - run[0]) / 3600 %}{% set c1 = run[1] %}{% set c2 = o.c %}{% if h < 1 %}{% set v = 'too short' %}{% elif c2 >= c1 or (c1 - 400) / ([c2 - 400, 30] | max) < 1.15 %}{% set v = 'too little fall' %}{% else %}{% set a = (log((c1 - 400) / ([c2 - 400, 30] | max)) / h) | round(2) %}{% set v = 'airing' if a > 3 else a %}{% endif %}{% endif %}{% set ns.d = dict(ns.d, **{r: v}) %}{% endfor %}{{ ns.d }}",
+    "next_runs": "{% set ns = namespace(d={}) %}{% for r, run in runs.items() %}{% if r not in ends %}{% set ns.d = dict(ns.d, **{r: run}) %}{% endif %}{% endfor %}{% for r in starts %}{% set ns.d = dict(ns.d, **{r: [now_ts, obs[r].c | round(0) | int]}) %}{% endfor %}{{ ns.d }}"
+   }
+  },
+  {
+   "variables": {
+    "verdict": "{% set ns = namespace(l=[]) %}{% for r, v in results.items() %}{% set run = runs.get(r) %}{% set h = ((now_ts - run[0]) / 3600) | round(1) if run else 0 %}{% set c2 = (obs.get(r) or {}).get('c') %}{% if v is number %}{% set ns.l = ns.l + [r ~ ' ' ~ v ~ ' /h (' ~ h ~ ' h, ' ~ run[1] ~ '-' ~ (c2 | round(0) | int) ~ ' ppm)'] %}{% else %}{% set ns.l = ns.l + [r ~ ' not stored: ' ~ v ~ ' (' ~ h ~ ' h, ' ~ ends[r] ~ ')'] %}{% endif %}{% endfor %}{{ (now().strftime('%d.%m %H:%M') ~ ' ' ~ ns.l | join('; '))[:255] if ns.l else '' }}"
+   }
+  },
+  {
+   "repeat": {
+    "for_each": "{% set ns = namespace(l=[]) %}{% for r, v in results.items() %}{% if v is number and has_value('input_number.leak_ach_' ~ r) %}{% set ns.l = ns.l + [{'e': 'input_number.leak_ach_' ~ r, 'v': [v, 5] | min}] %}{% endif %}{% endfor %}{{ ns.l }}",
+    "sequence": [
+     {
+      "action": "input_number.set_value",
+      "target": {
+       "entity_id": "{{ repeat.item.e }}"
+      },
+      "data": {
+       "value": "{{ repeat.item.v }}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ verdict != '' }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "input_text.set_value",
+     "target": {
+      "entity_id": "input_text.air_change_verdict"
+     },
+     "data": {
+      "value": "{{ verdict }}"
+     }
+    }
+   ]
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ next_runs != runs }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "input_text.set_value",
+     "target": {
+      "entity_id": "input_text.air_change_runs"
+     },
+     "data": {
+      "value": "{{ next_runs | to_json }}"
+     }
+    }
+   ]
+  }
+ ],
+ "mode": "queued",
+ "max": 10
+}

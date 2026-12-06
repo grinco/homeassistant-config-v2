@@ -1163,6 +1163,80 @@ def bed_keeps_room_selftest():
     return problems
 
 
+DECAY_ID = "1792500000040"
+
+
+def decay_rooms(autos=None, entity_ids=None):
+    """Every CO2 room is measured by the empty-room decay, through entities that exist (2026-12-07).
+
+    The decay automation names, per room, its Magic Areas presence state and its window flags. A
+    renamed area state reads as unknown, never "off", so that room would silently never start; a
+    renamed window flag would let an airing be stored as a leak. A CO2 room missing from the list
+    is never measured. The rooms must be exactly those with a resolved CO2 sensor and an air-change
+    helper. Returns a list of problems.
+    """
+    import io
+    import yaml
+    try:
+        if autos is None:
+            with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+                autos = yaml.safe_load(fh)
+        if entity_ids is None:
+            import json
+            import os
+            with io.open(os.path.join(os.path.dirname(harness.ENTRIES), "core.entity_registry"),
+                         encoding="utf-8") as fh:
+                entity_ids = {e["entity_id"] for e in json.load(fh)["data"]["entities"]}
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live config: %s" % exc]
+    match = [a for a in autos if str(a.get("id")) == DECAY_ID]
+    if len(match) != 1:
+        return ["expected one empty-room decay automation %s, found %d" % (DECAY_ID, len(match))]
+    rooms = None
+    for step in match[0].get("actions") or []:
+        if isinstance(step, dict) and isinstance((step.get("variables") or {}).get("rooms"), dict):
+            rooms = step["variables"]["rooms"]
+            break
+    if rooms is None:
+        return ["the decay automation has no literal 'rooms' map"]
+    co2 = {e[len("sensor.climate_co2_"):] for e in entity_ids if e.startswith("sensor.climate_co2_")
+           and "window" not in e}
+    ach = {e[len("input_number.leak_ach_"):] for e in entity_ids if e.startswith("input_number.leak_ach_")}
+    want = co2 & ach
+    problems = []
+    if set(rooms) != want:
+        problems.append("the decay measures %s, but the CO2 rooms with an air-change helper are %s"
+                        % (sorted(rooms), sorted(want)))
+    for r, m in sorted(rooms.items()):
+        for eid in [m.get("area")] + list(m.get("win") or []):
+            if eid not in entity_ids:
+                problems.append("%s: %s does not exist" % (r, eid))
+        if not m.get("win"):
+            problems.append("%s has no window flag: an airing would be stored as a leak" % r)
+    return problems
+
+
+def decay_rooms_selftest():
+    ids = {"sensor.climate_co2_bedroom", "input_number.leak_ach_bedroom", "binary_sensor.a",
+           "binary_sensor.w", "sensor.climate_co2_office", "input_number.leak_ach_office"}
+
+    def auto(rooms):
+        return [{"id": DECAY_ID, "actions": [{"variables": {"rooms": rooms}}]}]
+
+    ok = {"bedroom": {"area": "binary_sensor.a", "win": ["binary_sensor.w"]},
+          "office": {"area": "binary_sensor.a", "win": ["binary_sensor.w"]}}
+    problems = []
+    if decay_rooms(auto(ok), ids):
+        problems.append("a complete, existing room list was flagged")
+    if not decay_rooms(auto({"bedroom": ok["bedroom"]}), ids):
+        problems.append("a CO2 room left out passed")
+    if not decay_rooms(auto(ok | {"office": {"area": "binary_sensor.gone", "win": ["binary_sensor.w"]}}), ids):
+        problems.append("a missing area state passed")
+    if not decay_rooms(auto(ok | {"office": {"area": "binary_sensor.a", "win": []}}), ids):
+        problems.append("a room without a window flag passed")
+    return problems
+
+
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
 RESCUE_30M = "Climate — wall rescue offer"  # 1792300000090, the 30-minute offer
 
@@ -1390,6 +1464,13 @@ def main():
     if bed:
         return 1
     print("  a sleeper in bed keeps the Bedroom occupied (keep-only, tracked, presence class)")
+
+    dr = ["self-test: " + w for w in decay_rooms_selftest()] or decay_rooms()
+    for p in dr:
+        print("  DECAY ROOMS     %s" % p)
+    if dr:
+        return 1
+    print("  every CO2 room is measured by the empty-room decay, through existing presence and window entities")
 
     co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
     for p in co2_inputs:
