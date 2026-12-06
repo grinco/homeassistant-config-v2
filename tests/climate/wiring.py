@@ -845,6 +845,8 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 def _ma_inputs(opts):
     """Every entity a Magic Areas entry names: included sensors and light-group members."""
     names = set(opts.get("include_entities") or [])
+    sec = opts.get("secondary_states") or {}
+    names |= {sec[k] for k in ("accent_entity", "sleep_entity", "dark_entity") if sec.get(k)}
     groups = (opts.get("features") or {}).get("light_groups") or {}
     for cat in MA_CATEGORIES:
         names |= set(groups.get(cat) or [])
@@ -935,6 +937,146 @@ def presence_inputs_placed_selftest():
         if got != want:
             out.append("%s: %d problem(s), expected %d" % (name, got, want))
     return out
+
+
+CORRIDOR_ZONES = {"accent_entity": "binary_sensor.corridor_zone_wardrobe",
+                  "sleep_entity": "binary_sensor.corridor_zone_entrance"}
+CORRIDOR_GROUPS = {"accent_lights": (["light.wardrobe_light"], ["accented"]),
+                   "overhead_lights": (["light.entrance_light"], ["sleep"]),
+                   "task_lights": (["light.corridor_light"], ["occupied", "accented", "sleep"])}
+
+
+CORRIDOR_ZONE_REGIONS = {"binary_sensor.corridor_zone_wardrobe": 1, "binary_sensor.corridor_zone_entrance": 2}
+FP1_TOPIC = "zigbee2mqtt/Corridor Presence"
+FP1_PRESENCE = "binary_sensor.corridor_presence_presence"
+
+
+def _yaml_any_tag(text):
+    """configuration.yaml with !secret / !include read as plain strings (only the structure is used)."""
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        pass
+    Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
+    return yaml.load(text, Loader=Loader)
+
+
+def corridor_zone_triggers(conf=None):
+    """Each corridor zone sensor turns on at its own region's enter/occupied, off at its unoccupied,
+    and off when the FP1 sees nobody (review 2026-12-06: the sensors live in configuration.yaml,
+    outside the repo, and a swapped region number would light the wrong lamp with every check green).
+    Returns a list of problems."""
+    import os
+    if conf is None:
+        path = os.path.join(os.path.dirname(os.path.dirname(harness.ENTRIES)), "configuration.yaml")
+        try:
+            with io.open(path, encoding="utf-8") as fh:
+                conf = _yaml_any_tag(fh.read())
+        except (OSError, ValueError) as exc:
+            return ["cannot read configuration.yaml: %s" % exc]
+    out, found = [], set()
+    for block in (conf or {}).get("template") or []:
+        if not isinstance(block, dict):
+            continue
+        trig = block.get("triggers") or block.get("trigger") or []
+        for bs in block.get("binary_sensor") or []:
+            eid = bs.get("default_entity_id")
+            n = CORRIDOR_ZONE_REGIONS.get(eid)
+            if n is None:
+                continue
+            found.add(eid)
+            ids = {}
+            for t in trig:
+                key = t.get("id")
+                if t.get("trigger") == "mqtt" and t.get("topic") == FP1_TOPIC:
+                    ids.setdefault(key, set()).add(t.get("payload"))
+                elif (t.get("trigger") == "state" and t.get("entity_id") == FP1_PRESENCE
+                      and t.get("to") == "off"):
+                    ids.setdefault(key, set()).add("presence off")
+            on = {k for k, v in ids.items() if v == {"region_%d_enter" % n, "region_%d_occupied" % n}}
+            off = {k for k, v in ids.items() if v == {"region_%d_unoccupied" % n}}
+            clear = {k for k, v in ids.items() if v == {"presence off"}}
+            st = str(bs.get("state", ""))
+            if not on or not any("trigger.id == '%s'" % k in st for k in on):
+                out.append("%s does not turn on at region %d enter/occupied" % (eid, n))
+            if not off or not any("'%s'" % k in st for k in off):
+                out.append("%s does not turn off at region %d unoccupied" % (eid, n))
+            if not clear or not any("'%s'" % k in st for k in clear):
+                out.append("%s does not clear when the FP1 sees nobody" % eid)
+    for eid in sorted(set(CORRIDOR_ZONE_REGIONS) - found):
+        out.append("%s is not a template binary sensor in configuration.yaml" % eid)
+    return out
+
+
+def corridor_zone_triggers_selftest():
+    """The check must pass the deployed shape and catch swapped regions and a missing clear."""
+    def conf(r1, r2, clear=True):
+        trig = []
+        for n, k in ((r1, "1"), (r2, "2")):
+            trig += [{"trigger": "mqtt", "topic": FP1_TOPIC, "payload": "region_%d_%s" % (n, a),
+                      "id": k + ("_off" if a == "unoccupied" else "_on")}
+                     for a in ("enter", "occupied", "unoccupied")]
+        if clear:
+            trig.append({"trigger": "state", "entity_id": FP1_PRESENCE, "to": "off", "id": "clear"})
+        bs = [{"default_entity_id": e, "state": "{{ trigger.id == '%s_on' or (trigger.id not in "
+               "['%s_off', 'clear'] and this.state == 'on') }}" % (k, k)}
+              for e, k in (("binary_sensor.corridor_zone_wardrobe", "1"), ("binary_sensor.corridor_zone_entrance", "2"))]
+        return {"template": [{"triggers": trig, "binary_sensor": bs}]}
+    out = []
+    if corridor_zone_triggers(conf(1, 2)):
+        out.append("flags the deployed shape: %s" % corridor_zone_triggers(conf(1, 2)))
+    if not corridor_zone_triggers(conf(2, 1)):
+        out.append("does not catch swapped regions")
+    if not corridor_zone_triggers(conf(1, 2, clear=False)):
+        out.append("does not catch a missing presence clear")
+    return out
+
+
+def corridor_zones(entries=None):
+    """The corridor's lights follow the FP1's zones through Magic Areas' secondary states.
+
+    2026-12-06, operator: zone 1 (rows 1-2, the wardrobe end) lights the Wardrobe Light, zone 2
+    (rows 3-7, the office/laundry door to the sensor's range) the entrance light, and the Corridor
+    Light follows anyone (stairs included). The corridor ignores night, so its `sleep` state is
+    zone 2 and its `accented` state is zone 1. The task group must list accented and sleep too:
+    sleep is a priority state, and a group without it is skipped while it holds.
+    """
+    import io
+    import json
+    try:
+        if entries is None:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live config entries: %s" % exc]
+    corr = [e for e in entries if e.get("domain") == "magic_areas" and e.get("title") == "Corridor"]
+    if len(corr) != 1:
+        return ["expected one Magic Areas Corridor entry, found %d" % len(corr)]
+    opts = corr[0].get("options") or {}
+    sec = opts.get("secondary_states") or {}
+    problems = ["Corridor %s is %r, expected %s" % (k, sec.get(k), v)
+                for k, v in sorted(CORRIDOR_ZONES.items()) if sec.get(k) != v]
+    al = [e for e in entries if e.get("domain") == "adaptive_lighting" and e.get("title") == "Corridor"]
+    want_al = sorted("light.magic_areas_light_groups_corridor_%s" % c for c in CORRIDOR_GROUPS)
+    if len(al) != 1:
+        problems.append("expected one Adaptive Lighting Corridor entry, found %d" % len(al))
+    else:
+        alo = al[0].get("options") or {}
+        if sorted(alo.get("lights") or []) != want_al:
+            problems.append("Adaptive Lighting Corridor adapts %r, expected the three Magic Areas groups "
+                            "%r (an extra command on a member makes Magic Areas let go)"
+                            % (alo.get("lights"), want_al))
+        if alo.get("only_once") is not True or alo.get("intercept") is not True:
+            problems.append("Adaptive Lighting Corridor must intercept and adapt only at turn-on "
+                            "(only_once): a periodic adaptation makes Magic Areas let go")
+    groups = (opts.get("features") or {}).get("light_groups") or {}
+    for cat, (lights, states) in sorted(CORRIDOR_GROUPS.items()):
+        if sorted(groups.get(cat) or []) != sorted(lights):
+            problems.append("Corridor %s is %r, expected %r" % (cat, groups.get(cat), lights))
+        if sorted(groups.get(cat + "_states") or []) != sorted(states):
+            problems.append("Corridor %s_states is %r, expected %r"
+                            % (cat, groups.get(cat + "_states"), states))
+    return problems
 
 
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
@@ -1151,6 +1293,12 @@ def main():
     if placed:
         return 1
     print("  Magic Areas and the lighting templates read only placed, existing devices")
+    zone_problems = corridor_zones()
+    for p in zone_problems:
+        print("  CORRIDOR ZONES  %s" % p)
+    if zone_problems:
+        return 1
+    print("  the corridor's lights follow the FP1 zones (accent = wardrobe, sleep = entrance)")
 
     co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
     for p in co2_inputs:
@@ -1158,6 +1306,13 @@ def main():
     if co2_inputs:
         return 1
     print("  every CO2 window detector has its room's 3- and 20-minute maxima")
+
+    zt = ["self-test: " + w for w in corridor_zone_triggers_selftest()] or corridor_zone_triggers()
+    for p in zt:
+        print("  CORRIDOR ZONE   %s" % p)
+    if zt:
+        return 1
+    print("  each corridor zone sensor follows its own FP1 region and clears with the FP1")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:
