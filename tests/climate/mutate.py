@@ -1005,8 +1005,6 @@ BUGS = [
   lambda t: t.replace("m - c >= 0.5 * (m - 420)", "m - c >= 0.3 * (m - 420)")),
  ("co2 window: mild weather reported", "sensor", "Climate CO2 window living room",
   lambda t: t.replace("ot < 12 and", "")),
- ("co2 window: the valve's flag ignored", "sensor", "Climate CO2 window office",
-  lambda t: t.replace("{% if states(trv_w) == 'on' %}{{ true }}{% elif", "{% if")),
  ("co2 window: a missing input reads open", "sensor", "Climate CO2 window living room",
   lambda t: t.replace("| count < 3 %}{{ false }}", "| count < 3 %}{{ true }}")),
  ("ranking: least aired first", "sensor", "Energy airing ranking",

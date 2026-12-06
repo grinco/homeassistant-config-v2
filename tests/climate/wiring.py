@@ -214,7 +214,7 @@ def grid_meters(prefs_path=ENERGY):
 
 
 WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set voc_e = '[a-z0-9_.]+' %\}\{% set trv_w = '[a-z0-9_.]+' %\}")
-CO2_WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set trv_w = '[a-z0-9_.]*' %\}")
+CO2_WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}")
 NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.]+) %\}")
 
 # Formulas copied per room on purpose: run.py substitutes the reads in each sensor's own text and
@@ -265,6 +265,18 @@ def family_copies(prefix, header, exclude):
 
 def window_copies():
     return family_copies(*[f for f in COPIED_FAMILIES if f[0] == "Climate window "][0])
+
+
+def co2_window_no_flag():
+    """2026-12-06 operator: the living-room thermostat's window flag opened the CO2 detector twice in
+    a week with no window open; it is no longer trusted. run.py cannot see a read that is gone (a
+    substitution for it would just fail to match), so its absence is checked here."""
+    tpls = {t: v for t, v in harness.load_sensor_templates().items()
+            if t.startswith("Climate CO2 window ") and "::" not in t}
+    if not tpls:
+        return ["no 'Climate CO2 window' sensors found"]
+    return ["%s reads a window flag" % t for t, v in sorted(tpls.items())
+            if "trv_w" in v or "binary_sensor." in v]
 
 
 def humidity_room_inputs():
@@ -841,6 +853,12 @@ def main():
             print("  COPIES          %s" % problem)
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
+    flag_problems = co2_window_no_flag()
+    for p in flag_problems:
+        print("  CO2 WINDOW      %s" % p)
+    if flag_problems:
+        return 1
+    print("  the CO2 window detectors read the air only, no thermostat window flag")
     hum_problems = humidity_room_inputs()
     for p in hum_problems:
         print("  HUMIDITY        %s" % p)
