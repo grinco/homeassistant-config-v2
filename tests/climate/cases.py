@@ -2025,7 +2025,13 @@ A(case("AC at night: a person's hold still wins", "mode", "manual", acn({"temp":
 A(case("AC at night: cooling at night is unchanged", "mode", "cool",
        acn({"house": "cool", "temp": 25.0, "target": 24.0, "ac_night": False}), finding="cooling already runs at night"))
 A(case("AC at night: it heats in the quiet preset", "want_preset", "quiet",
-       {"mode": "heat", "night": True, "now_preset": "none"}, finding="v5.8 night heating is quiet"))
+       acn({"mode": "heat", "now_preset": "none"}), finding="review #106 F1: an opted-in radiator room, v5.8 quiet"))
+A(case("AC at night: a room without a radiator is unchanged", "mode", "heat",
+       {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": True},
+       finding="review #106 F2: the office already heats at night"))
+A(case("AC at night: a room without a radiator, opt-in off, heats the same", "mode", "heat",
+       {"night": True, "house": "heat", "target": 21.0, "temp": 20.4, "ac_night": False},
+       finding="review #106 F2: twin of the case above"))
 A(case("the room's AC-at-night toggle is read", "ac_night", "True", {},
        subs={"is_state(r.ac_night, 'on')": "true"}, finding="per-room input_boolean"))
 A(case("the room's AC-at-night toggle off reads off", "ac_night", "False", {},
