@@ -3028,7 +3028,7 @@ day, after two drafts: *"opt out only for heating. cooling and drying is always 
 
 | At night | Room without a radiator (the office) | Radiator room |
 |---|---|---|
-| Heating | runs, as in v6 ("heat it with air, even at night"); Sleeping here or the room's Auto switch stops it | opt-in (toggle) |
+| Heating | runs, as in v6 ("heat it with air, even at night"); Sleeping here or the room's Auto switch stops it | opt-in (toggle), while its valve can heat; an offline valve keeps the v6 fallback |
 | Cooling, dry | opt-in (toggle) | opt-in (toggle) |
 
 The rule reads only the toggle, `ac_night := is_state(r.ac_night, 'on')`, and every toggle starts off.
