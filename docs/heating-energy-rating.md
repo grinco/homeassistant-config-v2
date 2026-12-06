@@ -463,6 +463,7 @@ What changed:
 | Health risk (CO₂ ≥ 1400 ppm) | already looped over the bedroom, read nothing | reads it, no template change |
 | Leak meter `room_temps` | the VINDSTYRKA alone (whole degrees) | the mean of the meter and the VINDSTYRKA |
 | Leak meter air changes | living room, office | also the bedroom: `input_number.leak_ach_bedroom` (0–5 /h) |
+| Energy view air-change tile | the living room only | the living room's rate stays the headline (the flat's, with its rating); the office's and bedroom's follow in the small line, `–` until measured. Lint C53 fails if a measured room is shown nowhere (operator, 2026-12-06) |
 | CO₂ window detector | living room, office | also the bedroom, identical copy plus its two statistics helpers |
 
 **The bedroom's CO₂ window detector is a bench, not a source.** The bedroom keeps the VOC/valve
