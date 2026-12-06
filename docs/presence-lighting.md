@@ -725,6 +725,9 @@ What it changes:
   sensor, so an outage clears the room as before; nothing is held on stale data. Once (2026-11-29)
   no "out of bed" arrived and the sensor stayed on until it went unknown 1½ hours later; that
   would hold the room occupied for that long.
+- **Accepted risk (operator, 2026-12-06): no alert when the pad goes `unknown` at night.** An outage
+  only brings back the old behaviour (the room clears 15 minutes after the last movement), and an alert
+  sent to someone asleep cannot be acted on. Re-open only if a night outage ever causes a real problem.
 
 `tests/climate/wiring.py` (`bed_keeps_room`) fails if the bed sensor stops being keep-only in the
 Bedroom, leaves the area (keep-only works only on a sensor Magic Areas already tracks), or loses its
