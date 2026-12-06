@@ -448,8 +448,12 @@ leak meter answers that once the bedroom has both figures from the same Away run
 **Reading the two figures.** If heat loss is high and air changes are low, the heat goes through the
 envelope. If both are high, it goes out with the air. The living room's rate is the flat's, because
 air moves freely over the open stairs. The bedroom has a door, so its rate is its own when the door
-is shut, and close to the flat's when it is open. The note of the run should say which. This
-document sets no threshold for "high" until two or three runs exist to compare.
+is shut, and close to the flat's when it is open. Nothing records the door, so the verdict line is
+the reference: it lists every CO₂ room's air changes side by side, and a bedroom figure near the
+living room's means the door was open. This document sets no threshold for "high" until two or
+three runs exist to compare. The meter reads about 1 °C warm (see below), so the bedroom's averaged
+temperature sits about 0.5 °C high. Over a 20 °C gap that understates its heat loss by about 2.5 %,
+small next to the differences between rooms.
 
 What changed:
 
@@ -480,5 +484,12 @@ match helpers added later: the 30-minute temperature statistics (`climate_temp_3
 and the CO₂ window detector's maxima (`climate_co2_*_max_20min` / `_max_3min`, 2026-11-28). As a
 result, the 05.12 verdict listed `living_room_max_20min` as a room, and the snapshot was heading for
 its 255-character cap, past which a run is skipped. The rooms are now the keys of `ua`, the flat's
-six rooms. `tests/climate/cases.py` holds a case for each discovery, with mutations in `mutate.py`.
+six rooms. `tests/climate/cases.py` holds a case for each discovery, with mutations in `mutate.py`. `wiring.py`
+fails when a key of `ua` has no `climate_temp_` sensor, and when a CO₂ window detector's 3- or 20-minute
+maximum is missing or set wrongly: the detector reads them by a built-up id and would read false for ever.
+
+**The Home banner named the bedroom four times.** Its air line swept every `carbon_dioxide` sensor. That
+also catches each meter's raw entity and the two maxima, so at 1439 ppm the bedroom appeared four times.
+The banner now reads `sensor.climate_co2_<room>` for the rooms it already lists. Dashboard lint C52
+fails any card that finds CO₂ by device class.
 
