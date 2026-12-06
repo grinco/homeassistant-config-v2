@@ -244,16 +244,21 @@ radiator-dry (32 % against the flat's 35 %, ratio 0.54) and its VOC index had dr
 held 20.1-20.2 °C for over an hour at 1 °C outside. The air signal alone cannot tell a dry room from an
 aired one. Every real airing on record in that room (27.11 twice, 28.11) pulled it 1.5-3 °C down within
 minutes. So the air reading now also needs the room **0.5 °C under its own 30-minute maximum**
-(`sensor.climate_temp_30min_max_<room>`, a native `statistics` helper, `value_max`). This is not the
-temperature rule rejected above: there a drop alone fired on every radiator cycle; here it is an extra
-AND, so it can only remove detections, never add one. The radiator cycle can still satisfy it, so it
+(`sensor.climate_temp_30min_max_<room>`, a native `statistics` helper, `value_max`). It can only remove
+detections, never add one: unlike the rejected drop-only rule above, which fired on every radiator
+cycle, this is an extra AND on the air reading. The radiator cycle can still satisfy it, so it
 stops a steady dry room, not every false reading. The valve's own flag is not gated. The bedroom sensor
 reports whole degrees, so there any 1-degree step passes and the gate is nearly a no-op.
 A missing maximum fails closed like every other input. Known limit, accepted: after a restart the helper
 is `unavailable` until the room's temperature next changes, so an airing in the first minutes after a
 restart of a room held steady for 30+ minutes is missed by the air path (the valve still sees it).
+The detector-blind sensor does not count the maximum: it is a statistic of the room temperature, which
+the blind sensor already counts, and counting it would call the detector blind after every restart.
+Also accepted: an airing that cools the room by less than 0.5 °C in any 30 minutes (a trickle, or a room
+held up by its radiator) is never reported by the air path; no such airing is on record. The drop is
+rounded to 0.1 °C before the compare, so the real edge is 0.45 °C.
 
-The push now reads as a report, *"Window open? Looks like a window has been open for 20 minutes…"*:
+The push now reads as a report, *"Window open? Looks like a window has been open for 20 minutes…"*, with no instruction in it:
 the old *"Fresh air for 20 minutes now"* read as an instruction to open one.
 
 ### Leaderboards (2026-11-24)

@@ -46,7 +46,7 @@
        "continue_on_error": true,
        "data": {
         "title": "Window open? {{ area_name('sensor.climate_temp_' ~ room) or room }}",
-        "message": "Looks like a window has been open for 20 minutes. The room is at {{ states('sensor.climate_temp_' ~ room) }} °C, {{ states('sensor.climate_temp_outdoor') | float(0) | round(0) | int }} °C outside. Close it if you're done airing.",
+        "message": "Looks like a window has been open for 20 minutes. The room is at {{ states('sensor.climate_temp_' ~ room) }} °C, {{ states('sensor.climate_temp_outdoor') | float(0) | round(0) | int }} °C outside.",
         "data": {
          "tag": "window-{{ room }}",
          "group": "windows"

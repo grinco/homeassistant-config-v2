@@ -874,6 +874,8 @@ BUGS = [
   lambda t: t.replace(" and (tmax - ti) | round(1) >= 0.5", "")),
  ("window: temperature drop of 0.5 not enough", "sensor", "Climate window bedroom",
   lambda t: t.replace("(tmax - ti) | round(1) >= 0.5", "(tmax - ti) | round(1) > 0.5")),
+ ("window: the drop compared unrounded", "sensor", "Climate window bedroom",
+  lambda t: t.replace("(tmax - ti) | round(1) >= 0.5", "(tmax - ti) >= 0.5")),
  ("window: a missing 30-min max counted", "sensor", "Climate window bedroom",
   lambda t: t.replace("[ti, tmax, hi,", "[ti, hi,").replace("count < 8 %}", "count < 7 %}").replace("tmax | float,", "tmax | float(99),")),
  ("window: the drop gate swallows the valve's flag", "sensor", "Climate window bedroom",
