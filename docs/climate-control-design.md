@@ -3066,6 +3066,11 @@ its own flag by shutting its valve, and the v6 radiator logic must keep treating
 switched off by a window, not a person and not a missing radiator. The CO2 airing detector stopped
 reading the flag the same day (`docs/heating-energy-rating.md`).
 
+On a false flag the thermostat still shuts its own valve for its 15 minutes; HA cannot stop that. Before
+this change the window rule also stopped the AC, so the room had no heat at all for that time; now the
+AC follows its normal rule (by day it boosts only below `climate_ac_boost_below`), so the gap can only
+shrink. Accepted until the room has a Tado valve.
+
 `run.py` substitutes `r.win` with a literal and cannot see the room table, so `tests/climate/wiring.py`
 holds the line: no room's `win` may be a flag in `DISTRUSTED_WINDOW_FLAGS`, and the window trigger must
 list exactly the rooms' windows (a stale entry would re-run the loop on a flag nobody reads). Both

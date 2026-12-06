@@ -328,6 +328,14 @@ def climate_loop_windows_selftest():
         out.append("does not catch a room window missing from the trigger")
     if climate_loop_windows(loop("binary_sensor.x_window", ["binary_sensor.x_window"])):
         out.append("flags a clean loop")
+    two = loop("binary_sensor.x_window", ["binary_sensor.x_window"])
+    two["triggers"].append(dict(two["triggers"][0]))
+    if not climate_loop_windows(two):
+        out.append("does not notice two window triggers")
+    none = loop("binary_sensor.x_window", ["binary_sensor.x_window"])
+    del none["triggers"][0]["to"]
+    if not climate_loop_windows(none):
+        out.append("does not notice a missing window trigger")
     return out
 
 
@@ -923,7 +931,7 @@ def main():
     flag_problems = (["self-test: " + w for w in co2_window_no_flag_selftest()] or co2_window_no_flag()) \
         + (["self-test: " + w for w in climate_loop_windows_selftest()] or climate_loop_windows())
     for p in flag_problems:
-        print("  CO2 WINDOW      %s" % p)
+        print("  WINDOW WIRING   %s" % p)
     if flag_problems:
         return 1
     print("  the CO2 window detectors and the climate loop read no distrusted window flag;"
