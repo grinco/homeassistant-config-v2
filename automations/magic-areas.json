@@ -95,22 +95,24 @@
     ],
     "features": {
      "light_groups": {
-      "accent_lights": [],
+      "accent_lights": [
+       "light.wardrobe_light"
+      ],
       "accent_lights_act_on": [
        "occupancy",
        "state"
       ],
-      "accent_lights_states": [],
+      "accent_lights_states": [
+       "accented"
+      ],
       "overhead_lights": [
-       "light.entrance_light",
-       "light.wardrobe_light"
+       "light.entrance_light"
       ],
       "overhead_lights_act_on": [
        "occupancy",
        "state"
       ],
       "overhead_lights_states": [
-       "accented",
        "sleep"
       ],
       "sleep_lights": [],
@@ -149,11 +151,11 @@
     ],
     "reload_on_registry_change": true,
     "secondary_states": {
-     "accent_entity": "binary_sensor.lighting_corridor_presence",
+     "accent_entity": "binary_sensor.corridor_zone_wardrobe",
      "dark_entity": "",
      "extended_time": 5,
      "extended_timeout": 10,
-     "sleep_entity": "binary_sensor.lighting_night",
+     "sleep_entity": "binary_sensor.corridor_zone_entrance",
      "sleep_timeout": 1
     },
     "type": "interior"

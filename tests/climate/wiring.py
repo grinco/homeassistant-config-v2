@@ -845,6 +845,8 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 def _ma_inputs(opts):
     """Every entity a Magic Areas entry names: included sensors and light-group members."""
     names = set(opts.get("include_entities") or [])
+    sec = opts.get("secondary_states") or {}
+    names |= {sec[k] for k in ("accent_entity", "sleep_entity", "dark_entity") if sec.get(k)}
     groups = (opts.get("features") or {}).get("light_groups") or {}
     for cat in MA_CATEGORIES:
         names |= set(groups.get(cat) or [])
@@ -935,6 +937,60 @@ def presence_inputs_placed_selftest():
         if got != want:
             out.append("%s: %d problem(s), expected %d" % (name, got, want))
     return out
+
+
+CORRIDOR_ZONES = {"accent_entity": "binary_sensor.corridor_zone_wardrobe",
+                  "sleep_entity": "binary_sensor.corridor_zone_entrance"}
+CORRIDOR_GROUPS = {"accent_lights": (["light.wardrobe_light"], ["accented"]),
+                   "overhead_lights": (["light.entrance_light"], ["sleep"]),
+                   "task_lights": (["light.corridor_light"], ["occupied", "accented", "sleep"])}
+
+
+def corridor_zones(entries=None):
+    """The corridor's lights follow the FP1's zones through Magic Areas' secondary states.
+
+    2026-12-06, operator: zone 1 (rows 1-2, the wardrobe end) lights the Wardrobe Light, zone 2
+    (rows 3-7, the office/laundry door to the sensor's range) the entrance light, and the Corridor
+    Light follows anyone (stairs included). The corridor ignores night, so its `sleep` state is
+    zone 2 and its `accented` state is zone 1. The task group must list accented and sleep too:
+    sleep is a priority state, and a group without it is skipped while it holds.
+    """
+    import io
+    import json
+    try:
+        if entries is None:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live config entries: %s" % exc]
+    corr = [e for e in entries if e.get("domain") == "magic_areas" and e.get("title") == "Corridor"]
+    if len(corr) != 1:
+        return ["expected one Magic Areas Corridor entry, found %d" % len(corr)]
+    opts = corr[0].get("options") or {}
+    sec = opts.get("secondary_states") or {}
+    problems = ["Corridor %s is %r, expected %s" % (k, sec.get(k), v)
+                for k, v in sorted(CORRIDOR_ZONES.items()) if sec.get(k) != v]
+    al = [e for e in entries if e.get("domain") == "adaptive_lighting" and e.get("title") == "Corridor"]
+    want_al = sorted("light.magic_areas_light_groups_corridor_%s" % c for c in CORRIDOR_GROUPS)
+    if len(al) != 1:
+        problems.append("expected one Adaptive Lighting Corridor entry, found %d" % len(al))
+    else:
+        alo = al[0].get("options") or {}
+        if sorted(alo.get("lights") or []) != want_al:
+            problems.append("Adaptive Lighting Corridor adapts %r, expected the three Magic Areas groups "
+                            "%r (an extra command on a member makes Magic Areas let go)"
+                            % (alo.get("lights"), want_al))
+        if alo.get("only_once") is not True or alo.get("intercept") is not True:
+            problems.append("Adaptive Lighting Corridor must intercept and adapt only at turn-on "
+                            "(only_once): a periodic adaptation makes Magic Areas let go")
+    groups = (opts.get("features") or {}).get("light_groups") or {}
+    for cat, (lights, states) in sorted(CORRIDOR_GROUPS.items()):
+        if sorted(groups.get(cat) or []) != sorted(lights):
+            problems.append("Corridor %s is %r, expected %r" % (cat, groups.get(cat), lights))
+        if sorted(groups.get(cat + "_states") or []) != sorted(states):
+            problems.append("Corridor %s_states is %r, expected %r"
+                            % (cat, groups.get(cat + "_states"), states))
+    return problems
 
 
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
@@ -1151,6 +1207,12 @@ def main():
     if placed:
         return 1
     print("  Magic Areas and the lighting templates read only placed, existing devices")
+    zone_problems = corridor_zones()
+    for p in zone_problems:
+        print("  CORRIDOR ZONES  %s" % p)
+    if zone_problems:
+        return 1
+    print("  the corridor's lights follow the FP1 zones (accent = wardrobe, sleep = entrance)")
 
     co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
     for p in co2_inputs:

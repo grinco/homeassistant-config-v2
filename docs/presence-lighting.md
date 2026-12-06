@@ -13,7 +13,7 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 | room | presence sensor | on-group | dark gate | state |
 |---|---|---|---|---|
 | Closet | Closet Motion (Zigbee motion) | none since 2026-12-06: its bulb moved to the corridor | — | **on** (2026-10-11), nothing to switch |
-| Corridor | Corridor Presence (mmWave, moved from the living room 2026-10-10) + the entrance PIR + the Stairs Motion sensor (2026-10-25) | corridor light for any of them; entrance light and the Wardrobe Light (since 2026-12-06) only for the corridor proper, and at night (2026-10-25, see the last section) | none — interior | **on**. Night = Magic Areas *sleep* state from `binary_sensor.lighting_night` = the alarm in Night mode (the house's one night, set by the schedule or by hand). The front-door camera PIR is EXCLUDED: it sees the doorstep |
+| Corridor | Corridor Presence (Aqara FP1 mmWave, zones since 2026-12-06) + the entrance PIR + the front-door contact + the Stairs Motion sensor | Wardrobe Light = FP1 zone 1; entrance light = FP1 zone 2; corridor light = anyone (see the 2026-12-06 zones section) | none — interior | **on**. The corridor ignores night since 2026-12-06: its *accented* and *sleep* states are the FP1's two zones |
 | Living room | FP2 (zones) + kitchen motion, since 2026-10-11 | The Moon, Aurora (+ Beam Lights accent) | `living_room_bright` — the FP2 itself, real time (2026-10-20) | **on** |
 | Kitchen | FP2 zones + kitchen motion | see the 2026-10-11 and 2026-10-14 sections | accent gate `kitchen_dark` = NOT `living_room_bright` | **on** |
 | Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
@@ -630,11 +630,9 @@ because a child lying still in bed can read as an empty room.
 
 The closet bulb now hangs at the far end of the corridor, as `light.wardrobe_light`.
 
-- **The Wardrobe Light** joins the entrance light's group (overhead: accented, sleep), operator's
-  call: it hangs closest to the corridor's presence sensor, the entrance light is in the middle and
-  the corridor light is farthest. So it lights for the corridor proper and at night, never for the
-  stairs sensor alone by day. The operator plans a zone-capable sensor here, with a trigger zone per
-  light. The Closet's on-group is empty; the closet keeps its motion sensor and its all-lights group.
+- **The Wardrobe Light** first joined the entrance light's group; the same evening the corridor got
+  zones (next section). The Closet's on-group is empty; the closet keeps its motion sensor and its
+  all-lights group.
 - Alexa (emulated_hue) lists `light.wardrobe_light` instead of the old closet light. It takes
   effect at the next Home Assistant restart. The power meter (Powercalc) already followed the bulb;
   its sensors keep the closet names, so the energy history stays continuous.
@@ -645,3 +643,52 @@ The closet bulb now hangs at the far end of the corridor, as `light.wardrobe_lig
   lay and held the Stairs occupied: nothing in Home Assistant errors when a sensor moves.
 - So `tests/climate/wiring.py` (`presence_inputs_placed`) now fails when a Magic Areas area or a
   `Lighting *` template reads an entity that no longer exists, or one whose device has no area.
+
+## The corridor lights by zone (2026-12-06)
+
+The FP2 did not work in the corridor (interference, the operator's guess), so the Aqara FP1
+(Zigbee, `Corridor Presence`) went back. It reports *regions*: cells of a 4 x 7 grid grouped into up to
+ten regions, each with enter / leave (fast) and occupied / unoccupied (slow, sure) events. Calibrated
+by walking: **y is the distance from the sensor**, y1 nearest, y7 the farthest it sees (near the stairs
+and the living-room door). The stairs are beyond its range.
+
+| Zone | FP1 rows | Covers | Light |
+|---|---|---|---|
+| 1 | y1-y2 | the wardrobe end, nearer than the office/laundry door | Wardrobe Light |
+| 2 | y3-y7 | the office/laundry door to the sensor's range | entrance light |
+| stairs | Stairs Motion | the foot of the stairs | corridor light (with anyone) |
+
+**Magic Areas, not an automation (operator's call).** Magic Areas gives an area two states that can
+follow an entity of one's choosing: *accented* and *sleep*. The corridor ignores night, so:
+
+- `accent_entity` = `binary_sensor.corridor_zone_wardrobe` (zone 1); accent group = Wardrobe Light,
+  state *accented*.
+- `sleep_entity` = `binary_sensor.corridor_zone_entrance` (zone 2); overhead group = entrance light,
+  state *sleep*.
+- task group = corridor light, states *occupied, accented, sleep*. *Occupied* is any corridor sensor,
+  so the corridor light also comes on at the wardrobe (accepted by the operator). The other two
+  states are listed because both are Magic Areas *priority* states: a group without them is dropped
+  while either holds.
+
+`Lighting corridor presence` (the old accent: the corridor proper, not the stairs) and the corridor's
+use of `lighting_night` are retired; the template is left in place, unused.
+
+**The zone sensors** are trigger-based template binary sensors in `configuration.yaml` (the regions
+arrive only as MQTT events, which the UI template helper cannot take): on at `region_N_enter` or
+`region_N_occupied`, off at `region_N_unoccupied`, and both off whenever the FP1's own presence goes
+off, so a missed "unoccupied" cannot hold a light on. The regions themselves live in the sensor
+(`region_upsert` on `zigbee2mqtt/Corridor Presence/set`) and show in
+`sensor.corridor_presence_configured_regions`.
+
+**Adaptive Lighting had to change with it.** It used to adapt the corridor's all-lights group:
+an extra command straight after a light came on, and every 90 s. Magic Areas reads any change it did
+not make as a manual override and stops controlling that group until the corridor clears, and an
+FP1 corridor rarely clears. In the walk test the Wardrobe Light stayed on after zone 1 emptied. Now
+Adaptive Lighting adapts the three Magic Areas groups themselves (its intercept puts the brightness
+into Magic Areas' own turn-on call) and only at turn-on (`only_once`).
+
+`tests/climate/wiring.py` (`corridor_zones`) fails if the corridor's accent or sleep entity, or any of
+its three groups and their states, drift from this table, or if Adaptive Lighting adapts anything
+but those three groups, or adapts more than once (it caught the first attempt, which saved
+`only_once` but silently kept the old light list); `presence_inputs_placed` now also reads the
+secondary-state entities, so a zone sensor that disappears fails it too.
