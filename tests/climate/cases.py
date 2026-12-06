@@ -3747,10 +3747,18 @@ for _title in ("Climate window bedroom", "Climate window " + K1["title"]):
 # CO2 window detector (operator 2026-11-28): the living room and office have CO2 meters but no VOC
 # sensor, and the moisture ratio is useless there (backtest 14-28.11: 137 hits in the living room,
 # a room merely drier than the flat). Fresh air shows as CO2 falling fast: at least 100 ppm, and at
-# least 30 % of the excess over outdoor air (420 ppm), below the 20-minute maximum (a statistics
+# least 50 % of the excess over outdoor air (420 ppm), below the 20-minute maximum (a statistics
 # helper). A person leaving decays the excess by ~15 % in 20 min; an open window by most of it.
 # Counts airing hours only: not wired to the AC loop or the push until logged airings confirm it.
-CW_C, CW_M = "states('sensor.climate_co2_' ~ room)", "states('sensor.climate_co2_' ~ room ~ '_max_20min')"
+# 2026-12-06 operator: the living room has not been aired in weeks, yet read 1.1 h this week. Four of
+# its five CO2 hits were one reading 90-220 ppm low that came back within a minute (04.12 15:06:
+# 706, 543, 626, 677); the fifth was the empty room leaking, 820 to 698 in 16 min, 30.5 % of the
+# excess against the old 30 % limit. So the fall is read from the highest reading of the last
+# 3 minutes (a statistics helper, sensor.climate_co2_<room>_max_3min): it must hold that long. And the
+# share is 50 %: the leak's pace (1.4 air changes/h) takes ~36 % in 20 min. The "26.11 20:07 airing"
+# this rule was calibrated on was the same glitch (753, 557, 689, 747 ppm in four minutes): no real
+# airing is on record here. A window open in winter changes most of a room's air within minutes.
+CW_C, CW_M = "states('sensor.climate_co2_' ~ room ~ '_max_3min')", "states('sensor.climate_co2_' ~ room ~ '_max_20min')"
 CW_OT, CW_TW = "states('sensor.climate_temp_outdoor')", "states(trv_w)"
 
 
@@ -3761,21 +3769,23 @@ def cw(title, name, expect, c="'800'", m="'800'", ot="'4'", tw="'off'", finding=
 
 for _title in ("Climate CO2 window living room", "Climate CO2 window office"):
     A(cw(_title, "a steady room", "False", finding="no fall, no window"))
-    A(cw(_title, "aired: 900 to 600 ppm", "True", m="'900'", c="'600'", finding="26.11 20:07: 791 to 557"))
-    A(cw(_title, "a 99 ppm fall is noise", "False", m="'700'", c="'601'", finding="the fall from below"))
-    A(cw(_title, "a 100 ppm fall at 36 % of the excess counts", "True", m="'700'", c="'600'",
+    A(cw(_title, "aired: 900 to 600 ppm", "True", m="'900'", c="'600'", finding="62 % of the excess"))
+    A(cw(_title, "a 99 ppm fall is noise", "False", m="'600'", c="'501'", finding="the fall from below"))
+    A(cw(_title, "a 100 ppm fall at 56 % of the excess counts", "True", m="'600'", c="'500'",
          finding="the fall from above"))
-    A(cw(_title, "172 of 580 ppm excess is someone leaving", "False", m="'1000'", c="'828'",
-         finding="the share from below: 30 % is 174"))
-    A(cw(_title, "176 of 580 ppm excess is fresh air", "True", m="'1000'", c="'824'",
-         finding="the share from above"))
+    A(cw(_title, "the empty room leaking is not a window", "False", m="'820'", c="'698'",
+         finding="2026-12-06: 03.12 20:39, 30.5 % of the excess in 16 min, no window"))
+    A(cw(_title, "288 of 580 ppm excess is not yet fresh air", "False", m="'1000'", c="'712'",
+         finding="2026-12-06: the share from below: 50 % is 290"))
+    A(cw(_title, "290 of 580 ppm excess is fresh air", "True", m="'1000'", c="'710'",
+         finding="2026-12-06: the share from above"))
     A(cw(_title, "11.9 C outside is the heating season", "True", m="'900'", c="'600'", ot="'11.9'",
          finding="the season from below"))
     A(cw(_title, "12 C outside is not", "False", m="'900'", c="'600'", ot="'12'",
          finding="in mild weather airing is no loss and no news"))
     A(cw(_title, "the valve's own window flag is an opening", "True", tw="'on'",
          finding="the thermostat saw it, whatever the air says"))
-    for _k, _sub in ((CW_C, "CO2 reading"), (CW_M, "20-minute maximum"), (CW_OT, "outdoor temperature")):
+    for _k, _sub in ((CW_C, "3-minute maximum"), (CW_M, "20-minute maximum"), (CW_OT, "outdoor temperature")):
         _kw = {CW_C: "'600'", CW_M: "'900'", CW_OT: "'4'", CW_TW: "'off'"}
         _kw[_k] = "'unavailable'"
         A(sensor_case("co2 window %s: no %s is not a window" % (_title[len("Climate CO2 window "):], _sub),

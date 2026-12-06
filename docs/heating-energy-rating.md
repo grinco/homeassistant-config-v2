@@ -241,7 +241,9 @@ re-stamps the valve's state, so for 30 min after one the air cannot open the det
 
 A push said the kid 1 room had been aired for 20 minutes; nobody had opened it. The room was
 radiator-dry (32 % against the flat's 35 %, ratio 0.54) and its VOC index had drifted to 38, while it
-held 20.1-20.2 °C for over an hour at 1 °C outside. The air signal alone cannot tell a dry room from an
+held 20.1-20.2 °C for over an hour at 1 °C outside. The cause, from the operator: nobody had been in the
+room for two days. An empty room makes no VOCs and a heated one dries out, which are exactly the two
+signs of an airing; only its temperature told it apart. The air signal alone cannot tell a dry room from an
 aired one. Every real airing on record in that room (27.11 twice, 28.11) pulled it 1.5-3 °C down within
 minutes. So the air reading now also needs the room **0.5 °C under its own 30-minute maximum**
 (`sensor.climate_temp_30min_max_<room>`, a native `statistics` helper, `value_max`). It can only remove
@@ -390,8 +392,8 @@ the verdict's `count` branch.
 The two rooms with a CO2 meter have no VOC sensor, and the moisture rule does not carry over: run on
 14-28.11 it would have fired 137 times in the living room, nearly always because the room is drier
 than the flat mean, not aired. The usable signal is CO2 falling fast. `binary_sensor.climate_co2_window_<room>`
-is on when the reading is at least 100 ppm **and** at least 30 % of its excess over outdoor air
-(420 ppm) below its 20-minute maximum (`sensor.climate_co2_<room>_max_20min`, a statistics helper),
+is on when the reading is at least 100 ppm **and** at least 50 % (30 % until 2026-12-06) of its excess
+over outdoor air (420 ppm) below its 20-minute maximum (`sensor.climate_co2_<room>_max_20min`, a statistics helper),
 with outdoor air below 12 °C; the living room's thermostat window flag also opens it. 5 min off-delay.
 Missing inputs read closed. A person leaving with the door open decays the excess by roughly 15 % in
 20 min; an open window takes most of it. In the backtest this rule fired about 10 times in 10 days in
@@ -403,3 +405,27 @@ not in the 20-minute push. It graduates once a few logged airings per room confi
 The office meter reported only every ~30 min until it was wired (28.11); at that rate a 20-minute
 maximum holds a single reading and the office detector cannot fire. The blind sensor still covers
 only the VOC rooms.
+
+**Glitches and an empty room (2026-12-06).** The living room read 1.1 h aired this week; it had not
+been aired in weeks. Of the seven openings since 28.11, two were the thermostat's own window flag
+(02.12 10:16, 03.12 12:21, 15 min each) and five were the CO2 rule. Four of those were one reading
+90-220 ppm low that came back within a minute (04.12 15:06: 706, 543, 626, 677 ppm), held open by the
+5-min off-delay. The fifth was the empty room leaking: 820 to 698 ppm in 16 min (03.12 20:39), 30.5 % of
+the excess against the 30 % limit. The "airing" this rule was calibrated on (26.11 20:07, 791 to
+557 ppm) was the same glitch: 753, 557, 689, 747 ppm within four minutes. No real airing of the
+living room is on record. Unoccupied, the room loses CO2 on its own, as the guest room does.
+Two changes:
+- The fall is read from the **highest reading of the last 3 minutes** (`sensor.climate_co2_<room>_max_3min`,
+  a statistics helper, `value_max`), so a fall must last 3 minutes; a one-reading dip never counts.
+  The cost: an airing that ends and bounces back within 3 minutes is not counted either, since it has
+  the same shape as a glitch; a longer one is counted about 3 minutes late. `run.py` cannot test this
+  property: it lives in the helper, and the cases feed one value. It rests on the backtest below,
+  which replays the readings through both windows. A newly created helper read `unavailable` until the
+  sensor's next reading (observed 2026-12-06); the detector reads closed meanwhile.
+- The share is **50 %**. The 03.12 decay is about 1.4 air changes an hour, ~36 % of the excess over a
+  full 20 minutes. A window open in winter changes most of a room's air within minutes, well past
+  50 %. With no real airing on record this is reasoning, not a measurement: check it against the
+  first logged one.
+- Backtest 26.11-05.12 on the recorded readings: the old rule fired 7 times (all glitches or the leak),
+  the new one never.
+The thermostat flag is unchanged; whether to keep trusting it in the living room is open.
