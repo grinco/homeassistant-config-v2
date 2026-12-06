@@ -1079,6 +1079,85 @@ def corridor_zones(entries=None):
     return problems
 
 
+BED_KEEPS = {"Bedroom": "binary_sensor.withings_vadim_in_bed"}
+
+
+def bed_keeps_room(entries=None, entities=None):
+    """A sleeper in bed keeps the Bedroom occupied (2026-12-06, operator).
+
+    The Bedroom's only presence sources are a PIR and the alarm's bedroom zone; a sleeper lying
+    still reads empty, so the room cleared every night. The Withings sleep analyzer's in-bed sensor
+    is a Magic Areas KEEP-ONLY source there, like the phones in the living room and office: it holds
+    an occupied room, it never occupies an empty one. Keep-only only works on a sensor Magic Areas
+    already tracks, so the sensor must also be in the area (its device has none) or included, with
+    a presence device class the entry accepts. Read from the LIVE registries. Returns problems.
+    """
+    import io
+    import json
+    import os
+    store = os.path.dirname(harness.ENTRIES)
+    try:
+        if entries is None:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+        if entities is None:
+            with io.open(os.path.join(store, "core.entity_registry"), encoding="utf-8") as fh:
+                entities = json.load(fh)["data"]["entities"]
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live registries: %s" % exc]
+    ent = {e["entity_id"]: e for e in entities}
+    problems = []
+    for title, eid in sorted(BED_KEEPS.items()):
+        area = [e for e in entries if e.get("domain") == "magic_areas" and e.get("title") == title]
+        if len(area) != 1:
+            problems.append("expected one Magic Areas %s entry, found %d" % (title, len(area)))
+            continue
+        opts = area[0].get("options") or {}
+        area_id = (area[0].get("data") or {}).get("id")
+        row = ent.get(eid)
+        if row is None:
+            problems.append("%s does not exist" % eid)
+            continue
+        if eid not in (opts.get("keep_only_entities") or []):
+            problems.append("Magic Areas %s does not keep %s as keep-only" % (title, eid))
+        tracked = row.get("area_id") == area_id or eid in (opts.get("include_entities") or [])
+        if not tracked or eid in (opts.get("exclude_entities") or []):
+            problems.append("Magic Areas %s does not track %s: put it in area %s (entity, not device)"
+                            % (title, eid, area_id))
+        dc = row.get("device_class") or row.get("original_device_class")
+        if dc not in (opts.get("presence_sensor_device_class") or []):
+            problems.append("%s has device class %r, which Magic Areas %s does not read as presence"
+                            % (eid, dc, title))
+    return problems
+
+
+def bed_keeps_room_selftest():
+    """Must flag a bed sensor that is only keep-only, only placed, or of a non-presence class."""
+    bed = BED_KEEPS["Bedroom"]
+
+    def entry(keep, inc=()):
+        return [{"domain": "magic_areas", "title": "Bedroom", "data": {"id": "bedroom_2"},
+                 "options": {"keep_only_entities": list(keep), "include_entities": list(inc),
+                             "exclude_entities": [],
+                             "presence_sensor_device_class": ["motion", "occupancy", "presence"]}}]
+
+    def row(area, dc="occupancy"):
+        return [{"entity_id": bed, "area_id": area, "device_class": None, "original_device_class": dc}]
+
+    problems = []
+    if bed_keeps_room(entry([bed]), row("bedroom_2")):
+        problems.append("a placed keep-only bed sensor was flagged")
+    if bed_keeps_room(entry([bed], [bed]), row(None)):
+        problems.append("an included keep-only bed sensor was flagged")
+    if not bed_keeps_room(entry([]), row("bedroom_2")):
+        problems.append("a bed sensor that is not keep-only passed")
+    if not bed_keeps_room(entry([bed]), row(None)):
+        problems.append("a keep-only bed sensor Magic Areas does not track passed")
+    if not bed_keeps_room(entry([bed]), row("bedroom_2", dc=None)):
+        problems.append("a bed sensor without a presence device class passed")
+    return problems
+
+
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
 RESCUE_30M = "Climate — wall rescue offer"  # 1792300000090, the 30-minute offer
 
@@ -1299,6 +1378,13 @@ def main():
     if zone_problems:
         return 1
     print("  the corridor's lights follow the FP1 zones (accent = wardrobe, sleep = entrance)")
+
+    bed = ["self-test: " + w for w in bed_keeps_room_selftest()] or bed_keeps_room()
+    for p in bed:
+        print("  BED PRESENCE    %s" % p)
+    if bed:
+        return 1
+    print("  a sleeper in bed keeps the Bedroom occupied (keep-only, tracked, presence class)")
 
     co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
     for p in co2_inputs:

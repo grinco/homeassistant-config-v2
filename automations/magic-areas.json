@@ -414,7 +414,9 @@
     },
     "ignore_diagnostic_entities": true,
     "include_entities": [],
-    "keep_only_entities": [],
+    "keep_only_entities": [
+     "binary_sensor.withings_vadim_in_bed"
+    ],
     "presence_device_platforms": [
      "media_player",
      "binary_sensor"
