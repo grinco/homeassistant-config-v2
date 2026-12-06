@@ -1120,7 +1120,8 @@ def bed_keeps_room(entries=None, entities=None):
             continue
         if eid not in (opts.get("keep_only_entities") or []):
             problems.append("Magic Areas %s does not keep %s as keep-only" % (title, eid))
-        tracked = row.get("area_id") == area_id or eid in (opts.get("include_entities") or [])
+        placed = bool(area_id) and row.get("area_id") == area_id  # no id must not match no area
+        tracked = placed or eid in (opts.get("include_entities") or [])
         if not tracked or eid in (opts.get("exclude_entities") or []):
             problems.append("Magic Areas %s does not track %s: put it in area %s (entity, not device)"
                             % (title, eid, area_id))
@@ -1135,10 +1136,10 @@ def bed_keeps_room_selftest():
     """Must flag a bed sensor that is only keep-only, only placed, or of a non-presence class."""
     bed = BED_KEEPS["Bedroom"]
 
-    def entry(keep, inc=()):
-        return [{"domain": "magic_areas", "title": "Bedroom", "data": {"id": "bedroom_2"},
+    def entry(keep, inc=(), exc=(), area_id="bedroom_2"):
+        return [{"domain": "magic_areas", "title": "Bedroom", "data": {"id": area_id},
                  "options": {"keep_only_entities": list(keep), "include_entities": list(inc),
-                             "exclude_entities": [],
+                             "exclude_entities": list(exc),
                              "presence_sensor_device_class": ["motion", "occupancy", "presence"]}}]
 
     def row(area, dc="occupancy"):
@@ -1155,6 +1156,10 @@ def bed_keeps_room_selftest():
         problems.append("a keep-only bed sensor Magic Areas does not track passed")
     if not bed_keeps_room(entry([bed]), row("bedroom_2", dc=None)):
         problems.append("a bed sensor without a presence device class passed")
+    if not bed_keeps_room(entry([bed], exc=[bed]), row("bedroom_2")):
+        problems.append("an excluded bed sensor passed")
+    if not bed_keeps_room(entry([bed], area_id=None), row(None)):
+        problems.append("an entry without an area id matched a sensor without an area")
     return problems
 
 
