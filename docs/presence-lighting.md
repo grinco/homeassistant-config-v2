@@ -699,3 +699,33 @@ its three groups and their states, drift from this table, or if Adaptive Lightin
 but those three groups, or adapts more than once (it caught the first attempt, which saved
 `only_once` but silently kept the old light list); `presence_inputs_placed` now also reads the
 secondary-state entities, so a zone sensor that disappears fails it too.
+
+## The bed keeps the bedroom occupied (2026-12-06)
+
+The operator asked for the bedroom to stay *occupied* while they sleep there. Until now its presence came
+from a PIR and the alarm's bedroom zone, and a sleeper lying still reads empty, so the room cleared
+every night (15 minutes after the last movement).
+
+The Withings sleep analyzer under the operator's side of the bed reports `binary_sensor.withings_vadim_in_bed`
+(device class occupancy). That entity, and only that entity, is now in the Bedroom area (its device
+has no area: it also carries weight and activity sensors), and it is a Magic Areas **keep-only**
+source there, like the phones in the living room and the office. It holds an occupied bedroom while
+the operator is in bed, and it never occupies an empty one: walking in does that, through the PIR. No
+template: the sensor already has the right meaning and class, and Magic Areas reads it natively.
+
+What it changes:
+
+- *Sleeping here* (`input_boolean.sleeping_bedroom`) can no longer clear itself after noon while
+  the operator is still in bed: the noon clear waits for the room to empty.
+- If the operator is still in bed at noon on a dark day, the bedroom loses `sleep` while occupied and the
+  lamps come on (accent, `act_on` includes `state`). Before, a still sleeper had usually let the
+  room clear by then. Accepted for now; drop `state` from the accent's `act_on` if it bothers.
+- The pad reports through the Withings cloud with a delay of a minute or two. It has gone
+  `unknown` for hours at a time (always after getting up so far). Magic Areas skips an unknown
+  sensor, so an outage clears the room as before; nothing is held on stale data. Once (2026-11-29)
+  no "out of bed" arrived and the sensor stayed on until it went unknown 1½ hours later; that
+  would hold the room occupied for that long.
+
+`tests/climate/wiring.py` (`bed_keeps_room`) fails if the bed sensor stops being keep-only in the
+Bedroom, leaves the area (keep-only works only on a sensor Magic Areas already tracks), or loses its
+presence device class.
