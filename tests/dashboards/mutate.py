@@ -836,6 +836,16 @@ def m_air_changes_room_dropped(d):
     return "C53"
 
 
+def m_air_changes_longer_id(d):
+    """C53 must match whole ids: a longer id naming the office must not count as the office."""
+    doc = _cfg(d, LOV)
+    energy = [v for v in doc["data"]["config"]["views"] if v.get("path") == "energy"][0]
+    energy.update(json.loads(json.dumps(energy).replace(
+        "input_number.leak_ach_office", "input_number.leak_ach_office_2")))
+    _save(d, LOV, doc)
+    return "C53"
+
+
 def m_battery_gate_dropped(d):
     """Needs attention no longer opens for a low battery: the 2026-10-20 leak sensor at 15 %."""
     doc = _cfg(d, LOV)
@@ -1391,6 +1401,7 @@ def m_agg_exclusion_dropped(d):
 MUTATIONS = [
     ("CO2 counted by device class", m_co2_by_device_class),
     ("a room's air changes hidden on Energy", m_air_changes_room_dropped),
+    ("a longer id stands in for a room's air changes", m_air_changes_longer_id),
     ("a media twin is visible again", m_media_twin_unhidden),
     ("a rooted Echo shows as two players", m_echo_twin_unhidden),
     ("an aggregate exclusion is dropped", m_agg_exclusion_dropped),

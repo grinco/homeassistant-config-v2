@@ -2118,9 +2118,12 @@ def main():
 
         # C53 - every measured room's air changes is on a card (2026-12-06).
         if label == "lovelace":
+            # The rooms are the helpers the leak meter writes; a whole-id match, so a longer id
+            # (leak_ach_office_2) cannot stand in for a shorter one.
             shown = json.dumps(views)
             hidden = sorted(e["entity_id"] for e in registry_entities()
-                            if e["entity_id"].startswith("input_number.leak_ach_") and e["entity_id"] not in shown)
+                            if e["entity_id"].startswith("input_number.leak_ach_")
+                            and not re.search(r"(?<![\w.])%s(?!\w)" % re.escape(e["entity_id"]), shown))
             if hidden:
                 fail("C53", "%s: a room's measured air changes are shown nowhere" % label, hidden)
 
