@@ -324,6 +324,9 @@ Checks, each one written because something it catches actually shipped:
                          never by sweeping states.sensor for the carbon_dioxide device class:
                          that also catches each meter's raw entity and the CO2 window detector's
                          two statistics maxima, and named the bedroom four times (2026-12-06).
+  C53 air-changes-all   every room the leak meter measures air changes for (input_number.leak_ach_<room>)
+                         is shown on a card. Only the living room was, under one tile, and the office's
+                         0.15 /h (twice the living room's) was shown nowhere (operator, 2026-12-06).
   C7 compact-layout      the vg_stat family is two lines tall, so it gets
                          `rows: 1` (56px), not `rows: 2` (120px) with half the
                          card empty; `columns` stays on the 6/12/full ladder so
@@ -2112,6 +2115,14 @@ def main():
                 swept.append("%s finds CO2 by device class" % path)
         if swept:
             fail("C52", "%s: a CO2 reading counts a meter's raw entity or a statistics helper as a room" % label, swept)
+
+        # C53 - every measured room's air changes is on a card (2026-12-06).
+        if label == "lovelace":
+            shown = json.dumps(views)
+            hidden = sorted(e["entity_id"] for e in registry_entities()
+                            if e["entity_id"].startswith("input_number.leak_ach_") and e["entity_id"] not in shown)
+            if hidden:
+                fail("C53", "%s: a room's measured air changes are shown nowhere" % label, hidden)
 
         # C6 - no scratch keys
         debris = ["%s/views/%d %r" % (label, i, k)

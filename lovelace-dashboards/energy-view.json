@@ -743,7 +743,7 @@
      "type": "custom:button-card",
      "template": "vg_stat",
      "entity": "input_number.leak_ach_living_room",
-     "name": "Air changes per hour",
+     "name": "[[[ var f = function (s) { var v = s ? parseFloat(s.state) : NaN; return v > 0 ? s.state : '–'; }; return 'Air changes per hour · office ' + f(states['input_number.leak_ach_office']) + ' · bedroom ' + f(states['input_number.leak_ach_bedroom']); ]]]",
      "tap_action": {
       "action": "more-info"
      },
