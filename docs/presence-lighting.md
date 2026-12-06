@@ -12,8 +12,8 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 
 | room | presence sensor | on-group | dark gate | state |
 |---|---|---|---|---|
-| Closet | Closet Motion (Zigbee motion) | Closet Light | none — windowless, lit at any hour | **on** (2026-10-11) |
-| Corridor | Corridor Presence (mmWave, moved from the living room 2026-10-10) + the entrance PIR + the Stairs Motion sensor (2026-10-25) | corridor light for any of them; entrance light only for the corridor proper, and at night (2026-10-25, see the last section) | none — interior | **on**. Night = Magic Areas *sleep* state from `binary_sensor.lighting_night` = the alarm in Night mode (the house's one night, set by the schedule or by hand). The front-door camera PIR is EXCLUDED: it sees the doorstep |
+| Closet | Closet Motion (Zigbee motion) | none since 2026-12-06: its bulb moved to the corridor | — | **on** (2026-10-11), nothing to switch |
+| Corridor | Corridor Presence (mmWave, moved from the living room 2026-10-10) + the entrance PIR + the Stairs Motion sensor (2026-10-25) | corridor light for any of them; entrance light and the Wardrobe Light (since 2026-12-06) only for the corridor proper, and at night (2026-10-25, see the last section) | none — interior | **on**. Night = Magic Areas *sleep* state from `binary_sensor.lighting_night` = the alarm in Night mode (the house's one night, set by the schedule or by hand). The front-door camera PIR is EXCLUDED: it sees the doorstep |
 | Living room | FP2 (zones) + kitchen motion, since 2026-10-11 | The Moon, Aurora (+ Beam Lights accent) | `living_room_bright` — the FP2 itself, real time (2026-10-20) | **on** |
 | Kitchen | FP2 zones + kitchen motion | see the 2026-10-11 and 2026-10-14 sections | accent gate `kitchen_dark` = NOT `living_room_bright` | **on** |
 | Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
@@ -625,3 +625,23 @@ because a child lying still in bed can read as an empty room.
 - Clear timeout 5 min (was 1): a child lying still can read as an empty room for a minute.
 - The room's *Sleeping here* toggle still pauses light control as in every other room
   (`sleeping-pause-presence-lighting.json`); the two work side by side.
+
+## The closet bulb moves to the corridor; a sensor swap that did not stay (2026-12-06)
+
+The closet bulb now hangs at the far end of the corridor, as `light.wardrobe_light`.
+
+- **The Wardrobe Light** joins the entrance light's group (overhead: accented, sleep), operator's
+  call: it hangs closest to the corridor's presence sensor, the entrance light is in the middle and
+  the corridor light is farthest. So it lights for the corridor proper and at night, never for the
+  stairs sensor alone by day. The operator plans a zone-capable sensor here, with a trigger zone per
+  light. The Closet's on-group is empty; the closet keeps its motion sensor and its all-lights group.
+- Alexa (emulated_hue) lists `light.wardrobe_light` instead of the old closet light. It takes
+  effect at the next Home Assistant restart. The power meter (Powercalc) already followed the bulb;
+  its sensors keep the closet names, so the energy history stays continuous.
+- **The hallway** had a SwitchBot presence sensor for one afternoon, in place of the FP300. It saw
+  the cats, so the FP300 went back the same evening and its rule with it (the stairs include, the
+  lux-and-slider darkness). The SwitchBot went to a kid's room. That room has no on-groups, so
+  presence never switches a light on there; with its light control on, a clear room switches off. While the FP300 was down it kept reporting from where it
+  lay and held the Stairs occupied: nothing in Home Assistant errors when a sensor moves.
+- So `tests/climate/wiring.py` (`presence_inputs_placed`) now fails when a Magic Areas area or a
+  `Lighting *` template reads an entity that no longer exists, or one whose device has no area.

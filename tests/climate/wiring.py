@@ -761,6 +761,101 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
+def _ma_inputs(opts):
+    """Every entity a Magic Areas entry names: included sensors and light-group members."""
+    names = set(opts.get("include_entities") or [])
+    groups = (opts.get("features") or {}).get("light_groups") or {}
+    for cat in MA_CATEGORIES:
+        names |= set(groups.get(cat) or [])
+    return names
+
+
+def presence_inputs_placed(entries=None, entities=None, devices=None):
+    """Magic Areas and the lighting templates read only entities of devices that are in an area.
+
+    2026-12-06: the upstairs hallway's Aqara FP300 was replaced by a SwitchBot and taken down (to go
+    to another room), and the closet bulb was moved to the corridor as light.wardrobe_light. The
+    Stairs area still included the FP300's occupancy, the hallway's dark template still read its lux,
+    and the Closet area still listed light.closet_light, which no longer exists. None of that errors:
+    a sensor in another room keeps reporting, so the stairs would light for someone in the kitchen.
+    A device with no area is not in use (unplaced-zigbee-devices). Read from the LIVE registries.
+    Returns a list of problems.
+    """
+    import io
+    import json
+    import os
+    store = os.path.dirname(harness.ENTRIES)
+    try:
+        if entries is None:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+        if entities is None:
+            with io.open(os.path.join(store, "core.entity_registry"), encoding="utf-8") as fh:
+                entities = json.load(fh)["data"]["entities"]
+        if devices is None:
+            with io.open(os.path.join(store, "core.device_registry"), encoding="utf-8") as fh:
+                devices = json.load(fh)["data"]["devices"]
+    except (OSError, ValueError, KeyError) as exc:
+        return ["cannot read the live registries: %s" % exc]
+    dev_area = {d["id"]: d.get("area_id") for d in devices}
+    ent = {e["entity_id"]: e for e in entities}
+    reads = []
+    for e in entries:
+        opts = e.get("options") or {}
+        if e.get("domain") == "magic_areas":
+            reads += [(eid, "Magic Areas %s" % e.get("title")) for eid in sorted(_ma_inputs(opts))]
+        elif e.get("domain") == "template" and (e.get("title") or "").startswith("Lighting "):
+            for m in REF.finditer(opts.get("state") or ""):
+                reads.append((m.group(1) or m.group(2), "template '%s'" % e.get("title")))
+    problems = []
+    for eid, who in reads:
+        row = ent.get(eid)
+        if eid.endswith("_"):
+            continue  # a prefix built on with ~, not an id (as in referenced()); not checked
+        if row is None:
+            if eid == "sun.sun" or eid.startswith("zone."):
+                continue  # built-ins without a registry row
+            problems.append("%s reads %s, which does not exist" % (who, eid))
+            continue
+        if row.get("device_id") and not row.get("area_id") and not dev_area.get(row["device_id"]):
+            problems.append("%s reads %s, whose device is in no area (taken down or moved)" % (who, eid))
+    return problems
+
+
+def presence_inputs_placed_selftest():
+    """The check must flag a moved sensor and a gone bulb, and pass a placed one."""
+    devs = [{"id": "d1", "area_id": None}, {"id": "d2", "area_id": "hallway"}]
+    ents = [{"entity_id": "binary_sensor.old", "device_id": "d1"},
+            {"entity_id": "sensor.old_lux", "device_id": "d1"},
+            {"entity_id": "binary_sensor.new", "device_id": "d2"},
+            {"entity_id": "light.wardrobe", "device_id": "d2"},
+            {"entity_id": "sensor.moved_but_placed", "device_id": "d1", "area_id": "hallway"},
+            {"entity_id": "input_number.slider"},
+            {"entity_id": "binary_sensor.lighting_daylight"}]
+    ma = lambda inc, task: {"domain": "magic_areas", "title": "T", "options": {
+        "include_entities": inc, "features": {"light_groups": {"task_lights": task}}}}
+    tpl = lambda body: {"domain": "template", "title": "Lighting x bright", "options": {"state": body}}
+    cases = [
+        ("a moved sensor in include_entities", [ma(["binary_sensor.old"], [])], 1),
+        ("a gone bulb in a light group", [ma([], ["light.closet_gone"])], 1),
+        ("a lighting template reading a moved sensor", [tpl("{{ states('sensor.old_lux') }}")], 1),
+        ("a missing media player in include_entities", [ma(["media_player.gone"], [])], 1),
+        ("a missing slider in a lighting template", [tpl("{{ states('input_number.gone') }}")], 1),
+        ("an entity placed on its own, on an unplaced device", [ma(["sensor.moved_but_placed"], [])], 0),
+        ("a helper with no device, a concatenated prefix, and sun.sun",
+         [tpl("{{ states('input_number.slider') }}{{ states('sensor.climate_temp_' ~ r) }}"
+              "{{ state_attr('sun.sun', 'elevation') }}")], 0),
+        ("placed inputs", [ma(["binary_sensor.new"], ["light.wardrobe"]),
+                           tpl("{{ is_state('binary_sensor.lighting_daylight','on') }}")], 0),
+    ]
+    out = []
+    for name, entries, want in cases:
+        got = len(presence_inputs_placed(entries, ents, devs))
+        if got != want:
+            out.append("%s: %d problem(s), expected %d" % (name, got, want))
+    return out
+
+
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
 RESCUE_30M = "Climate — wall rescue offer"  # 1792300000090, the 30-minute offer
 
@@ -968,6 +1063,13 @@ def main():
     if desk_problems:
         return 1
     print("  the desk lamps are in no Magic Areas category group; self-switched lights are excluded")
+
+    placed = ["self-test: " + w for w in presence_inputs_placed_selftest()] or presence_inputs_placed()
+    for p in placed:
+        print("  UNPLACED INPUT  %s" % p)
+    if placed:
+        return 1
+    print("  Magic Areas and the lighting templates read only placed, existing devices")
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:

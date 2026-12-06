@@ -1531,6 +1531,8 @@ A(sensor_case("safety: the roll-up never counts itself", "False",
 # 17:39 12->32), so with the band at 2x a floor of 20 lx the lamp cannot carry a dark hallway
 # across the upper edge and have Magic Areas switch it off under someone.  The floor is in the
 # template, not only in the helper's bounds.  A dead FP300 defers to the outdoor daylight sensor.
+# 2026-12-06: a SwitchBot replaced it for an afternoon (false positives on the cats); the FP300 is back,
+# and so is this rule.  The SwitchBot went to a kid's room (no on-groups there).
 HW_B = "Lighting hallway bright"
 HW_LUX = "states('sensor.hallway_presence_illuminance')"
 HW_SL = "states('input_number.lighting_hallway_dark_below_lux')"
