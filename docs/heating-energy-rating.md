@@ -417,7 +417,11 @@ living room is on record. Unoccupied, the room loses CO2 on its own, as the gues
 Two changes:
 - The fall is read from the **highest reading of the last 3 minutes** (`sensor.climate_co2_<room>_max_3min`,
   a statistics helper, `value_max`), so a fall must last 3 minutes; a one-reading dip never counts.
-  After a restart the helper is `unavailable` until the next reading, which reads closed (a minute or so).
+  The cost: an airing that ends and bounces back within 3 minutes is not counted either, since it has
+  the same shape as a glitch; a longer one is counted about 3 minutes late. `run.py` cannot test this
+  property: it lives in the helper, and the cases feed one value. It rests on the backtest below,
+  which replays the readings through both windows. A newly created helper read `unavailable` until the
+  sensor's next reading (observed 2026-12-06); the detector reads closed meanwhile.
 - The share is **50 %**. The 03.12 decay is about 1.4 air changes an hour, ~36 % of the excess over a
   full 20 minutes. A window open in winter changes most of a room's air within minutes, well past
   50 %. With no real airing on record this is reasoning, not a measurement: check it against the
