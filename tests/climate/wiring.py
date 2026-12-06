@@ -810,11 +810,12 @@ def presence_inputs_placed(entries=None, entities=None, devices=None):
     problems = []
     for eid, who in reads:
         row = ent.get(eid)
+        if eid.endswith("_"):
+            continue  # a prefix built on with ~, not an id (as in referenced()); not checked
         if row is None:
-            if eid.split(".")[0] in ("light", "binary_sensor", "sensor") and not eid.startswith(
-                    ("binary_sensor.lighting_", "binary_sensor.magic_areas_", "light.magic_areas_",
-                     "input_")):
-                problems.append("%s reads %s, which does not exist" % (who, eid))
+            if eid == "sun.sun" or eid.startswith("zone."):
+                continue  # built-ins without a registry row
+            problems.append("%s reads %s, which does not exist" % (who, eid))
             continue
         if row.get("device_id") and not row.get("area_id") and not dev_area.get(row["device_id"]):
             problems.append("%s reads %s, whose device is in no area (taken down or moved)" % (who, eid))
@@ -827,7 +828,10 @@ def presence_inputs_placed_selftest():
     ents = [{"entity_id": "binary_sensor.old", "device_id": "d1"},
             {"entity_id": "sensor.old_lux", "device_id": "d1"},
             {"entity_id": "binary_sensor.new", "device_id": "d2"},
-            {"entity_id": "light.wardrobe", "device_id": "d2"}]
+            {"entity_id": "light.wardrobe", "device_id": "d2"},
+            {"entity_id": "sensor.moved_but_placed", "device_id": "d1", "area_id": "hallway"},
+            {"entity_id": "input_number.slider"},
+            {"entity_id": "binary_sensor.lighting_daylight"}]
     ma = lambda inc, task: {"domain": "magic_areas", "title": "T", "options": {
         "include_entities": inc, "features": {"light_groups": {"task_lights": task}}}}
     tpl = lambda body: {"domain": "template", "title": "Lighting x bright", "options": {"state": body}}
@@ -835,6 +839,12 @@ def presence_inputs_placed_selftest():
         ("a moved sensor in include_entities", [ma(["binary_sensor.old"], [])], 1),
         ("a gone bulb in a light group", [ma([], ["light.closet_gone"])], 1),
         ("a lighting template reading a moved sensor", [tpl("{{ states('sensor.old_lux') }}")], 1),
+        ("a missing media player in include_entities", [ma(["media_player.gone"], [])], 1),
+        ("a missing slider in a lighting template", [tpl("{{ states('input_number.gone') }}")], 1),
+        ("an entity placed on its own, on an unplaced device", [ma(["sensor.moved_but_placed"], [])], 0),
+        ("a helper with no device, a concatenated prefix, and sun.sun",
+         [tpl("{{ states('input_number.slider') }}{{ states('sensor.climate_temp_' ~ r) }}"
+              "{{ state_attr('sun.sun', 'elevation') }}")], 0),
         ("placed inputs", [ma(["binary_sensor.new"], ["light.wardrobe"]),
                            tpl("{{ is_state('binary_sensor.lighting_daylight','on') }}")], 0),
     ]
