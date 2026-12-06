@@ -24,7 +24,7 @@ BASE = dict(
     manual_active=False, away=False, enabled=True, house="heat", now_mode="off",
     target=22.0, hyst=1.0, room_hyst=0.5, filter_on=False,
     has_rad=False, night=False, boost=1.5, preheat=False, window_open=False, sleeping=False,
-    away_t=18.0, dry_needed=False,
+    away_t=18.0, dry_needed=False, ac_night=False,
 )
 
 def case(name, expr, expect, given=None, subs=None, finding=""):
@@ -1987,6 +1987,49 @@ A(case("radiator room in cooling season cools as before", "mode", "cool",
 A(case("radiator room at night: the air filter toggle still runs the unit", "mode", "heat",
        rad({"night": True, "temp": 23.0, "filter_on": True}),
        finding="v6: an explicit operator toggle wins - recorded, not silently dropped"))
+
+# 2026-12-06 operator: "AC at night", a per-room opt-in. On 5-6 Dec the bedroom air read 20 C all
+# night against a 21 C night target while its valve, reading ~21 C beside the hot radiator, sat at
+# 26-45 %; the AC was off by the v6 night rule and a child woke up cold. The opt-in lifts that one
+# rule: a radiator room heats by AC at night to its night target, like a room without a radiator.
+# Everything above it in the mode law (safety, a person's hold, Away, window, Sleeping here) is kept.
+# Night target 21, room_hyst 0.5: the entry edge is 20.5, the stop edge is 21.0.
+def acn(given):
+    g = rad({"night": True, "target": 21.0, "ac_night": True}); g.update(given); return g
+
+
+A(case("AC at night: a radiator room behind its night target heats", "mode", "heat", acn({"temp": 20.0}),
+       finding="2026-12-06: bedroom 20 C against 21 all night, AC off"))
+A(case("the same room without the opt-in stays on the radiator", "mode", "off", acn({"temp": 20.0, "ac_night": False}),
+       finding="the case above crosses only the toggle"))
+A(case("AC at night: just inside the deadband stays off", "mode", "off", acn({"temp": 20.6}),
+       finding="entry edge 20.5, from above"))
+A(case("AC at night: just past the deadband heats", "mode", "heat", acn({"temp": 20.4}),
+       finding="entry edge 20.5, from below"))
+A(case("AC at night: a heating AC keeps going until the target", "mode", "heat", acn({"temp": 20.9, "now_mode": "heat"}),
+       finding="stop edge 21.0, from below"))
+A(case("AC at night: a heating AC stops at the target", "mode", "off", acn({"temp": 21.0, "now_mode": "heat"}),
+       finding="stop edge 21.0, from above"))
+A(case("AC at night: the night target, not a boost band", "mode", "heat", acn({"temp": 20.4, "boost": 1.5}),
+       finding="0.6 behind: the day boost rule would leave it to the radiator"))
+A(case("AC at night: Sleeping here still stops it", "mode", "off", acn({"temp": 20.0, "sleeping": True}),
+       finding="the opt-in lifts the radiator rule only"))
+A(case("AC at night: Away still stops it", "mode", "off", acn({"temp": 20.0, "away": True}),
+       finding="the house is empty"))
+A(case("AC at night: an open window still stops it", "mode", "off", acn({"temp": 20.0, "window_open": True}),
+       finding="hot air out of a window"))
+A(case("AC at night: by day the boost rule is unchanged", "mode", "off",
+       acn({"night": False, "target": 22.0, "temp": 20.6}), finding="the opt-in is for the night only"))
+A(case("AC at night: a person's hold still wins", "mode", "manual", acn({"temp": 20.0, "manual_active": True}),
+       finding="a person at the remote"))
+A(case("AC at night: cooling at night is unchanged", "mode", "cool",
+       acn({"house": "cool", "temp": 25.0, "target": 24.0, "ac_night": False}), finding="cooling already runs at night"))
+A(case("AC at night: it heats in the quiet preset", "want_preset", "quiet",
+       {"mode": "heat", "night": True, "now_preset": "none"}, finding="v5.8 night heating is quiet"))
+A(case("the room's AC-at-night toggle is read", "ac_night", "True", {},
+       subs={"is_state(r.ac_night, 'on')": "true"}, finding="per-room input_boolean"))
+A(case("the room's AC-at-night toggle off reads off", "ac_night", "False", {},
+       subs={"is_state(r.ac_night, 'on')": "false"}, finding="per-room input_boolean"))
 
 # The radiator automation (id 1790300000001): what each Tado zone should be set to, and whether
 # that needs a command.  Tado's cloud quota is small on the free plan, so a command goes out only

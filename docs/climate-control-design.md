@@ -591,6 +591,7 @@ discard the restored value on every HA restart and silently reset the operator's
 | Safety master | `input_boolean.climate_safety_always` | on |
 | Per room, enable | `input_boolean.climate_room_<room>` ×5 | on for Living room / Office |
 | Per room, air filter | `input_boolean.climate_air_filter_<room>` ×5 | off |
+| Per room, AC at night (v6.5) | `input_boolean.climate_ac_night_<room>` ×5 | off |
 | Per room, day target | `input_number.climate_target_day_<room>` ×5 | 22 °C |
 | Per room, night target | `input_number.climate_target_night_<room>` ×5 | 20 °C |
 | House mode | `input_number.climate_heat_below_outdoor` | 17 °C |
@@ -2984,3 +2985,44 @@ floor would have read airtight. It now compares against the larger of `climate_a
 own away floor, + 0.5; the corridor has no floor sensor and keeps the pet floor. Cases *leak meter: a
 room held at its raised away floor …*; mutations *leak: a room held at its raised away floor reads
 airtight*, *leak: a low away floor lowers the hold below the pet floor*.
+
+## v6.5 — "AC at night", a per-room opt-in (2026-12-06)
+
+**Observed.** On the night of 5–6 December the bedroom air (VINDSTYRKA, whole degrees) read **20 °C
+from 23:00 to 06:00** against a **21 °C** night target, with about −1 °C outside. The valve regulates
+on its own sensor beside the radiator, which read about 21 °C, so it held only 26–45 % open and never
+closed the last degree. The AC was off from 20:56 to 06:00 by the v6 rule (a radiator room gets no AC
+heat at night for comfort). A child sleeping in the bedroom, under a thinner blanket, woke up cold.
+The operator asked for a way to use the AC at night anyway, as an opt-in, toggled like the air filter.
+
+**The rule.** Each room has `input_boolean.climate_ac_night_<room>` ("AC at night", default off; room
+key `ac_night` in the loop's room map, and in its trigger list so a toggle acts within seconds). While
+it is on, the v6 night rule is lifted for that room: at night a radiator room is heated by its AC to
+its **night target** with the no-radiator law (start at `target − room_hyst`, stop at the target), in
+the `quiet` preset like all night heating. Not the day boost band, which starts 1.5 °C behind and would
+have left last night's room alone. The radiator keeps running alongside it.
+
+```
+{% elif has_rad and night and not preheat and not ac_night %}off
+{% elif has_rad and not preheat and not (night and ac_night) %}<day boost rule>
+{% elif temp < target - (0 if now_mode == 'heat' else room_hyst) %}heat
+```
+
+**What it does not change.** Everything above the heating branch still outranks it: frost and the
+18–30 °C safety band, a person's hold at the remote, Away, an open window, and **Sleeping here**. The
+opt-in lifts the radiator rule only; a room where someone asked for no air in their face gets none.
+By day nothing changes. Cooling already ran at night (`wind_free_sleep`), so the opt-in has nothing to
+lift there. In a room without a radiator (the office) the toggle changes nothing, because the AC
+already heats it at night.
+
+**Where.** The room pages show it as "AC at night", directly under "Air filter mode" (the generated
+room page shows every `on_room_page` input_boolean in the area). Climate › Advanced shows it as the
+"Night AC" badge after "Filter" in each room's title.
+
+**Accepted.** The AC on a quiet fan is audible, and the warm air can fog a cold window: that is the
+trade the operator opts into per room. The night target itself is unchanged; a room that is warm
+enough by its sensor stays off either way.
+
+Tests: `cases.py` *AC at night: …* (entry and stop edges straddled, each guard that still outranks it,
+the day rule unchanged, the toggle read); `mutate.py` *AC at night: …* (ignored, falls into the boost
+band, lifts Sleeping here, lifts the day boost, never read).

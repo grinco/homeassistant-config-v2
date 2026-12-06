@@ -94,6 +94,17 @@ BUGS = [
  ("window: a room without a sensor reads open", "expr", "window_open",
   lambda t: t.replace("r.win != '' and is_state(r.win, 'on')", "r.win == '' or is_state(r.win, 'on')")),
  # 2026-11-27: "Sleeping here"
+ # 2026-12-06 AC at night: each row re-opens a hole the cases name
+ ("AC at night: the opt-in is ignored", "expr", "mode",
+  lambda t: t.replace("not preheat and not ac_night %}off", "not preheat %}off")),
+ ("AC at night: the opt-in falls into the day boost band", "expr", "mode",
+  lambda t: t.replace("not preheat and not (night and ac_night) %}", "not preheat %}")),
+ ("AC at night: the opt-in also lifts Sleeping here", "expr", "mode",
+  lambda t: t.replace("{% elif sleeping %}off", "{% elif sleeping and not ac_night %}off")),
+ ("AC at night: the opt-in lifts the day boost too", "expr", "mode",
+  lambda t: t.replace("not preheat and not (night and ac_night) %}", "not preheat and not ac_night %}")),
+ ("AC at night: the toggle is never read", "expr", "ac_night",
+  lambda t: t.replace("is_state(r.ac_night, 'on')", "false")),
  ("sleeping: the AC ignores someone asleep", "expr", "mode",
   lambda t: t.replace("{% elif sleeping %}off", "")),
  ("sleeping: the toggle outranks the safety floor", "expr", "mode",
