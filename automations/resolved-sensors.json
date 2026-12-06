@@ -425,7 +425,7 @@
     },
     "device_class": "light",
     "name": "Lighting hallway bright",
-    "state": "{% set t = states('input_number.lighting_hallway_dark_below_lux') %}{% set raw = states('sensor.hallway_presence_illuminance') %}{% set low = ([t | float, 20.0] | max) if is_number(t) else 30.0 %}{% if not is_number(raw) %}{{ is_state('binary_sensor.lighting_daylight','on') }}{% elif (raw | float) > 2 * low %}{{ True }}{% elif (raw | float) < low %}{{ False }}{% else %}{{ this.state == 'on' }}{% endif %}",
+    "state": "{{ is_state('binary_sensor.lighting_daylight','on') }}",
     "template_type": "binary_sensor"
    }
   },
@@ -651,7 +651,7 @@
     },
     "device_class": "window",
     "name": "Climate window bedroom",
-    "state": "{% set room = 'bedroom' %}{% set voc_e = 'sensor.bedroom_air_quality_sensor_voc_index' %}{% set trv_w = 'binary_sensor.bedroom_trv_bedroom_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 7 %}{{ false }}{% else %}{% set ti, hi, ft, fh, ot, oh = ti | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 }}{% endif %}",
+    "state": "{% set room = 'bedroom' %}{% set voc_e = 'sensor.bedroom_air_quality_sensor_voc_index' %}{% set trv_w = 'binary_sensor.bedroom_trv_bedroom_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set tmax = states('sensor.climate_temp_30min_max_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, tmax, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 8 %}{{ false }}{% else %}{% set ti, tmax, hi, ft, fh, ot, oh = ti | float, tmax | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 and (tmax - ti) | round(1) >= 0.5 }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },
@@ -673,7 +673,7 @@
     },
     "device_class": "window",
     "name": "Climate window kid1",
-    "state": "{% set room = 'kid1' %}{% set voc_e = 'sensor.kid1_air_quality_voc_index' %}{% set trv_w = 'binary_sensor.kid1_room_trv_kid1_room_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 7 %}{{ false }}{% else %}{% set ti, hi, ft, fh, ot, oh = ti | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 }}{% endif %}",
+    "state": "{% set room = 'kid1' %}{% set voc_e = 'sensor.kid1_air_quality_voc_index' %}{% set trv_w = 'binary_sensor.kid1_room_trv_kid1_room_trv_window' %}{% set tw = states(trv_w) %}{% set tage = now().timestamp() - (states[trv_w].last_changed.timestamp() if states[trv_w] is not none else 0) %}{% set ti = states('sensor.climate_temp_' ~ room) %}{% set tmax = states('sensor.climate_temp_30min_max_' ~ room) %}{% set hi = states('sensor.climate_humidity_' ~ room) %}{% set voc = states(voc_e) %}{% set ft = states('sensor.indoor_temperature') %}{% set fh = states('sensor.indoor_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% set oh = state_attr('weather.home', 'humidity') %}{% if tw == 'on' %}{{ true }}{% elif tw == 'off' and tage < 1800 %}{{ false }}{% elif [ti, tmax, hi, voc, ft, fh, ot, oh] | select('is_number') | list | count < 8 %}{{ false }}{% else %}{% set ti, tmax, hi, ft, fh, ot, oh = ti | float, tmax | float, hi | float, ft | float, fh | float, ot | float, oh | float %}{% set a = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi * 2.1674 / (273.15 + ti) %}{% set af = 6.112 * e ** (17.67 * ft / (ft + 243.5)) * fh * 2.1674 / (273.15 + ft) %}{% set ao = 6.112 * e ** (17.67 * ot / (ot + 243.5)) * oh * 2.1674 / (273.15 + ot) %}{{ ot < 12 and (af - ao) > 0.8 and voc | float < 40 and (a - ao) / (af - ao) < 0.75 and a - ao > -0.5 and (tmax - ti) | round(1) >= 0.5 }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },
@@ -707,7 +707,7 @@
     },
     "device_class": "window",
     "name": "Climate CO2 window living room",
-    "state": "{% set room = 'living_room' %}{% set trv_w = 'binary_sensor.livingroom_thermostat_livingroom_thermostat_window' %}{% set c = states('sensor.climate_co2_' ~ room) %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if states(trv_w) == 'on' %}{{ true }}{% elif [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.3 * (m - 420) }}{% endif %}",
+    "state": "{% set room = 'living_room' %}{% set c = states('sensor.climate_co2_' ~ room ~ '_max_3min') %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.5 * (m - 420) }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },
@@ -724,7 +724,7 @@
     },
     "device_class": "window",
     "name": "Climate CO2 window office",
-    "state": "{% set room = 'office' %}{% set trv_w = '' %}{% set c = states('sensor.climate_co2_' ~ room) %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if states(trv_w) == 'on' %}{{ true }}{% elif [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.3 * (m - 420) }}{% endif %}",
+    "state": "{% set room = 'office' %}{% set c = states('sensor.climate_co2_' ~ room ~ '_max_3min') %}{% set m = states('sensor.climate_co2_' ~ room ~ '_max_20min') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if [c, m, ot] | select('is_number') | list | count < 3 %}{{ false }}{% else %}{% set c, m, ot = c | float, m | float, ot | float %}{{ ot < 12 and m - c >= 100 and m - c >= 0.5 * (m - 420) }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },

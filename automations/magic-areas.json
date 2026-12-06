@@ -24,7 +24,8 @@
       ],
       "accent_lights_states": [
        "occupied",
-       "extended"
+       "extended",
+       "sleep"
       ],
       "overhead_lights": [
        "light.living_room_main"
@@ -101,7 +102,8 @@
       ],
       "accent_lights_states": [],
       "overhead_lights": [
-       "light.entrance_light"
+       "light.entrance_light",
+       "light.wardrobe_light"
       ],
       "overhead_lights_act_on": [
        "occupancy",
@@ -445,9 +447,7 @@
        "state"
       ],
       "accent_lights_states": [],
-      "overhead_lights": [
-       "light.closet_light"
-      ],
+      "overhead_lights": [],
       "overhead_lights_act_on": [
        "occupancy",
        "state"
@@ -869,7 +869,7 @@
     },
     "ignore_diagnostic_entities": true,
     "include_entities": [
-     "binary_sensor.hallway_presence_presence"
+     "binary_sensor.hallway_hallway_presence_occupancy"
     ],
     "keep_only_entities": [],
     "presence_device_platforms": [

@@ -36,12 +36,11 @@ BUGS = [
  ("bedroom humidity: the air quality sensor no longer primary", "sensor", "Climate humidity bedroom",
   lambda t: t.replace("{% if v >= 0 %}{{ v | round(1) }}{% elif p >= 0 %}",
                       "{% if p >= 0 %}")),
- ("hallway: no 20 lx floor (the lamp can read its own room bright)", "sensor", "Lighting hallway bright",
-  lambda t: t.replace("([t | float, 20.0] | max)", "(t | float)")),
- ("hallway: hysteresis removed", "sensor", "Lighting hallway bright",
-  lambda t: t.replace("this.state == 'on'", "this.state == 'never'").replace("> 2 * low", "> low")),
- ("hallway: a dead sensor reads dark at noon", "sensor", "Lighting hallway bright",
+ # 2026-12-06: the FP300 is gone; the hallway follows outdoor daylight until the SwitchBot is compared.
+ ("hallway: dark at noon outdoors", "sensor", "Lighting hallway bright",
   lambda t: t.replace("{{ is_state('binary_sensor.lighting_daylight','on') }}", "{{ is_state('binary_sensor.lighting_daylight','on') and False }}")),
+ ("hallway: bright at night", "sensor", "Lighting hallway bright",
+  lambda t: t.replace("{{ is_state('binary_sensor.lighting_daylight','on') }}", "{{ True }}")),
  # 2026-11-24: the office reads its own FP2; since 2026-12-01 against its own slider (floor 30).
  ("office: outdoors overrides a dark room", "sensor", "Lighting office bright",
   lambda t: t.replace("{% if not is_number(raw) %}", "{% if not is_number(raw) or is_state('binary_sensor.lighting_daylight','on') %}")),

@@ -1531,35 +1531,21 @@ A(sensor_case("safety: the roll-up never counts itself", "False",
 # 17:39 12->32), so with the band at 2x a floor of 20 lx the lamp cannot carry a dark hallway
 # across the upper edge and have Magic Areas switch it off under someone.  The floor is in the
 # template, not only in the helper's bounds.  A dead FP300 defers to the outdoor daylight sensor.
+# 2026-12-06, operator: the FP300 was replaced by a SwitchBot presence sensor and taken down (it moves to
+# another room). The SwitchBot reports a unitless light level, not lux, so until a few days of it have
+# been compared against outdoors (operator's choice) the hallway follows the outdoor daylight sensor
+# alone. The cases above are kept in git history; the slider stays for the SwitchBot rule.
+# The cases name only the outdoor input: a template still reading a room sensor reads it live.
 HW_B = "Lighting hallway bright"
-HW_LUX = "states('sensor.hallway_presence_illuminance')"
-HW_SL = "states('input_number.lighting_hallway_dark_below_lux')"
 HW_OUT = "is_state('binary_sensor.lighting_daylight','on')"
 
 
-def _hw(expect, lux, slider, was, out="false", finding=""):
-    A(sensor_case("hallway: lux %s, slider %s, was %s, outdoor %s" % (lux, slider, was, out),
-                  expect, {HW_LUX: repr(lux), HW_SL: repr(slider), WAS: repr(was), HW_OUT: out},
-                  sensor=HW_B, finding=finding))
+def _hw(expect, out, finding=""):
+    A(sensor_case("hallway: outdoor %s" % out, expect, {HW_OUT: out}, sensor=HW_B, finding=finding))
 
 
-_hw("True", "61", "30", "off", finding="2026-10-20: just above twice the slider is bright")
-_hw("False", "60", "30", "off", finding="the upper edge is exclusive")
-_hw("True", "59", "30", "on", finding="held: a bright hallway stays bright inside the band")
-_hw("False", "59", "30", "off", finding="held: a dark hallway stays dark inside the band")
-_hw("False", "29", "30", "on", finding="just below the slider is dark")
-_hw("True", "30", "30", "on", finding="the lower edge is exclusive")
-_hw("False", "49", "30", "off",
-    finding="the lamp itself (+20 lx on a 29 lx hallway) does not make it bright")
-_hw("True", "250", "100", "off", finding="the slider moves the edge: 250 is bright above 2x100")
-_hw("False", "150", "100", "off", finding="and 150 is inside the band at 100")
-_hw("True", "61", "unavailable", "off", finding="a missing slider falls back to 30")
-_hw("False", "35", "10", "off",
-    finding="a slider under the 20 lx floor is raised to it: at 10 the lamp alone would read bright")
-_hw("True", "unavailable", "30", "off", out="true",
-    finding="a dead FP300 by day defers to outdoors: no lamp at noon")
-_hw("False", "unknown", "30", "on", out="false",
-    finding="a dead FP300 at night defers to outdoors: the lamp may come on")
+_hw("True", "true", finding="2026-12-06: bright outdoors is a bright hallway, whatever the old FP300 says")
+_hw("False", "false", finding="2026-12-06: dark outdoors is a dark hallway; the FP300 is gone")
 
 
 # ---------------------------------------------------------------- the office gets presence lighting
@@ -1605,8 +1591,6 @@ _of("True", "unavailable", "30", "off", out="true",
     finding="a dead FP2 by day defers to outdoors: no lamp at noon")
 _of("False", "unknown", "30", "on", out="false",
     finding="a dead FP2 at night defers to outdoors: the lamp may come on")
-_hw("False", "0", "30", "on", finding="0 lx is a reading, not a dead sensor")
-_hw("False", "45", "30", "unknown", finding="a first evaluation inside the band starts dark")
 
 
 # ---------------------------------------------------------------- stairs: the corridor light, not the entrance

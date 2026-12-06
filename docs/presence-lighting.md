@@ -12,12 +12,12 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 
 | room | presence sensor | on-group | dark gate | state |
 |---|---|---|---|---|
-| Closet | Closet Motion (Zigbee motion) | Closet Light | none — windowless, lit at any hour | **on** (2026-10-11) |
-| Corridor | Corridor Presence (mmWave, moved from the living room 2026-10-10) + the entrance PIR + the Stairs Motion sensor (2026-10-25) | corridor light for any of them; entrance light only for the corridor proper, and at night (2026-10-25, see the last section) | none — interior | **on**. Night = Magic Areas *sleep* state from `binary_sensor.lighting_night` = the alarm in Night mode (the house's one night, set by the schedule or by hand). The front-door camera PIR is EXCLUDED: it sees the doorstep |
+| Closet | Closet Motion (Zigbee motion) | none since 2026-12-06: its bulb moved to the corridor | — | **on** (2026-10-11), nothing to switch |
+| Corridor | Corridor Presence (mmWave, moved from the living room 2026-10-10) + the entrance PIR + the Stairs Motion sensor (2026-10-25) | corridor light for any of them; entrance light and the Wardrobe Light (since 2026-12-06) only for the corridor proper, and at night (2026-10-25, see the last section) | none — interior | **on**. Night = Magic Areas *sleep* state from `binary_sensor.lighting_night` = the alarm in Night mode (the house's one night, set by the schedule or by hand). The front-door camera PIR is EXCLUDED: it sees the doorstep |
 | Living room | FP2 (zones) + kitchen motion, since 2026-10-11 | The Moon, Aurora (+ Beam Lights accent) | `living_room_bright` — the FP2 itself, real time (2026-10-20) | **on** |
 | Kitchen | FP2 zones + kitchen motion | see the 2026-10-11 and 2026-10-14 sections | accent gate `kitchen_dark` = NOT `living_room_bright` | **on** |
-| Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
-| Stairs | Stairs Motion (IKEA, at the foot of the stairs) + Hallway Presence (the top) | Stairs Light | `lighting_hallway_bright`, like the hallway | **on** (2026-10-25) |
+| Hallway | Hallway Presence (SwitchBot, BLE), since 2026-12-06; the FP300 is gone | Hallway | `lighting_hallway_bright` — outdoor daylight until the SwitchBot's light level is compared (2026-12-06) | **on** |
+| Stairs | Stairs Motion (IKEA, at the foot of the stairs) + Hallway Presence (the top; the SwitchBot since 2026-12-06) | Stairs Light | `lighting_hallway_bright`, like the hallway | **on** (2026-10-25) |
 | Office / guest room | Office FP2 (mmWave), since 2026-11-24 — the Bebecam is no longer in the area, and media players no longer count as presence here | Office Main (overhead, day); Hugo (accent, day and night) | `lighting_office_bright` — the office FP2 against its own slider, like the hallway (2026-12-01) | **on** (2026-11-24) |
 | Kids room 1 | SwitchBot Presence Sensor (mmWave, BLE), since 2026-11-30 | Bookshelves, desk, lamp (accent: occupied, extended, sleep; acts on entry only). Main ceiling light and the desk as task light have no states: presence never switches them on | `lighting_daylight` (outdoor) until the sensor's own light level is calibrated | **on by day, off at night** (2026-11-30) |
 
@@ -268,7 +268,7 @@ fed the open space's darkness since 2026-10-11.
 |---|---|---|---|
 | Living room | `binary_sensor.living_room_bright` | FP2 light level | `input_number.lighting_indoor_dark_below_lux` (150 -> bright above 300) |
 | Kitchen | accent gate `binary_sensor.kitchen_dark` = NOT `living_room_bright` | — one decision for one open space | — |
-| Hallway | `binary_sensor.lighting_hallway_bright` | FP300 illuminance | `input_number.lighting_hallway_dark_below_lux` (30 -> bright above 60) |
+| Hallway | `binary_sensor.lighting_hallway_bright` | outdoor since 2026-12-06 (FP300 illuminance before) | `input_number.lighting_hallway_dark_below_lux` (30 -> bright above 60), unused until the SwitchBot rule |
 | Office (2026-12-01) | `binary_sensor.lighting_office_bright` | FP2 light level | `input_number.lighting_office_dark_below_lux` (30, floor 30 -> bright above 60) |
 | Bedroom | `binary_sensor.lighting_daylight` | outdoor (the new air-quality sensor has no lux) | `input_number.lighting_dark_below_lux` |
 
@@ -625,3 +625,29 @@ because a child lying still in bed can read as an empty room.
 - Clear timeout 5 min (was 1): a child lying still can read as an empty room for a minute.
 - The room's *Sleeping here* toggle still pauses light control as in every other room
   (`sleeping-pause-presence-lighting.json`); the two work side by side.
+
+## A new hallway sensor, and the closet bulb moves to the corridor (2026-12-06)
+
+The operator replaced the hallway's Aqara FP300 with a SwitchBot presence sensor and took the
+FP300 down; it will go to another room, probably the kitchen. The closet bulb now hangs at the far
+end of the corridor, near the corridor's presence sensor, as `light.wardrobe_light`.
+
+- **Stairs** include the SwitchBot's occupancy in place of the FP300's. Left alone, the FP300 kept
+  reporting from wherever it lay and held the Stairs area occupied.
+- **The hallway's darkness** follows the outdoor daylight sensor alone. The SwitchBot reports a
+  unitless light level, not lux, so the slider rule cannot read it as it read the FP300. The
+  operator's choice: compare the level against outdoors for a few days, then decide. The old FP300
+  rule is in git history; the slider stays for whatever replaces it. The FP300's lux was itself dark
+  for all but about three hours in the four days before the swap, so the change shows little in
+  December.
+- **The Wardrobe Light** joins the entrance light's group (overhead: accented, sleep), operator's
+  call: it hangs closest to the corridor's presence sensor, the entrance light is in the middle and
+  the corridor light is farthest. So it lights for the corridor proper and at night, never for the
+  stairs sensor alone by day. The operator plans a zone-capable sensor here, with a trigger zone per
+  light. The Closet's on-group is empty; the closet keeps its motion sensor and its all-lights group.
+- Alexa (emulated_hue) lists `light.wardrobe_light` instead of the old closet light. It takes
+  effect at the next Home Assistant restart. The power meter (Powercalc) already followed the bulb;
+  its sensors keep the closet names, so the energy history stays continuous.
+- `tests/climate/wiring.py` (`presence_inputs_placed`) now fails when a Magic Areas area or a
+  `Lighting *` template reads an entity that no longer exists, or one whose device has no area. A
+  sensor taken down keeps reporting, so nothing else notices.
