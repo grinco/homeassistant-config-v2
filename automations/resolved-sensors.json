@@ -425,7 +425,7 @@
     },
     "device_class": "light",
     "name": "Lighting hallway bright",
-    "state": "{{ is_state('binary_sensor.lighting_daylight','on') }}",
+    "state": "{% set t = states('input_number.lighting_hallway_dark_below_lux') %}{% set raw = states('sensor.hallway_presence_illuminance') %}{% set low = ([t | float, 20.0] | max) if is_number(t) else 30.0 %}{% if not is_number(raw) %}{{ is_state('binary_sensor.lighting_daylight','on') }}{% elif (raw | float) > 2 * low %}{{ True }}{% elif (raw | float) < low %}{{ False }}{% else %}{{ this.state == 'on' }}{% endif %}",
     "template_type": "binary_sensor"
    }
   },

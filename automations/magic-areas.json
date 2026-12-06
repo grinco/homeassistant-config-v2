@@ -869,7 +869,7 @@
     },
     "ignore_diagnostic_entities": true,
     "include_entities": [
-     "binary_sensor.hallway_hallway_presence_occupancy"
+     "binary_sensor.hallway_presence_presence"
     ],
     "keep_only_entities": [],
     "presence_device_platforms": [
