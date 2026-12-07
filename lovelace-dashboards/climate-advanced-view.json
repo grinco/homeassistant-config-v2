@@ -157,7 +157,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nOnce the alarm has been armed away for 30 minutes, comfort control stops and each room is only kept between **Never below** and **Never above**. In frost a room is kept warmer than **Never below** where its coldest wall would otherwise pass 80 % humidity, up to its day target.\n\n</details>"
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nOnce the alarm has been armed away for 30 minutes, comfort control stops and each room is only kept between **Never below** and **Never above**. In the heating season a room without a working radiator is also heated by its AC to a floor that keeps its coldest wall below 80 % humidity, up to its day target. After more than 2 hours away, comfort targets return once someone is heading home and within 15 km.\n\n</details>"
     },
     {
      "type": "tile",
@@ -307,7 +307,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nCorrections for the AC's own probe and the radiator valves' probes, applied wherever those readings are used. A value outside the plausible range (beyond ±3 °C, or below −3.5 °C for the AC) is treated as a mistake, and those probes are ignored in favour of their backups.\n\n</details>"
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nCorrections for the AC's own probe and the radiator valves' probes, applied wherever those readings are used. The AC correction is always applied. A valve correction beyond ±3 °C is treated as a mistake and ignored. The Climate page flags a valve correction beyond ±3 °C or an AC correction below −3.5 °C.\n\n</details>"
     },
     {
      "type": "tile",
@@ -354,7 +354,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nNext to each room: **Auto**, the automation controls the room; **Filter**, keep the unit running for its filter, in the season's mode at the room's target, fan only in shoulder weather (needs automatic climate control on); **Warm-up**, heat early so the room is at its day target when the night ends. Coloured means on; tap one to switch it. **Day** and **Night**: the target for each.\n\n</details>"
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nNext to each room: **Auto**, the automation controls the room; **Filter**, keep the unit running for its filter, in the season's mode at the room's target, fan only in shoulder weather (needs automatic climate control on); **Night AC**, let the AC heat a radiator room, cool or dry at night; **Warm-up**, heat early so the room is at its day target when the night ends. Coloured means on; tap one to switch it. **Day** and **Night**: the target for each.\n\n</details>"
     },
     {
      "type": "heading",
