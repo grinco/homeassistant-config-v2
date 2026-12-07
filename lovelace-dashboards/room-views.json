@@ -306,6 +306,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "living_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -336,49 +422,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "living_room",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -1319,6 +1362,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kitchen",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -1349,49 +1478,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "kitchen",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -2331,6 +2417,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "corridor",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -2361,49 +2533,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "corridor",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -3345,6 +3474,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bedroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -3375,49 +3590,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "bedroom",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -4358,6 +4530,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "stairs",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -4388,49 +4646,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "stairs",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -5371,6 +5586,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bedroom_2",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -5401,49 +5702,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "bedroom_2",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -6384,6 +6642,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kid1_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -6414,49 +6758,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "kid1_room",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -7397,6 +7698,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "kid2_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -7427,49 +7814,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "kid2_room",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -8410,6 +8754,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "hallway",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -8440,49 +8870,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "hallway",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -9423,6 +9810,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "bathroom",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -9453,49 +9926,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "bathroom",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -10436,6 +10866,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "shower",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -10466,49 +10982,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "shower",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -11449,6 +11922,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "laundry_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -11479,49 +12038,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "laundry_room",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -12462,6 +12978,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "closet",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -12492,49 +13094,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "closet",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
@@ -13475,6 +14034,92 @@
             "style": "buttons"
            }
           ],
+          "features_position": "bottom",
+          "name": "Day"
+         },
+         "entity_id": "/^input_number\\.climate_target_day_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
+          "features_position": "bottom",
+          "name": "Night"
+         },
+         "entity_id": "/^input_number\\.climate_target_night_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Auto"
+         },
+         "entity_id": "/^input_boolean\\.climate_room_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Filter"
+         },
+         "entity_id": "/^input_boolean\\.climate_air_filter_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Warm-up"
+         },
+         "entity_id": "/^input_boolean\\.climate_preheat_/"
+        },
+        {
+         "domain": "input_boolean",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "tap_action": {
+           "action": "toggle"
+          },
+          "name": "Night AC"
+         },
+         "entity_id": "/^input_boolean\\.climate_ac_night_/"
+        },
+        {
+         "domain": "input_number",
+         "area": "tea_room",
+         "label": "on_room_page",
+         "options": {
+          "type": "tile",
+          "features": [
+           {
+            "type": "numeric-input",
+            "style": "buttons"
+           }
+          ],
           "features_position": "bottom"
          }
         },
@@ -13505,49 +14150,6 @@
         },
         {
          "entity_id": "/^input_boolean\\.sleeping_/"
-        }
-       ]
-      }
-     },
-     {
-      "type": "custom:auto-entities",
-      "card": {
-       "type": "grid",
-       "columns": 2,
-       "square": false
-      },
-      "card_param": "cards",
-      "show_empty": false,
-      "unique": "entity",
-      "sort": {
-       "method": "friendly_name"
-      },
-      "filter": {
-       "include": [
-        {
-         "domain": "climate",
-         "area": "tea_room",
-         "options": {
-          "type": "tile",
-          "state_content": [
-           "hvac_action",
-           "current_temperature"
-          ]
-         }
-        }
-       ],
-       "exclude": [
-        {
-         "entity_category": "config"
-        },
-        {
-         "entity_category": "diagnostic"
-        },
-        {
-         "hidden_by": "/.+/"
-        },
-        {
-         "label": "not_on_room_pages"
         }
        ]
       }
