@@ -162,12 +162,15 @@ rules on the page exclude it. Rooms without a toggle show nothing there (`show_e
   stat pill). *Kitchen* is one row of three compact cards (a grid card, so it stays three across
   on a phone; template `vg_kitchen`): a 64px sketch of the real model that glows or bubbles while it
   runs, the state, and a detail line: while a program runs, the time left and progress (a
-  delayed start says when it will be done); otherwise cavity temperature, program and door; and a
+  delayed start says when it will be done); otherwise the program, the cavity temperature only while still hot (50 °C or more) and the door
+  only when open (2026-12-07); and a
   set kitchen timer (the oven's and cooktop's alarm clock) at any time. Tested by executing the
   card's own JavaScript: `tests/dashboards/kitchencard.py`. They are watched, never driven from Home
   Assistant (operator). No program picker, no Pause/Resume/Stop.
-  *Vacuum*: its commands inline on one row, status, battery, room, suction. *Car*: the lock
-  inline, doors and windows, location, range, the remote. No settings (switches, numbers,
+  *Vacuum*: its commands inline on one row; battery and room only while it is off the dock (the
+  tile already names its state; suction was dropped, its select reads unknown almost always).
+  *Car*: the lock inline, a line naming open doors or windows only when one is open, location,
+  range, the remote (2026-12-07). No settings (switches, numbers,
   connectivity, the vacuum map: they live on each device's page) and no badge row (it repeated
   each state). 3,400 → ~800 px on a phone.
 - **The Energy tab names each entity once (lint C42, 2026-11-13).** No view badges (AC load, socket
