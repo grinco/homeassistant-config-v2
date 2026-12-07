@@ -734,7 +734,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Heat loss** (Leaks most) is measured each time the flat is empty (alarm on Away) and the heating turned down. **Air changes** are measured whenever a room is empty with its windows shut, from how fast its CO₂ falls towards outdoors.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals.\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Heat loss** (Leaks most) is measured each time the flat is empty (alarm on Away) and the heating turned down. **Air changes** are measured whenever a room is empty with its windows shut, from how fast its CO₂ falls towards outdoors.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals. Each figure is against the flat's middle room (1.0×).\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
      "grid_options": {
       "columns": "full"
      }
@@ -771,7 +771,7 @@
      "grid_options": {
       "columns": "full"
      },
-     "content": "**Leaks most** · heat lost while Away, against the flat's middle room\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined and is_state('alarm_control_panel.home', 'armed_away') %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
+     "content": "**Leaks most**\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined and is_state('alarm_control_panel.home', 'armed_away') %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
     },
     {
      "type": "markdown",
@@ -781,7 +781,7 @@
      "grid_options": {
       "columns": "full"
      },
-     "content": "**Aired most** · hours a window was open this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}"
+     "content": "**Aired most** this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') if not x.endswith(' 0.0 h') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}"
     }
    ]
   },
@@ -1025,8 +1025,18 @@
        "name": "Battery stored"
       },
       {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_remaining_time",
-       "name": "Remaining"
+       "type": "conditional",
+       "conditions": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
+         "below": 1
+        }
+       ],
+       "row": {
+        "entity": "sensor.guest_room_solix_c2000_gen_2_remaining_time",
+        "name": "Remaining"
+       }
       },
       {
        "entity": "sensor.guest_room_solix_c2000_gen_2_temperature",
