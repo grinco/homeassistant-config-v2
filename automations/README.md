@@ -264,6 +264,21 @@ Added 2026-11-23, each decision in one named `want`/`stuck` variable with cases 
   Magic Areas skips the next turn-on (2026-10-25). It gets one more OFF and a logbook line, no push.
 
 Not covered by the cases: the waits, the actual commands, and notification delivery.
+## `air-changes-decay.json`
+
+Added 2026-12-07 (operator: "do you really need people to be away or the room unoccupied to
+measure?"). Air changes need only the CO2 room empty, not the house: nobody breathing in it, the
+window shut. A run starts when a room has been empty 10 minutes with CO2 at 900 ppm or more and no
+window flagged, and ends when someone comes back, a window opens, CO2 nears outdoors, or after 6 h.
+The rate is the leak meter's formula and goes into the same `input_number.leak_ach_<room>`.
+
+- A run cut by a window is discarded; so is one faster than 3 /h (an airing the detector missed).
+- Under an hour, or a fall of under 15 % of the excess, is noise, not a figure.
+- CO2 that rose means someone was breathing in the room unseen: not a decay.
+
+Cases in `tests/climate/` (`air changes:`) cover every start, end, store and next-run decision; `wiring.py` (`decay_rooms`) fails
+if a CO2 room is left out or a presence or window entity it names does not exist.
+
 ## `house-leak-meter.json`
 
 Added 2026-11-23. Away sets every room to 16 °C, so from an hour into Away the flat cools unheated:
