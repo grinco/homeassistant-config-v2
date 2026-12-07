@@ -359,9 +359,10 @@ button_card_templates:
         \ / 60), m = mins % 60;\n    p.push(mins < 1 ? 'finishing' : (h ? h + ' h' + (m ? ' ' + m + '\
         \ min' : '') : mins + ' min') + ' left');\n  }\n  var pr = n(V.progress);\n  if (pr !== null &&\
         \ V.kind !== 'cooktop') p.push(Math.round(pr) + '%');\n} else if (s === 'delayedstart') {\n  p.push('starts\
-        \ later');\n  if (!isNaN(t)) p.push('done ' + hm(t));\n} else {\n  if (V.temp) { var tv = f(V.temp);\
-        \ if (tv) p.push(tv); }\n  if (V.program) { var g = f(V.program); if (g) p.push(g); }\n  if (V.door)\
-        \ { var d = f(V.door); if (d) p.push('door ' + d.toLowerCase()); }\n}\nvar tm = n(V.timer);\n\
+        \ later');\n  if (!isNaN(t)) p.push('done ' + hm(t));\n} else {\n  if (V.temp) { var tn = n(V.temp);\
+        \ if (tn !== null && tn >= 50) p.push(f(V.temp)); }\n  if (V.program) { var g = f(V.program);\
+        \ if (g) p.push(g); }\n  if (V.door) { var dr = raw(V.door); if (dr && dr.state !== 'closed' &&\
+        \ dr.state !== 'locked') p.push('door ' + f(V.door).toLowerCase()); }\n}\nvar tm = n(V.timer);\n\
         if (tm !== null && tm > 0) p.push('timer ' + Math.ceil(tm / 60) + ' min');\nreturn p.join(' \\\
         u00b7 ');\n]]]"
     show_icon: false

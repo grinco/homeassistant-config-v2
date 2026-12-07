@@ -121,23 +121,24 @@
     },
     {
      "type": "custom:button-card",
-     "entity": "sensor.zorik_status",
-     "name": "Status",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
      "entity": "sensor.zorik_battery",
      "name": "Battery",
      "template": "vg_stat",
      "grid_options": {
       "columns": 6,
       "rows": 1
-     }
+     },
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "vacuum.zorik",
+       "state_not": [
+        "docked",
+        "unavailable",
+        "unknown"
+       ]
+      }
+     ]
     },
     {
      "type": "custom:button-card",
@@ -147,20 +148,18 @@
      "grid_options": {
       "columns": 6,
       "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "select.zorik_cleaning_mode",
-     "name": "Suction",
-     "template": "vg_stat",
-     "tap_action": {
-      "action": "more-info"
      },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "vacuum.zorik",
+       "state_not": [
+        "docked",
+        "unavailable",
+        "unknown"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -188,7 +187,8 @@
     },
     {
      "type": "markdown",
-     "content": "{% set ns = namespace(o=[]) %}{%- for s in states.binary_sensor | selectattr('entity_id','search','volvo_xc40') | selectattr('state','eq','on') %}{%- if s.attributes.get('device_class') in ['door','window','opening'] %}{%- set ns.o = ns.o + [s.name | replace('Volvo XC40 ','')] %}{%- endif %}{%- endfor %}{% if ns.o %}**Open:** {{ ns.o | join(', ') }}{% else %}All doors and windows closed{% endif %}"
+     "content": "{% set ns = namespace(o=[]) %}{%- for s in states.binary_sensor | selectattr('entity_id','search','volvo_xc40') | selectattr('state','eq','on') %}{%- if s.attributes.get('device_class') in ['door','window','opening'] %}{%- set ns.o = ns.o + [s.name | replace('Volvo XC40 ','')] %}{%- endif %}{%- endfor %}{% if ns.o %}**Open:** {{ ns.o | join(', ') }}{% endif %}",
+     "show_empty": false
     },
     {
      "type": "custom:button-card",

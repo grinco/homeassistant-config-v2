@@ -2,8 +2,8 @@
 """Run the kitchen card's own JavaScript against made-up appliances.
 
 Appliances' kitchen row is one button-card template, `vg_kitchen`. Its detail
-line (time left, progress, a running kitchen timer, otherwise program, cavity
-temperature and door) is JavaScript in `variables.info`. This harness pulls that
+line (time left, progress, a running kitchen timer, otherwise program, a still-hot
+cavity temperature and an open door) is JavaScript in `variables.info`. This harness pulls that
 exact code out of the LIVE `.storage/lovelace.lovelace` and executes it in
 headless Chromium with fake `states`, as `roomcard.py` does for the Home room
 card. The test carries inputs and expected text only, never the logic.
@@ -93,14 +93,34 @@ CASES = [
     case("a timer at zero says nothing",
          "0 s is 'no timer', not 'timer 0 min'",
          COOK, [st(COOK["state"], "inactive"), st(COOK["timer"], "0")], never=["timer"]),
-    case("an idle oven shows its temperature and door",
-         "2026-11-13: the operator kept these on the idle card",
+    case("a cold idle oven with its door shut says nothing",
+         "2026-12-07 Appliances review: '20 °C · door closed' is the normal state, not news",
          OVEN, [st(OVEN["state"], "inactive"), st(OVEN["temp"], "20"), st(OVEN["door"], "closed")],
-         say=["20", "door closed"], never=["min left"]),
-    case("an idle dishwasher names its program",
-         "2026-11-13: the program is the useful idle detail",
+         never=["20", "door", "min left"]),
+    case("an idle oven just under 50 °C stays quiet",
+         "2026-12-07: the temperature shows only while the oven is still hot (straddles 50)",
+         OVEN, [st(OVEN["state"], "inactive"), st(OVEN["temp"], "49"), st(OVEN["door"], "closed")],
+         never=["49"]),
+    case("an idle oven at 50 °C shows it is still hot",
+         "2026-12-07: the temperature shows only while the oven is still hot (straddles 50)",
+         OVEN, [st(OVEN["state"], "inactive"), st(OVEN["temp"], "50"), st(OVEN["door"], "closed")],
+         say=["50"], never=["door"]),
+    case("an idle oven with its door open says so",
+         "2026-12-07: the door shows only when it is open",
+         OVEN, [st(OVEN["state"], "inactive"), st(OVEN["temp"], "20"), st(OVEN["door"], "open")],
+         say=["door open"], never=["20"]),
+    case("an idle dishwasher names its program but not a shut door",
+         "2026-11-13: the program is the useful idle detail; 2026-12-07: a shut door is not",
          DISH, [st(DISH["state"], "ready"), st(DISH["program"], "eco_50"), st(DISH["door"], "closed")],
-         say=["eco_50", "door closed"]),
+         say=["eco_50"], never=["door"]),
+    case("a locked dishwasher door is shut, not news",
+         "2026-12-07: Home Connect reports 'locked' as well as 'closed'",
+         DISH, [st(DISH["state"], "ready"), st(DISH["program"], "eco_50"), st(DISH["door"], "locked")],
+         never=["door"]),
+    case("an idle dishwasher with its door open says so",
+         "2026-12-07: the door shows only when it is open",
+         DISH, [st(DISH["state"], "ready"), st(DISH["program"], "eco_50"), st(DISH["door"], "open")],
+         say=["eco_50", "door open"]),
 ]
 
 RUNNER = """
