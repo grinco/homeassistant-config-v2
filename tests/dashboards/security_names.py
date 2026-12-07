@@ -30,6 +30,34 @@ import harness  # noqa: E402
 STORAGE = os.environ.get("HA_STORAGE", "/usr/share/hassio/homeassistant/.storage")
 
 
+def home_renames():
+    """Area name -> the name Home's room cards give it, for areas Home renames."""
+    with io.open(os.path.join(STORAGE, "lovelace.lovelace"), encoding="utf-8") as fh:
+        cfg = json.load(fh)["data"]["config"]
+    home = [v for v in cfg["views"] if v.get("path") == "home"][0]
+    over = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("rooms"), dict) and o.get("floor"):
+                for a, r in o["rooms"].items():
+                    if r.get("name"):
+                        over[a] = r["name"]
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(home)
+    out = {}
+    for a, n in over.items():
+        got = harness.evaluate(harness.SENTINEL + "{{ area_name('%s') }}" % a + harness.SENTINEL)
+        name = got.split(harness.SENTINEL)[1].strip()
+        if name and name.lower() != n.lower():
+            out[name] = n
+    return out
+
+
 def generator():
     with io.open(os.path.join(STORAGE, "lovelace.lovelace"), encoding="utf-8") as fh:
         cfg = json.load(fh)["data"]["config"]
@@ -93,6 +121,13 @@ def main():
             seen.add(n.lower())
             if room and room.lower() in n.lower():
                 bad.append("S3 %s: '%s' repeats the room" % (room, n))
+
+    # S5 (2026-12-07, operator): a room is called what Home's room cards call it. Home renames
+    # some areas (the office's area is named "Guest Room"); Security said the area name.
+    renamed = home_renames()
+    for room, _names in groups:
+        if room in renamed:
+            bad.append("S5 heading '%s' - Home calls this room '%s'" % (room, renamed[room]))
 
     for b in bad:
         print("  FAIL  " + b)
