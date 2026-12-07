@@ -111,9 +111,10 @@ rules on the page exclude it. Rooms without a toggle show nothing there (`show_e
   unit. *Safety limits always* opens its dialog on tap rather than toggling, so one stray tap cannot
   turn safety off. 3,859 → 1,602 px at 1280; 4,013 → 2,952 px on a phone.
 - **Security at a glance (lint C47, 2026-11-13).** The alarm panel's health is one line under the
-  Alarmo card ("Panel online · battery 13.9 V · wall panel **disarmed**"): readiness only while
-  disarmed, anything abnormal in bold (panel not online, not ready, battery under 12.2 V, the wall
-  panel disagreeing with Alarmo). Front door: the door and lock battery are heading badges and the
+  Alarmo card, and since 2026-12-07 it says only what is wrong (panel not online, not ready to arm
+  while disarmed, battery under 12.2 V, the wall panel disagreeing with Alarmo); a healthy panel
+  leaves it empty. Last motion gives the date only when it is not today; Live view is a plain
+  button (the camera's own state was always "Recording"). Front door: the door and lock battery are heading badges and the
   lock tile carries lock/unlock on its own row; the left-unlocked / left-open warnings stay. Front
   door camera: the last-motion picture is 16:9 and covers its card; the PIR is only a heading badge.
   Cameras: two per row at 16:9 (still images, tap for live). Presence stays. C47: Security names
@@ -127,7 +128,8 @@ rules on the page exclude it. Rooms without a toggle show nothing there (`show_e
   card shows only above 10 W, and "All air conditioners are off." stands in when the total is below
   10 W; the socket generator lists sockets drawing 2 W or more and ends with one line naming the idle
   ones ("6 idle · Toilet down · ..."). Security: rooms whose sensors all read off collapse into one
-  "All clear · Bathroom · ..." line; a room with anything on, unavailable or unknown keeps all its
+  "All clear in N other rooms" line (it listed the rooms until 2026-12-07); room headings use
+  Home's room-card names, from the generator's `names` map (S5 in `security_names.py`); a room with anything on, unavailable or unknown keeps all its
   cards (`show_all` in the generator's config lists every room, which `security_names.py` uses so
   every name is still checked). Climate: one generated card per room in *Rooms*, temperature as the
   line and humidity as a second state (no second line, so no legend), with the two all-rooms graphs
