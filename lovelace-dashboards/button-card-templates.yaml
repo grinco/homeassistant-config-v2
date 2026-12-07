@@ -211,9 +211,9 @@ button_card_templates:
         \ var mo = states['binary_sensor.outdoor_motion_occupancy']; if (mo && mo.state === 'on') p.push('Motion');\
         \ }\nvar pr = i.pres ? states[i.pres] : null;\nvar ps = pr ? (pr.attributes.presence_sensors ||\
         \ []).filter(function (x) { return x.indexOf('binary_sensor.') === 0; }) : [];\nif (ps.length\
-        \ && pr.state === 'on') p.push('<span style=\"color:#4caf50\">&#9679;</span> Someone here');\n\
-        else if (ps.length && pr.state === 'off') p.push('<span style=\"color:var(--disabled-text-color)\"\
-        >&#9675;</span> No one here');\nreturn p.join(' · ') || '&nbsp;';\n]]]"
+        \ && pr.state === 'on') p.push('<span style=\"color:#4caf50\">&#9679;</span> Here');\nelse if\
+        \ (ps.length && pr.state === 'off') p.push('<span style=\"color:var(--disabled-text-color)\">&#9675;</span>\
+        \ No one here');\nreturn p.join(' · ') || '&nbsp;';\n]]]"
       lamp:
         card:
           type: custom:button-card

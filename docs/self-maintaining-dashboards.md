@@ -325,7 +325,7 @@ The Home room tiles are one button-card template, `vg_room_card`
 - The status line does not count lights (2026-10-20, issue #5): on a phone "3 lights on" pushed
   "Someone here" off the card, and the lamp button already shows the lights. Locked by
   `tests/dashboards/roomcard.py`.
-- Presence is said both ways (2026-11-13): "Someone here" or "No one here", but only in a room
+- Presence is said both ways (2026-11-13): "Here" (until 2026-12-07 "Someone here", cut to "So…" next to "Heating" on a phone) or "No one here", but only in a room
   whose Magic Areas occupancy entity lists at least one `binary_sensor` in `presence_sensors`.
   Magic Areas makes that entity in every room, sensor or not, and counts speakers and TVs as
   presence; without a real sensor behind it, "No one here" would be a guess, so the card says
