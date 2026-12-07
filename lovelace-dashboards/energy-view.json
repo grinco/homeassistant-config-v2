@@ -734,7 +734,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nMeasured each time the flat is empty (alarm on Away) and the heating turned down.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals.\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Heat loss** (Leaks most) is measured each time the flat is empty (alarm on Away) and the heating turned down. **Air changes** are measured whenever a room is empty with its windows shut, from how fast its CO₂ falls towards outdoors.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals.\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
      "grid_options": {
       "columns": "full"
      }
