@@ -3304,12 +3304,13 @@ A(leak("exactly 3 C over the equilibrium is measured", "k", "{'office': 3.4}",
 # 6 hours. The rate is the leak meter's own: ln((c1-400) / max(c2-400, 30)) / hours. A run cut by a
 # window is discarded, and so is one faster than 3 /h (an airing the detector missed).
 DECAY = "1792500000040"
-_DK = dict(settle_min=10, start_ppm=900, max_h=6, floor_excess=150, now_ts=36000)
+_DK = dict(settle_min=10, start_ppm=900, max_h=6, floor_excess=150, end_min_excess=100, now_ts=36000)
 
 
-def decay(name, expr, expect, finding="operator 2026-12-07: measure air changes in an empty room", **given):
+def decay(name, expr, expect, finding="operator 2026-12-07: measure air changes in an empty room",
+          subs=None, **given):
     return dict(name="air changes: " + name, automation=DECAY, expr=expr, expect=expect,
-                given=_DK | given, subs={}, finding=finding)
+                given=_DK | given, subs=subs or {}, finding=finding)
 
 
 def _o(empty=30, c=1500, win=False):
@@ -3382,18 +3383,36 @@ A(decay("a rise is not a decay", "results", "{'bedroom': 'too little fall'}",
         runs={"bedroom": [36000 - 7200, 1500]}, obs={"bedroom": _o(empty=-1, c=1600)},
         ends={"bedroom": "occupied"}))
 A(decay("faster than 3 /h is an airing, not a leak", "results", "{'bedroom': 'airing'}",
-        "a window the detector missed: ln(1600/70)/1 = 3.1",
-        runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o(empty=-1, c=470)},
+        "a window the detector missed: ln(2000/99)/1 = 3.006",
+        runs={"bedroom": [36000 - 3600, 2400]}, obs={"bedroom": _o(empty=-1, c=499)},
         ends={"bedroom": "occupied"}))
-A(decay("3 /h or less is stored", "results", "{'bedroom': 2.97}",
-        "the airing limit straddled from below: ln(1600/82)/1 = 2.97",
-        runs={"bedroom": [36000 - 3600, 2000]}, obs={"bedroom": _o(empty=-1, c=482)},
+A(decay("3 /h or less is stored", "results", "{'bedroom': 3.0}",
+        "the airing limit straddled from below: ln(2000/100)/1 = 2.996",
+        runs={"bedroom": [36000 - 3600, 2400]}, obs={"bedroom": _o(empty=-1, c=500)},
         ends={"bedroom": "occupied"}))
+R118 = "review #118 F1: an end reading near outdoors makes the sensor noise the figure"
+A(decay("an end under 100 ppm above outdoors is not stored", "results", "{'bedroom': 'too near outdoors'}",
+        R118, runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(empty=-1, c=499)},
+        ends={"bedroom": "occupied"}))
+A(decay("an end 100 ppm above outdoors is stored", "results", "{'bedroom': 1.39}",
+        R118 + " (straddled from above: ln(1600/100)/2)", runs={"bedroom": [36000 - 7200, 2000]},
+        obs={"bedroom": _o(empty=-1, c=500)}, ends={"bedroom": "occupied"}))
+A(decay("a run ended at the floor is stored", "results", "{'bedroom': 1.26}",
+        R118 + ": the floor ends the run at 150 ppm, which clears the bar: ln(1600/130)/2",
+        runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(c=530)},
+        ends={"bedroom": "floor"}))
 A(decay("no reading at the end gives no figure", "results", "{'bedroom': 'no reading'}",
         runs={"bedroom": [36000 - 7200, 2000]}, obs={"bedroom": _o(empty=-1, c=None)},
         ends={"bedroom": "occupied"}))
 A(decay("a removed room gives no figure", "results", "{'kid1': 'gone'}",
         runs={"kid1": [0, 2000]}, obs={}, ends={"kid1": "gone"}))
+
+# runs: the open runs as stored
+A(decay("a corrupt store reads as no runs", "runs", "{}",
+        "review #118 F3: a truncated value would fail every trigger until fixed by hand",
+        subs={"states('input_text.air_change_runs')": "'{\"bedroom\": [1'"}))
+A(decay("the store is read back", "runs", "{'bedroom': [1, 2000]}",
+        subs={"states('input_text.air_change_runs')": "'{\"bedroom\": [1, 2000]}'"}))
 
 # next_runs: what is stored for the next trigger
 A(decay("a finished run is dropped and a new one stored", "next_runs", "{'office': [36000, 1500]}",

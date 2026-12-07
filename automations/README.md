@@ -276,7 +276,7 @@ The rate is the leak meter's formula and goes into the same `input_number.leak_a
 - Under an hour, or a fall of under 15 % of the excess, is noise, not a figure.
 - CO2 that rose means someone was breathing in the room unseen: not a decay.
 
-Cases in `tests/climate/` (`air changes:`) cover every decision; `wiring.py` (`decay_rooms`) fails
+Cases in `tests/climate/` (`air changes:`) cover every start, end, store and next-run decision; `wiring.py` (`decay_rooms`) fails
 if a CO2 room is left out or a presence or window entity it names does not exist.
 
 ## `house-leak-meter.json`

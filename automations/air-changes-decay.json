@@ -1,7 +1,7 @@
 {
  "id": "1792500000040",
  "alias": "Air changes — empty-room decay",
- "description": "2026-12-07 (operator: 'do you really need people to be away or the room unoccupied to measure?'). Air changes per hour come from CO2 falling towards outdoors (400 ppm), which needs only the CO2 room to be empty, not the house. A run starts once a room has been empty (its Magic Areas state off) for 10 minutes with CO2 >= 900 ppm and no window flagged; it ends when someone comes back, a window opens (run discarded), CO2 is within 150 ppm of outdoors, or after 6 hours. The rate is the leak meter's own: ln((c1-400) / max(c2-400, 30)) / hours, from runs of at least an hour whose excess fell by at least 15 %; faster than 3 /h is an airing the window detector missed and is discarded. Stored in input_number.leak_ach_<room>, the same helpers as the Away leak meter (the Energy view's tile); the open runs in input_text.air_change_runs (survive a restart), the last outcome in input_text.air_change_verdict. Not seen: an open door to an occupied room (CO2 flows in, reads too tight) or to the rest of the flat (reads the exchange with the flat, not outdoors). Templates because the decay maths has no native helper. Tests: tests/climate/cases.py (air changes), wiring.py decay_rooms. Design: docs/heating-energy-rating.md.",
+ "description": "2026-12-07 (operator: 'do you really need people to be away or the room unoccupied to measure?'). Air changes per hour come from CO2 falling towards outdoors (400 ppm), which needs only the CO2 room to be empty, not the house. A run starts once a room has been empty (its Magic Areas state off) for 10 minutes with CO2 >= 900 ppm and no window flagged; it ends when someone comes back, a window opens (run discarded), CO2 is within 150 ppm of outdoors, or after 6 hours. The rate is the leak meter's own: ln((c1-400) / max(c2-400, 30)) / hours, from runs of at least an hour whose excess fell by at least 15 %; faster than 3 /h is an airing the window detector missed and is discarded, and so is a run ending under 100 ppm above outdoors, where the sensors' 30-50 ppm noise would set the figure (review #118). A Magic Areas state that goes unavailable counts as someone back: the run is discarded, never stored. A corrupt store reads as no runs. Stored in input_number.leak_ach_<room>, the same helpers as the Away leak meter (the Energy view's tile); the open runs in input_text.air_change_runs (survive a restart), the last outcome in input_text.air_change_verdict. Not seen: an open door to an occupied room (CO2 flows in, reads too tight) or to the rest of the flat (reads the exchange with the flat, not outdoors). Templates because the decay maths has no native helper. Tests: tests/climate/cases.py (air changes), wiring.py decay_rooms. Design: docs/heating-energy-rating.md.",
  "triggers": [
   {
    "trigger": "state",
@@ -52,13 +52,14 @@
     "settle_min": 10,
     "start_ppm": 900,
     "max_h": 6,
-    "floor_excess": 150
+    "floor_excess": 150,
+    "end_min_excess": 100
    }
   },
   {
    "variables": {
     "now_ts": "{{ as_timestamp(now()) | int }}",
-    "runs": "{% set v = states('input_text.air_change_runs') %}{{ (v | from_json) if v.startswith('{') else {} }}"
+    "runs": "{% set v = states('input_text.air_change_runs') %}{{ (v | from_json(default={})) if v.startswith('{') else {} }}"
    }
   },
   {
@@ -74,7 +75,7 @@
   },
   {
    "variables": {
-    "results": "{% set ns = namespace(d={}) %}{% for r, w in ends.items() %}{% set run = runs.get(r) %}{% set o = obs.get(r) %}{% if w in ['window', 'gone'] or run is none or o is not mapping %}{% set v = w if w in ['window', 'gone'] else 'gone' %}{% elif o.c is not number %}{% set v = 'no reading' %}{% else %}{% set h = (now_ts - run[0]) / 3600 %}{% set c1 = run[1] %}{% set c2 = o.c %}{% if h < 1 %}{% set v = 'too short' %}{% elif c2 >= c1 or (c1 - 400) / ([c2 - 400, 30] | max) < 1.15 %}{% set v = 'too little fall' %}{% else %}{% set a = (log((c1 - 400) / ([c2 - 400, 30] | max)) / h) | round(2) %}{% set v = 'airing' if a > 3 else a %}{% endif %}{% endif %}{% set ns.d = dict(ns.d, **{r: v}) %}{% endfor %}{{ ns.d }}",
+    "results": "{% set ns = namespace(d={}) %}{% for r, w in ends.items() %}{% set run = runs.get(r) %}{% set o = obs.get(r) %}{% if w in ['window', 'gone'] or run is none or o is not mapping %}{% set v = w if w in ['window', 'gone'] else 'gone' %}{% elif o.c is not number %}{% set v = 'no reading' %}{% else %}{% set h = (now_ts - run[0]) / 3600 %}{% set c1 = run[1] %}{% set c2 = o.c %}{% if h < 1 %}{% set v = 'too short' %}{% elif c2 >= c1 or (c1 - 400) / ([c2 - 400, 30] | max) < 1.15 %}{% set v = 'too little fall' %}{% else %}{% set a = (log((c1 - 400) / ([c2 - 400, 30] | max)) / h) | round(2) %}{% if a > 3 %}{% set v = 'airing' %}{% elif (c2 - 400) < end_min_excess %}{% set v = 'too near outdoors' %}{% else %}{% set v = a %}{% endif %}{% endif %}{% endif %}{% set ns.d = dict(ns.d, **{r: v}) %}{% endfor %}{{ ns.d }}",
     "next_runs": "{% set ns = namespace(d={}) %}{% for r, run in runs.items() %}{% if r not in ends %}{% set ns.d = dict(ns.d, **{r: run}) %}{% endif %}{% endfor %}{% for r in starts %}{% set ns.d = dict(ns.d, **{r: [now_ts, obs[r].c | round(0) | int]}) %}{% endfor %}{{ ns.d }}"
    }
   },

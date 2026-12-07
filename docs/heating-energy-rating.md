@@ -314,13 +314,18 @@ the flat has.
 | Empty for | 10 min (Magic Areas state off) | someone may only have stepped out |
 | Start at | CO2 >= 900 ppm | below that the 30-50 ppm sensor noise is a large share of the excess |
 | End | someone back, a window flagged, within 150 ppm of outdoors, or 6 h | near outdoors the log amplifies noise |
-| Store only | >= 1 h, the excess fell >= 15 %, <= 3 /h, no window | short or flat runs are noise; faster is an airing |
+| Store only | >= 1 h, the excess fell >= 15 %, <= 3 /h, ends >= 100 ppm above outdoors, no window | short or flat runs are noise; faster is an airing; nearer outdoors the noise sets the figure (review #118) |
 | Formula | ln((c1-400) / max(c2-400, 30)) / h | the Away meter's, so the figures compare |
 
 Not seen, accepted: an open door. To an occupied room, CO2 flows in and the room reads too tight. To
 the rest of the flat, the figure is the exchange with the flat, not with outdoors. Nothing records the
 doors, so the verdict line (`input_text.air_change_verdict`) gives each run's start and end ppm and
 hours to judge by. A sleeper the presence sensors miss raises CO2, and a rise is never stored.
+
+A run ended by the floor (150 ppm) clears the 100 ppm bar and is stored: it is the longest, best run.
+A Magic Areas state that goes unavailable counts as someone back, so the run is discarded, never
+stored. A corrupt `input_text.air_change_runs` reads as no runs instead of failing every trigger.
+`wiring.py` checks that each room's entities exist, not that they belong to that room.
 
 The Away meter's "air:" signal (a room at 1.8x its own last figure) now compares against the latest
 figure from either source.
