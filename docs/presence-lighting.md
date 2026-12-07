@@ -700,6 +700,33 @@ but those three groups, or adapts more than once (it caught the first attempt, w
 `only_once` but silently kept the old light list); `presence_inputs_placed` now also reads the
 secondary-state entities, so a zone sensor that disappears fails it too.
 
+### Zone 2 holds for 2 minutes (2026-12-07)
+
+The operator stood talking in zone 2 and the entrance light went off, and stayed off until switched
+by hand. History showed the cause: the light follows `corridor_zone_entrance` within 0.2 s, and the
+FP1 called region 2 *unoccupied* after 10-60 s without movement, about 20 times in 80 minutes while
+the corridor as a whole stayed occupied. Meanwhile the alarm's entrance PIR
+(`binary_sensor.evo192_zone_entrance_pir_open`) fired a dozen times, but nothing read it. The press
+by hand then released Magic Areas' control until the corridor cleared (the manual-override rule
+above), which is why the light did not come back on its own.
+
+Now the entrance zone sensor:
+
+- **holds 2 minutes** (`delay_off`) after region 2 empties or the FP1 clears; any zone-2 event in
+  that time cancels the off;
+- **counts the entrance PIR as zone-2 movement**, but only while the FP1 sees someone. A PIR "on"
+  with the FP1 already clear would set the zone with nothing left to clear it.
+
+It has its own trigger block (region 2, the PIR, the FP1 clear), and its state never re-reads
+`this.state`. During the hold `this.state` still reads *on*, so the old "otherwise keep the current
+state" branch would turn any other trigger, such as a wardrobe-zone event, into a cancelled hold and a
+latched light. Every trigger in the block now decides the state outright. The doorstep camera's PIR
+stays out: it sees people outside the door. The cost: the entrance light stays on up to 2 minutes
+after the zone empties. The wardrobe zone is unchanged.
+
+`tests/climate/wiring.py` (`corridor_entrance_hold`) fails if the hold is under 2 minutes, if the
+PIR is not counted or is counted without the FP1 guard, or if the state re-reads itself.
+
 ## The bed keeps the bedroom occupied (2026-12-06)
 
 The operator asked for the bedroom to stay *occupied* while they sleep there. Until now its presence came

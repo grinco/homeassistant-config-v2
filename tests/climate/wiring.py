@@ -1032,6 +1032,97 @@ def corridor_zone_triggers_selftest():
     return out
 
 
+ENTRANCE_PIR = "binary_sensor.evo192_zone_entrance_pir_open"
+ENTRANCE_HOLD_S = 120
+
+
+def _seconds(v):
+    """A template delay as seconds: 'HH:MM:SS', a number, or {hours/minutes/seconds}."""
+    if isinstance(v, dict):
+        return 3600 * float(v.get("hours", 0)) + 60 * float(v.get("minutes", 0)) + float(v.get("seconds", 0))
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str) and v.count(":") == 2:
+        h, m, sec = v.split(":")
+        return 3600 * float(h) + 60 * float(m) + float(sec)
+    return 0.0
+
+
+def corridor_entrance_hold(conf=None):
+    """2026-12-07, operator: the entrance light went off with people standing in zone 2. The FP1
+    reports a region unoccupied after 10-60 s without movement, and the alarm's entrance PIR, which
+    kept firing, fed nothing. So the entrance zone holds ENTRANCE_HOLD_S after its region empties, and
+    the PIR counts as zone-2 movement, but only while the FP1 sees someone: an unguarded PIR 'on' with
+    the FP1 already clear would never be cleared. Returns a list of problems."""
+    import os
+    if conf is None:
+        path = os.path.join(os.path.dirname(os.path.dirname(harness.ENTRIES)), "configuration.yaml")
+        try:
+            with io.open(path, encoding="utf-8") as fh:
+                conf = _yaml_any_tag(fh.read())
+        except (OSError, ValueError) as exc:
+            return ["cannot read configuration.yaml: %s" % exc]
+    eid = "binary_sensor.corridor_zone_entrance"
+    for block in (conf or {}).get("template") or []:
+        if not isinstance(block, dict):
+            continue
+        trig = block.get("triggers") or block.get("trigger") or []
+        for bs in block.get("binary_sensor") or []:
+            if bs.get("default_entity_id") != eid:
+                continue
+            out = []
+            hold = _seconds(bs.get("delay_off"))
+            if hold < ENTRANCE_HOLD_S:
+                out.append("%s holds %d s after its region empties, expected at least %d s"
+                           % (eid, hold, ENTRANCE_HOLD_S))
+            st = str(bs.get("state", ""))
+            pir = [t.get("id") for t in trig if t.get("trigger") == "state"
+                   and t.get("entity_id") == ENTRANCE_PIR and t.get("to") == "on"]
+            if not pir or not any("'%s'" % k in st for k in pir):
+                out.append("%s does not count the entrance PIR (%s) as movement" % (eid, ENTRANCE_PIR))
+            elif FP1_PRESENCE not in st:
+                out.append("%s counts the entrance PIR without the FP1 seeing anyone: nothing would clear it"
+                           % eid)
+            if "this.state" in st:
+                out.append("%s re-reads its own state: during the hold that reads 'on', so any other trigger "
+                           "would cancel the hold and latch the light" % eid)
+            return out
+    return ["%s is not a template binary sensor in configuration.yaml" % eid]
+
+
+def corridor_entrance_hold_selftest():
+    """The check must pass the intended shape and catch no hold, a short hold, no PIR, an unguarded PIR."""
+    def conf(delay="00:02:00", pir=True, guard=True, latch=False):
+        trig = [{"trigger": "mqtt", "topic": FP1_TOPIC, "payload": "region_2_enter", "id": "2_on"}]
+        st = "{{ trigger.id == '2_on' }}"
+        if pir:
+            trig.append({"trigger": "state", "entity_id": ENTRANCE_PIR, "to": "on", "id": "2_pir"})
+            st = ("{{ trigger.id not in ['2_off', 'clear'] and (trigger.id == '2_on' or (trigger.id == '2_pir'%s)) }}"
+                  % (" and is_state('%s', 'on')" % FP1_PRESENCE if guard else ""))
+        if latch:
+            st = st.replace(" }}", " or this.state == 'on' }}")
+        bs = {"default_entity_id": "binary_sensor.corridor_zone_entrance", "state": st}
+        if delay is not None:
+            bs["delay_off"] = delay
+        return {"template": [{"triggers": trig, "binary_sensor": [bs]}]}
+    out = []
+    if corridor_entrance_hold(conf()):
+        out.append("flags the intended shape: %s" % corridor_entrance_hold(conf()))
+    if corridor_entrance_hold(conf(delay={"minutes": 2})):
+        out.append("flags a {minutes: 2} hold")
+    if not corridor_entrance_hold(conf(delay=None)):
+        out.append("does not catch a missing hold")
+    if not corridor_entrance_hold(conf(delay="00:01:59")):
+        out.append("does not catch a hold under %d s" % ENTRANCE_HOLD_S)
+    if not corridor_entrance_hold(conf(pir=False)):
+        out.append("does not catch a missing entrance PIR")
+    if not corridor_entrance_hold(conf(guard=False)):
+        out.append("does not catch an entrance PIR counted with the FP1 clear")
+    if not corridor_entrance_hold(conf(latch=True)):
+        out.append("does not catch a state that re-reads itself during the hold")
+    return out
+
+
 def corridor_zones(entries=None):
     """The corridor's lights follow the FP1's zones through Magic Areas' secondary states.
 
@@ -1485,6 +1576,14 @@ def main():
     if zt:
         return 1
     print("  each corridor zone sensor follows its own FP1 region and clears with the FP1")
+
+    eh = ["self-test: " + w for w in corridor_entrance_hold_selftest()] or corridor_entrance_hold()
+    for p in eh:
+        print("  ENTRANCE HOLD   %s" % p)
+    if eh:
+        return 1
+    print("  the entrance zone holds %d s and counts the entrance PIR while the FP1 sees someone"
+          % ENTRANCE_HOLD_S)
 
     heat_problems = leak_meter_heat()
     for p in heat_problems:
