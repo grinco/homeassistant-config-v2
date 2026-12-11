@@ -4390,7 +4390,7 @@ A(fpc("the closet proxy at 2.0 m names the closet", "Closet", [2.0] + _BED[1:],
       finding="the own-proxy radius from inside"))
 A(fpc("the closet proxy at 2.1 m is left to the fingerprints", "Bedroom", [2.1] + _BED[1:],
       finding="the own-proxy radius from outside"))
-A(fpc("the office proxy within 2 m names the office", "Guest Room", _SOFA[:3] + [1.5] + _SOFA[4:],
+A(fpc("the office proxy within 2 m names the office", "Office", _SOFA[:3] + [1.5] + _SOFA[4:],
       finding="the office has no walk fingerprint; its proxy is the evidence"))
 A(fpc("the sofa is the living room though its proxy is 3 m away", "Living Room", _SOFA,
       finding="the walk: sofa 3.2 m from the living-room proxy"))
@@ -4412,10 +4412,10 @@ A(fpc("a far proxy reading double is noise, not another room", _RM["kid2"]["area
       [8.6, 16.0, 5.4, 8.2, 2.9, 7.4], finding="log distance: 8 m against 16 m weighs as 2 m against 4 m"))
 A(fpc("the kitchen is the kitchen, not the sofa or the shower", "Kitchen", [7.9, 21.9, 6.4, 8.6, 8.7, 8.0],
       finding="29.11 walk: the matcher said Shower in the kitchen; it had no kitchen print"))
-A(fpc("the office desk is the office, not the living room behind the wall", "Guest Room",
+A(fpc("the office desk is the office, not the living room behind the wall", "Office",
       [29.3, 11.1, 3.4, 2.2, 8.2, 1.8],
       finding="1.12: at the desk the matcher said Living room; office proxy 2.2 m, no office print"))
-A(fpc("the desk at the office proxy's median is still the office", "Guest Room",
+A(fpc("the desk at the office proxy's median is still the office", "Office",
       [28.4, 10.8, 3.7, 2.4, 6.8, 2.4],
       finding="1.12: 10 min at the desk, medians; the living-room proxy is 3-4 m through plaster"))
 

@@ -22,7 +22,7 @@
    "trigger": "state",
    "entity_id": [
     "switch.magic_areas_light_groups_living_room_light_control",
-    "switch.magic_areas_light_groups_guest_room_light_control",
+    "switch.magic_areas_light_groups_office_light_control",
     "switch.magic_areas_light_groups_bedroom_light_control",
     "switch.magic_areas_light_groups_kid1_room_light_control",
     "switch.magic_areas_light_groups_kid2_room_light_control"

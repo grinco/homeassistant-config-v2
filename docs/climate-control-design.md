@@ -112,7 +112,7 @@ The cost today is that a unit the automation starts runs in its previous preset 
 | Room | Control sensor | Quality |
 |---|---|---|
 | Living Room | `sensor.meter_pro_co2_b5be_temperature` | SwitchBot Meter Pro CO2 over **BLE** — good |
-| Office / Guest Room | `sensor.meter_pro_co2_5fe9_temperature` | SwitchBot Meter Pro CO2 over **BLE** — good |
+| Office (was Guest Room) | `sensor.meter_pro_co2_5fe9_temperature` | SwitchBot Meter Pro CO2 over **BLE** — good |
 | Bedroom | `sensor.master_bedroom_bedroom_ac_temperature` | **AC internal — known ~2 °C high** |
 | Kids room 1 | `sensor.indoor_outdoor_meter_228b_temperature` | SwitchBot Meter Pro over **BLE**, far corner — good |
 | Kids room 2 | `sensor.kid2_room_ac_temperature` | AC internal (room unused) |

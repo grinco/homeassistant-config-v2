@@ -443,6 +443,14 @@ actuation and cannot be reached by a test.
 
 ## Office / guest room (2026-11-24)
 
+**One area since 2026-12-11.** The household uses the guest room as the office, and two names were
+confusing, so the empty Tado-created `office` area was removed and the guest-room area was renamed
+**Office** (area id unchanged, alias "guest room"). Magic Areas names its entities after the area
+*name*, so every `*_guest_room_*` Magic Areas id was replaced by an `*_office_*` one: four automations
+and the Alexa allow-list were repointed, and `tests/climate/wiring.py` now fails when an automation or
+the allow-list names a Magic Areas entity that does not exist. Device-based ids such as the FP2's
+`sensor.guest_room_office_fp2_*` keep their old names.
+
 An Aqara FP2 went into the office, which is also the guest room. It is wired like the living room,
 with two choices of the operator's:
 

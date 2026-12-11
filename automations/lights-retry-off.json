@@ -8,7 +8,7 @@
    "entity_id": [
     "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
     "binary_sensor.magic_areas_presence_tracking_corridor_area_state",
-    "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_office_area_state",
     "binary_sensor.magic_areas_presence_tracking_kitchen_area_state",
     "binary_sensor.magic_areas_presence_tracking_laundry_room_area_state",
     "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",

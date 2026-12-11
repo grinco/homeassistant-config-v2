@@ -665,6 +665,56 @@ def radiator_zones_selftest():
     return out
 
 
+MA_REF = re.compile(r"\b(?:binary_sensor|switch|light|sensor|media_player|fan)\.magic_areas_[a-z0-9_]+")
+
+
+def magic_areas_refs(texts=None, exists=None):
+    """Every Magic Areas entity id named in automations.yaml, scripts.yaml, configuration.yaml (the
+    emulated_hue allow-list) or a stored dashboard must exist. An id built by concatenation (a prefix
+    ending in "_") cannot be checked and is skipped; the sleeping-pause automation builds its ids
+    that way from the area registry at run time, so it follows a rename on its own.
+
+    Magic Areas builds its entity ids from the area NAME (slugify(area.name)), not the area id, so
+    renaming an area silently replaces every one of them. 2026-12-11: the Guest Room became the
+    Office; four automations and the Alexa allow-list named guest_room ids.
+    """
+    if texts is None:
+        cfg = os.path.join(os.path.dirname(harness.AUTOMATIONS), "configuration.yaml")
+        texts = {}
+        base = os.path.dirname(harness.AUTOMATIONS)
+        store = os.path.dirname(harness.ENTRIES)
+        paths = [harness.AUTOMATIONS, cfg, os.path.join(base, "scripts.yaml")]
+        paths += sorted(os.path.join(store, f) for f in os.listdir(store) if f.startswith("lovelace"))
+        for path in paths:
+            if os.path.exists(path):
+                with io.open(path, encoding="utf-8") as fh:
+                    texts[os.path.basename(path)] = fh.read()
+    named = {}
+    for where, text in texts.items():
+        for m in MA_REF.finditer(text):
+            if not m.group(0).endswith("_"):  # a prefix built by concatenation, not an id
+                named.setdefault(m.group(0), set()).add(where)
+    if not named:
+        return ["no Magic Areas entity named anywhere -- the extractor is broken"]
+    if exists is None:
+        exists = {eid for eid, res in probe(sorted(named)) if res == "ok"}
+    return ["%s is named in %s but does not exist" % (eid, ", ".join(sorted(named[eid])))
+            for eid in sorted(named) if eid not in exists]
+
+
+def magic_areas_refs_selftest():
+    """Must catch a named id that is gone, and pass when all exist."""
+    t = {"automations.yaml": "entity_id: switch.magic_areas_light_groups_x_light_control"}
+    out = []
+    if not magic_areas_refs(t, set()):
+        out.append("does not catch a missing Magic Areas entity")
+    if magic_areas_refs(t, {"switch.magic_areas_light_groups_x_light_control"}):
+        out.append("flags an existing one")
+    if not magic_areas_refs({"automations.yaml": "nothing here"}, set()):
+        out.append("an extractor that finds nothing passes")
+    return out
+
+
 LEAK_ID = "1792300000020"
 RADIATORS_ID = "1790300000001"
 PREHEAT = "input_boolean.climate_arrival_preheat"
@@ -1618,6 +1668,13 @@ def main():
     if away_problems:
         return 1
     print("  every away floor is its room's night target on the pet floor, and the loops read their own room's")
+
+    ma = ["self-test: " + w for w in magic_areas_refs_selftest()] or magic_areas_refs()
+    for p in ma:
+        print("  MAGIC AREAS     %s" % p)
+    if ma:
+        return 1
+    print("  every Magic Areas entity the automations, scripts, dashboards and the Alexa allow-list name exists")
 
     rz = ["self-test: " + w for w in radiator_zones_selftest()] or radiator_zones()
     for p in rz:
