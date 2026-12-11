@@ -669,8 +669,10 @@ MA_REF = re.compile(r"\b(?:binary_sensor|switch|light|sensor|media_player|fan)\.
 
 
 def magic_areas_refs(texts=None, exists=None):
-    """Every Magic Areas entity id named in automations.yaml or configuration.yaml (the emulated_hue
-    allow-list) must exist.
+    """Every Magic Areas entity id named in automations.yaml, scripts.yaml, configuration.yaml (the
+    emulated_hue allow-list) or a stored dashboard must exist. An id built by concatenation (a prefix
+    ending in "_") cannot be checked and is skipped; the sleeping-pause automation builds its ids
+    that way from the area registry at run time, so it follows a rename on its own.
 
     Magic Areas builds its entity ids from the area NAME (slugify(area.name)), not the area id, so
     renaming an area silently replaces every one of them. 2026-12-11: the Guest Room became the
@@ -679,9 +681,14 @@ def magic_areas_refs(texts=None, exists=None):
     if texts is None:
         cfg = os.path.join(os.path.dirname(harness.AUTOMATIONS), "configuration.yaml")
         texts = {}
-        for path in (harness.AUTOMATIONS, cfg):
-            with io.open(path, encoding="utf-8") as fh:
-                texts[os.path.basename(path)] = fh.read()
+        base = os.path.dirname(harness.AUTOMATIONS)
+        store = os.path.dirname(harness.ENTRIES)
+        paths = [harness.AUTOMATIONS, cfg, os.path.join(base, "scripts.yaml")]
+        paths += sorted(os.path.join(store, f) for f in os.listdir(store) if f.startswith("lovelace"))
+        for path in paths:
+            if os.path.exists(path):
+                with io.open(path, encoding="utf-8") as fh:
+                    texts[os.path.basename(path)] = fh.read()
     named = {}
     for where, text in texts.items():
         for m in MA_REF.finditer(text):
@@ -703,6 +710,8 @@ def magic_areas_refs_selftest():
         out.append("does not catch a missing Magic Areas entity")
     if magic_areas_refs(t, {"switch.magic_areas_light_groups_x_light_control"}):
         out.append("flags an existing one")
+    if not magic_areas_refs({"automations.yaml": "nothing here"}, set()):
+        out.append("an extractor that finds nothing passes")
     return out
 
 
@@ -1665,7 +1674,7 @@ def main():
         print("  MAGIC AREAS     %s" % p)
     if ma:
         return 1
-    print("  every Magic Areas entity the automations and the Alexa allow-list name exists")
+    print("  every Magic Areas entity the automations, scripts, dashboards and the Alexa allow-list name exists")
 
     rz = ["self-test: " + w for w in radiator_zones_selftest()] or radiator_zones()
     for p in rz:
