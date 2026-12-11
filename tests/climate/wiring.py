@@ -534,10 +534,11 @@ def away_floor_parity(sensors=None, rooms=None, zones=None):
     for kind, items in (("AC room", rooms), ("radiator zone", zones or [])):
         for r in items:
             # A zone with no frost night target sensor (its night is a plain helper, e.g. the shower)
-            # holds the house pet floor while Away (operator 2026-12-11).
+            # holds the house pet floor while Away (operator 2026-12-11). Radiator zones only: an AC
+            # room always has a frost night target sensor and its own away floor.
             nt = r.get("night_t", "")
             want = nt.replace("climate_night_target_", "climate_away_floor_") \
-                if "climate_night_target_" in nt else AWAY_MIN
+                if "climate_night_target_" in nt or kind == "AC room" else AWAY_MIN
             if r.get("away_floor") != want:
                 out.append("%s %s reads away floor %r, its room's is %r" % (kind, r.get("name"), r.get("away_floor"), want))
             if kind == "AC room":
@@ -572,6 +573,9 @@ def away_floor_selftest():
     if not [p for p in away_floor_parity(good, room, [dict(plain[0], away_floor="input_number.climate_target_night_z")])
             if "does not exist" not in p]:
         bad.append("a zone with a plain night helper holding its night target while Away passed")
+    ac_plain = [dict(room[0], night_t="input_number.climate_target_night_x", away_floor=AWAY_MIN)]
+    if not [p for p in away_floor_parity(good, ac_plain, []) if "does not exist" not in p]:
+        bad.append("an AC room with a plain night helper passed on the pet floor (the exception is for radiator zones)")
     swapped = [dict(room[0], away_floor="sensor.climate_away_floor_y")]
     if not [p for p in away_floor_parity(good, swapped, []) if "does not exist" not in p]:
         bad.append("an AC room reading another room's floor passed")
@@ -603,7 +607,8 @@ def radiator_zones(zones=None, rooms=None, tado=None, triggers=None):
         if not res or "{" in res:
             return ["could not list the Tado climate entities (got %r)" % res]
         tado = res.split(",")
-    out = []
+    out = ["radiator zone %s: row has no zone entity" % z.get("name") for z in zones if not z.get("zone")]
+    zones = [z for z in zones if z.get("zone")]
     listed = [z["zone"] for z in zones]
     out += ["Tado zone %s is not in the radiator list" % e for e in sorted(set(tado) - set(listed))]
     out += ["radiator zone %s is not a Tado zone" % e for e in sorted(set(listed) - set(tado))]
@@ -655,6 +660,8 @@ def radiator_zones_selftest():
         out.append("does not catch a window that never re-checks")
     if not radiator_zones([z], [dict(room, rad="")], ["climate.r"], trig):
         out.append("does not catch an AC room blind to its radiator")
+    if not radiator_zones([z, {"name": "Broken"}], [room], ["climate.r"], trig):
+        out.append("does not report a zone row without a zone entity")
     return out
 
 

@@ -3110,7 +3110,7 @@ at setup, so it needed a reload before HA saw them. Tado grouped them like this:
   because no AC limits it to whole degrees. There is no frost-raised night sensor: the wall-RH
   setback is meaningless in a room that is wet by design. **While Away it holds the house pet floor,
   `climate_away_min`.** `wiring.py`'s away-floor parity check now accepts this pairing for a zone
-  whose night target is a plain helper, and only this one.
+  whose night target is a plain helper. The exception covers radiator zones only: an AC room must still read its own frost-raised away floor.
 
 **New wiring check (`radiator_zones`, with a self-test).** It was written first and failed on the three
 unlisted zones. It requires:
