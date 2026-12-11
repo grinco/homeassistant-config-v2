@@ -12,7 +12,9 @@
     "binary_sensor.climate_co2_window_living_room",
     "binary_sensor.climate_co2_window_office",
     "binary_sensor.climate_co2_window_bedroom",
-    "binary_sensor.climate_window_bedroom"
+    "binary_sensor.climate_window_bedroom",
+    "binary_sensor.climate_window_living_room",
+    "binary_sensor.office_office_window"
    ]
   },
   {
@@ -32,13 +34,15 @@
      "living_room": {
       "area": "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
       "win": [
-       "binary_sensor.climate_co2_window_living_room"
+       "binary_sensor.climate_co2_window_living_room",
+       "binary_sensor.climate_window_living_room"
       ]
      },
      "office": {
       "area": "binary_sensor.magic_areas_presence_tracking_office_area_state",
       "win": [
-       "binary_sensor.climate_co2_window_office"
+       "binary_sensor.climate_co2_window_office",
+       "binary_sensor.office_office_window"
       ]
      },
      "bedroom": {

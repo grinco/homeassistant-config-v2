@@ -3130,3 +3130,29 @@ the room a trustworthy window flag. Revisit if Tado moves zone leadership to the
 **Tado API budget:** the diagnostics now report a limit of 20,000 calls a day, not the ~100 assumed in
 v6. Command-on-difference stays, because it is still correct behaviour, but it is no longer a
 budget constraint.
+
+## v6.8 — the valves under the windows are the windows (2026-12-11)
+
+The operator: the kitchen, living-room and office valves sit right under the window, so their Tado
+open-window flags should count in our own window detection. The 2026-12-06 distrust of the
+living-room flag stands corrected: that flag came from the wall boiler controller, before the zone
+had a valve; the valve under the window is now in the zone.
+
+| Room | AC loop `win` | Airing tally (`sensor.airing_<room>_last_7_days`) | Empty-room decay `win` |
+|---|---|---|---|
+| Living room | `binary_sensor.climate_window_living_room` (group: living-room zone flag OR kitchen zone flag, one open space) | `binary_sensor.climate_airing_living_room` (group: CO2 rule OR the window group) | CO2 rule, window group |
+| Office | `binary_sensor.office_office_window` (like the kid 2 room) | `binary_sensor.climate_airing_office` (group: CO2 rule OR the valve flag) | CO2 rule, valve flag |
+
+- **An open window now pauses the AC's heating** in the living room and the office, as it already
+  did in the bedrooms. A false flag costs at most the Tado open-window period of heat.
+- **The CO2 rule is still provisional and still not in `win`.** The groups keep it out of the AC loop
+  and keep the flags out of the CO2 template (`co2_window_no_flag` still holds).
+- **The airing tallies restarted on 2026-12-11.** `history_stats` cannot change its source, so both were
+  recreated under the same ids; the new groups have no history, so the weekly hours read low until
+  18.12.
+- **New check, `wiring.py` `valve_windows`:** every valve flag a room owns (its AC row's `rad_window`,
+  plus the kitchen flag for the living room) must reach the room's `win`, its airing tally and its
+  decay window list, through groups, templates and history_stats sources. It was red on the live
+  config before the change (9 problems) and green after; its self-test covers an empty `win`, the
+  kitchen flag missing, a CO2-only tally and a decay that ignores the flag.
+- `DISTRUSTED_WINDOW_FLAGS` is empty; the check that reads it stays, for the next flag that misleads.

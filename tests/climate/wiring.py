@@ -283,12 +283,13 @@ def co2_window_no_flag(tpls=None):
     return ["%s reads a window flag" % t for t, v in sorted(tpls.items()) if CO2_FLAG.search(v)]
 
 
-# 2026-12-06 operator: the living-room thermostat's window flag is not trusted as a window. The
-# radiator logic still reads it (rad_window): the thermostat shuts its own valve on it.
-DISTRUSTED_WINDOW_FLAGS = ("binary_sensor.livingroom_thermostat_livingroom_thermostat_window",)
+# A window flag the operator has ruled untrustworthy as a room's window. 2026-12-06: the living-room
+# zone flag, then set by the wall boiler controller alone. 2026-12-11: lifted, the zone now has a valve
+# right under the window (docs/climate-control-design.md v6.8). Empty, but kept for the next one.
+DISTRUSTED_WINDOW_FLAGS = ()
 
 
-def climate_loop_windows(auto=None):
+def climate_loop_windows(auto=None, distrusted=None):
     """The climate loop's per-room `win` must name no distrusted flag, and its window trigger must
     list exactly the rooms' windows (a stale trigger would re-run the loop on a flag nobody reads)."""
     if auto is None:
@@ -301,7 +302,7 @@ def climate_loop_windows(auto=None):
         return ["no room table with `win` found in the climate loop"]
     wins = {r["win"] for r in rooms if r["win"]}
     out = ["%s uses the distrusted flag %s as its window" % (r.get("name"), r["win"])
-           for r in rooms if r["win"] in DISTRUSTED_WINDOW_FLAGS]
+           for r in rooms if r["win"] in (DISTRUSTED_WINDOW_FLAGS if distrusted is None else distrusted)]
     trig = [t for t in auto.get("triggers", auto.get("trigger", []))
             if t.get("to") == ["on", "off"] and any("window" in e for e in _as_list(t.get("entity_id")))]
     if len(trig) != 1:
@@ -314,13 +315,13 @@ def climate_loop_windows(auto=None):
 
 def climate_loop_windows_selftest():
     """The check must catch a distrusted win, a stale trigger and a missing one, and pass a clean loop."""
-    F = DISTRUSTED_WINDOW_FLAGS[0]
+    F = "binary_sensor.distrusted_window"
 
     def loop(win, trig):
         return {"actions": [{"variables": {"rooms": [{"name": "R", "win": win}]}}],
                 "triggers": [{"trigger": "state", "entity_id": trig, "to": ["on", "off"]}]}
     out = []
-    if not climate_loop_windows(loop(F, [F])):
+    if not climate_loop_windows(loop(F, [F]), distrusted=(F,)):
         out.append("does not catch a distrusted flag as a room's window")
     if not climate_loop_windows(loop("", ["binary_sensor.x_window"])):
         out.append("does not catch a trigger no room reads")
@@ -336,6 +337,114 @@ def climate_loop_windows_selftest():
     del none["triggers"][0]["to"]
     if not climate_loop_windows(none):
         out.append("does not notice a missing window trigger")
+    return out
+
+
+# 2026-12-11 operator: the kitchen, living-room and office valves sit right under the window, so
+# their open-window flags are the rooms' windows: for the AC loop's `win`, the airing tally and the
+# empty-room decay. The kitchen shares one open space with the living room and has no AC row.
+EXTRA_ROOM_FLAGS = {"living_room": ("binary_sensor.kitchen_kitchen_window",)}
+AIRING = "sensor.airing_%s_last_7_days"
+
+
+def _window_graph(entries=None, registry=None):
+    """entity id -> the entity ids it is built from: a group helper's members, a template helper's
+    literal reads, a history_stats helper's source. Anything else has no inputs."""
+    import json
+    import os
+    if entries is None:
+        with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+            entries = json.load(fh)["data"]["entries"]
+    if registry is None:
+        with io.open(os.path.join(os.path.dirname(harness.ENTRIES), "core.entity_registry"),
+                     encoding="utf-8") as fh:
+            registry = json.load(fh)["data"]["entities"]
+    by_entry = {}
+    for e in registry:
+        if e.get("config_entry_id"):
+            by_entry.setdefault(e["config_entry_id"], []).append(e["entity_id"])
+    graph = {}
+    for ce in entries:
+        opts = ce.get("options") or {}
+        if ce.get("domain") == "group":
+            ins = list(opts.get("entities") or [])
+        elif ce.get("domain") == "template":
+            ins = [m.group(1) or m.group(2) for m in REF.finditer(json.dumps(opts).replace('\\"', '"'))]
+            ins += re.findall(r"'(binary_sensor\.[a-z0-9_]+)'", json.dumps(opts))
+        elif ce.get("domain") == "history_stats":
+            ins = [opts.get("entity_id") or (ce.get("data") or {}).get("entity_id")]
+        else:
+            continue
+        for eid in by_entry.get(ce["entry_id"], []):
+            graph[eid] = [i for i in ins if i]
+    return graph
+
+
+def _reaches(graph, start, target, depth=4):
+    seen, todo = set(), [(start, 0)]
+    while todo:
+        eid, d = todo.pop()
+        if eid == target:
+            return True
+        if eid in seen or d >= depth:
+            continue
+        seen.add(eid)
+        todo += [(i, d + 1) for i in graph.get(eid, [])]
+    return False
+
+
+def valve_windows(rooms=None, decay=None, graph=None, extra=EXTRA_ROOM_FLAGS):
+    """Every valve window flag a room owns (its AC row's `rad_window`, plus EXTRA_ROOM_FLAGS) must
+    reach that room's `win`, its airing tally (when it has one) and its decay window list (when the
+    decay measures it). A missed flag heats an open window with the AC, or books an airing as a leak."""
+    import yaml
+    if rooms is None or decay is None:
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            autos = yaml.safe_load(fh)
+        if rooms is None:
+            loop = [a for a in autos if str(a.get("id")) == harness.AUTOMATION_ID][0]
+            rooms = [r for act in loop.get("actions", []) if isinstance(act, dict)
+                     for r in (act.get("variables") or {}).get("rooms") or []
+                     if isinstance(r, dict) and "win" in r]
+        if decay is None:
+            d = [a for a in autos if str(a.get("id")) == DECAY_ID][0]
+            decay = [s["variables"]["rooms"] for s in d.get("actions") or []
+                     if isinstance(s, dict) and isinstance((s.get("variables") or {}).get("rooms"), dict)][0]
+    if graph is None:
+        graph = _window_graph()
+    out = []
+    for r in rooms:
+        key = (r.get("resolved") or "").replace("sensor.climate_temp_", "")
+        flags = ([r["rad_window"]] if r.get("rad_window") else []) + list(extra.get(key, ()))
+        for f in flags:
+            if not (r.get("win") and _reaches(graph, r["win"], f)):
+                out.append("%s: the AC loop's window (%r) does not read the valve flag %s"
+                           % (key, r.get("win"), f))
+            if AIRING % key in graph and not _reaches(graph, AIRING % key, f):
+                out.append("%s: the airing tally does not count the valve flag %s" % (key, f))
+            if key in decay and not any(_reaches(graph, w, f) for w in decay[key].get("win") or []):
+                out.append("%s: the empty-room decay does not treat %s as a window" % (key, f))
+    return out
+
+
+def valve_windows_selftest():
+    F, K = "binary_sensor.v_window", "binary_sensor.k_window"
+    G = {"binary_sensor.grp": [F, K], AIRING % "r": ["binary_sensor.air"],
+         "binary_sensor.air": ["binary_sensor.co2", "binary_sensor.grp"]}
+    row = {"resolved": "sensor.climate_temp_r", "rad_window": F, "win": "binary_sensor.grp"}
+    dec = {"r": {"win": ["binary_sensor.co2", "binary_sensor.grp"]}}
+    ex = {"r": (K,)}
+    out = []
+    if valve_windows([row], dec, G, ex):
+        out.append("flags a room whose flags reach all three")
+    if not valve_windows([dict(row, win="")], dec, G, ex):
+        out.append("does not catch an empty AC window")
+    if not valve_windows([dict(row, win=F)], dec, G, ex):
+        out.append("does not catch the extra (kitchen) flag missing from the AC window")
+    if not valve_windows([row], dec, dict(G, **{AIRING % "r": ["binary_sensor.co2"]}), ex):
+        out.append("does not catch an airing tally on CO2 alone")
+    if not valve_windows([row], {"r": {"win": ["binary_sensor.co2"]}}, G, ex):
+        out.append("does not catch a decay that ignores the flag")
     return out
 
 
@@ -1643,13 +1752,15 @@ def main():
             return 1
         print("  the %d '%s' sensors are one formula" % (len(titles), prefix.strip()))
     flag_problems = (["self-test: " + w for w in co2_window_no_flag_selftest()] or co2_window_no_flag()) \
-        + (["self-test: " + w for w in climate_loop_windows_selftest()] or climate_loop_windows())
+        + (["self-test: " + w for w in climate_loop_windows_selftest()] or climate_loop_windows())\
+        + (["self-test: " + w for w in valve_windows_selftest()] or valve_windows())
     for p in flag_problems:
         print("  WINDOW WIRING   %s" % p)
     if flag_problems:
         return 1
     print("  the CO2 window detectors and the climate loop read no distrusted window flag;"
-          " the loop's window trigger lists exactly its rooms' windows")
+          " the loop's window trigger lists exactly its rooms' windows; every valve window flag reaches"
+          " its room's AC window, airing tally and decay")
     hum_problems = humidity_room_inputs()
     for p in hum_problems:
         print("  HUMIDITY        %s" % p)
