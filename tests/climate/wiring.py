@@ -533,7 +533,11 @@ def away_floor_parity(sensors=None, rooms=None, zones=None):
         zones = by_id[RADIATORS_ID]["actions"][0]["variables"]["zones"]
     for kind, items in (("AC room", rooms), ("radiator zone", zones or [])):
         for r in items:
-            want = r.get("night_t", "").replace("climate_night_target_", "climate_away_floor_")
+            # A zone with no frost night target sensor (its night is a plain helper, e.g. the shower)
+            # holds the house pet floor while Away (operator 2026-12-11).
+            nt = r.get("night_t", "")
+            want = nt.replace("climate_night_target_", "climate_away_floor_") \
+                if "climate_night_target_" in nt else AWAY_MIN
             if r.get("away_floor") != want:
                 out.append("%s %s reads away floor %r, its room's is %r" % (kind, r.get("name"), r.get("away_floor"), want))
             if kind == "AC room":
@@ -562,10 +566,96 @@ def away_floor_selftest():
         bad.append("a drifted factor passed")
     if not away_floor_parity({"Climate night target x": night}, room, []):
         bad.append("a missing away floor passed")
+    plain = [{"name": "Z", "night_t": "input_number.climate_target_night_z", "away_floor": AWAY_MIN}]
+    if [p for p in away_floor_parity(good, room, plain) if "does not exist" not in p]:
+        bad.append("a zone with a plain night helper on the pet floor was refused")
+    if not [p for p in away_floor_parity(good, room, [dict(plain[0], away_floor="input_number.climate_target_night_z")])
+            if "does not exist" not in p]:
+        bad.append("a zone with a plain night helper holding its night target while Away passed")
     swapped = [dict(room[0], away_floor="sensor.climate_away_floor_y")]
     if not [p for p in away_floor_parity(good, swapped, []) if "does not exist" not in p]:
         bad.append("an AC room reading another room's floor passed")
     return bad
+
+
+AWAY_MIN = "input_number.climate_away_min"
+
+
+def radiator_zones(zones=None, rooms=None, tado=None, triggers=None):
+    """Every Tado heating zone is in the radiator automation, fully triggered, and an AC room with a
+    zone of its own name knows it has a radiator.
+
+    2026-12-11: four valves were added (kitchen, office, shower, and one into the living-room zone).
+    A zone missing from the list silently stays on Tado's schedule; a zone listed without its
+    triggers is re-judged only on the 3-hour tick; and an AC room whose `rad` is empty keeps
+    heating with its AC at night beside a working radiator.
+    """
+    if zones is None:
+        import yaml
+        autos = yaml.safe_load(io.open(harness.AUTOMATIONS, encoding="utf-8"))
+        by_id = {str(a.get("id")): a for a in autos}
+        rad = by_id[RADIATORS_ID]
+        zones = rad["actions"][0]["variables"]["zones"]
+        triggers = rad.get("triggers", [])
+        rooms = by_id[harness.AUTOMATION_ID]["actions"][0]["variables"]["rooms"]
+    if tado is None:
+        res = harness.evaluate("{{ integration_entities('tado') | select('match', 'climate\\.') | join(',') }}")
+        if not res or "{" in res:
+            return ["could not list the Tado climate entities (got %r)" % res]
+        tado = res.split(",")
+    out = []
+    listed = [z["zone"] for z in zones]
+    out += ["Tado zone %s is not in the radiator list" % e for e in sorted(set(tado) - set(listed))]
+    out += ["radiator zone %s is not a Tado zone" % e for e in sorted(set(listed) - set(tado))]
+    plain, attr, window = set(), set(), set()
+    for t in triggers or []:
+        ids = set(_as_list(t.get("entity_id")))
+        if t.get("attribute") == "temperature":
+            attr |= ids
+        elif t.get("to") == "off":
+            window |= ids
+        elif not t.get("to") and not t.get("for") and not t.get("attribute"):
+            plain |= ids
+    for z in zones:
+        n = z.get("name")
+        if z["zone"] not in plain:
+            out.append("radiator zone %s: no state trigger on %s" % (n, z["zone"]))
+        if z["zone"] not in attr:
+            out.append("radiator zone %s: no setpoint trigger on %s" % (n, z["zone"]))
+        if z.get("window") and z["window"] not in window:
+            out.append("radiator zone %s: its window %s does not re-check on closing" % (n, z["window"]))
+        for k in ("enable", "day_t", "night_t", "away_floor"):
+            if z.get(k) and z[k] not in plain:
+                out.append("radiator zone %s: %s %s is not a trigger" % (n, k, z[k]))
+    by_name = {z.get("name"): z for z in zones}
+    for r in rooms or []:
+        z = by_name.get(r.get("name"))
+        if z and (r.get("rad") != z["zone"] or r.get("rad_window") != z.get("window")):
+            out.append("AC room %s has a radiator zone (%s) but reads rad %r / rad_window %r"
+                       % (r.get("name"), z["zone"], r.get("rad"), r.get("rad_window")))
+    return out
+
+
+def radiator_zones_selftest():
+    """Must catch an unlisted zone, a missing trigger and an AC room blind to its radiator."""
+    z = {"name": "R", "zone": "climate.r", "window": "binary_sensor.r_window", "enable": "input_boolean.r",
+         "day_t": "input_number.d", "night_t": "sensor.n", "away_floor": "sensor.a"}
+    trig = [{"trigger": "state", "entity_id": ["climate.r", "input_boolean.r", "input_number.d", "sensor.n", "sensor.a"]},
+            {"trigger": "state", "entity_id": ["climate.r"], "attribute": "temperature"},
+            {"trigger": "state", "entity_id": ["binary_sensor.r_window"], "to": "off"}]
+    room = {"name": "R", "rad": "climate.r", "rad_window": "binary_sensor.r_window"}
+    out = []
+    if radiator_zones([z], [room], ["climate.r"], trig):
+        out.append("flags a clean zone")
+    if not radiator_zones([z], [room], ["climate.r", "climate.k"], trig):
+        out.append("does not catch a Tado zone missing from the list")
+    if not radiator_zones([z], [room], ["climate.r"], trig[1:]):
+        out.append("does not catch a zone without its state triggers")
+    if not radiator_zones([z], [room], ["climate.r"], trig[:2]):
+        out.append("does not catch a window that never re-checks")
+    if not radiator_zones([z], [dict(room, rad="")], ["climate.r"], trig):
+        out.append("does not catch an AC room blind to its radiator")
+    return out
 
 
 LEAK_ID = "1792300000020"
@@ -1521,6 +1611,13 @@ def main():
     if away_problems:
         return 1
     print("  every away floor is its room's night target on the pet floor, and the loops read their own room's")
+
+    rz = ["self-test: " + w for w in radiator_zones_selftest()] or radiator_zones()
+    for p in rz:
+        print("  RADIATOR ZONE   %s" % p)
+    if rz:
+        return 1
+    print("  every Tado zone is a triggered radiator zone; every AC room knows its radiator")
 
     leak_problems = leak_meter_window()
     for p in leak_problems:

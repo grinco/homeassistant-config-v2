@@ -3079,3 +3079,54 @@ checks have a self-test.
 Temporary by design: the operator is fitting Tado valves to every radiator (week of 2026-12-07). When the
 living room has one, its valve's window flag becomes the room's `win` and the trigger gains it, as for
 the bedroom and kid 2 room.
+
+## v6.7 — four more valves: kitchen, office, shower, living room (2026-12-11)
+
+The operator fitted four Tado valves on the ground floor. The Tado integration only discovers devices
+at setup, so it needed a reload before HA saw them. Tado grouped them like this:
+
+| valve | Tado zone | HA zone entity |
+|---|---|---|
+| VA02, child lock on | the existing living-room zone, led by the wall thermostat (RU02) | `climate.livingroom_thermostat_livingroom_thermostat` (unchanged) |
+| VA02 | Kitchen (new) | `climate.kitchen_kitchen` |
+| VA01 | Office (new) | `climate.office_office` |
+| VA02 | Shower (new) | `climate.shower_shower` |
+
+**Decisions (operator):**
+
+- **The kitchen follows the living room.** They are one open space with a half-height wall and the
+  boiler thermostat between them. The kitchen zone reads the living room's switch, day target, frost
+  night target and Away floor. Only its last-command and hold helpers are its own
+  (`climate_rad_cmd_kitchen`, `climate_rad_hold_kitchen`), because those record what *this* zone
+  was told. It has no AC and is not in the AC loop.
+- **The office is a radiator room now.** Its AC-loop row gets `rad`, `rad_window` and `trv_watch` =
+  the office zone, as the bedrooms have. Two behaviours change. By day the AC boosts only when the
+  room is `climate_ac_boost_below` behind. At night the AC heats only with
+  `climate_ac_night_office` on: the v6 "room without a radiator heats at night" fallback no longer
+  applies while the valve can heat (`has_rad` stays dynamic, so an offline valve still hands back
+  to the AC).
+- **The shower has its own targets.** `climate_room_shower` (on),
+  `climate_target_day_shower` (23 °C) and `climate_target_night_shower` (20 °C), step 0.5,
+  because no AC limits it to whole degrees. There is no frost-raised night sensor: the wall-RH
+  setback is meaningless in a room that is wet by design. **While Away it holds the house pet floor,
+  `climate_away_min`.** `wiring.py`'s away-floor parity check now accepts this pairing for a zone
+  whose night target is a plain helper, and only this one.
+
+**New wiring check (`radiator_zones`, with a self-test).** It was written first and failed on the three
+unlisted zones. It requires:
+
+- every Tado climate entity to be a radiator zone;
+- every zone to have state, setpoint and window-closed triggers, and triggers on its switch,
+  targets and Away floor;
+- an AC room with a zone of the same name to read that zone as its `rad` / `rad_window`.
+
+The last rule is what would have caught an office valve the AC loop did not know about: the AC
+would have kept heating at night beside a working radiator.
+
+**Not changed:** the living room's `win` stays empty. The window flag is per *zone*, and the zone is
+still led by the wall thermostat the operator ruled untrusted (v6.6), so the new valve does not give
+the room a trustworthy window flag. Revisit if Tado moves zone leadership to the valve.
+
+**Tado API budget:** the diagnostics now report a limit of 20,000 calls a day, not the ~100 assumed in
+v6. Command-on-difference stays, because it is still correct behaviour, but it is no longer a
+budget constraint.
