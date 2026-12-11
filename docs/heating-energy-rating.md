@@ -438,6 +438,12 @@ The office meter reported only every ~30 min until it was wired (28.11); at that
 maximum holds a single reading and the office detector cannot fire. The blind sensor still covers
 only the VOC rooms.
 
+**The valve flags join the tally (2026-12-11).** The living-room, kitchen and office valves sit right
+under the windows, so `sensor.airing_living_room_last_7_days` and `sensor.airing_office_last_7_days`
+now count `binary_sensor.climate_airing_<room>`: a group of this CO2 rule and the room's valve flags
+(the kitchen counts for the living room). The CO2 rule itself still reads no flag and is still not
+in `win`; the flags are (docs/climate-control-design.md v6.8). Both tallies restarted on 2026-12-11.
+
 **Glitches and an empty room (2026-12-06).** The living room read 1.1 h aired this week; it had not
 been aired in weeks. Of the seven openings since 28.11, two were the thermostat's own window flag
 (02.12 10:16, 03.12 12:21, 15 min each) and five were the CO2 rule. Four of those were one reading
