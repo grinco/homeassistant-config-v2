@@ -7,7 +7,7 @@
    "trigger": "state",
    "entity_id": [
     "binary_sensor.magic_areas_presence_tracking_living_room_area_state",
-    "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+    "binary_sensor.magic_areas_presence_tracking_office_area_state",
     "binary_sensor.magic_areas_presence_tracking_bedroom_area_state",
     "binary_sensor.climate_co2_window_living_room",
     "binary_sensor.climate_co2_window_office",
@@ -36,7 +36,7 @@
       ]
      },
      "office": {
-      "area": "binary_sensor.magic_areas_presence_tracking_guest_room_area_state",
+      "area": "binary_sensor.magic_areas_presence_tracking_office_area_state",
       "win": [
        "binary_sensor.climate_co2_window_office"
       ]

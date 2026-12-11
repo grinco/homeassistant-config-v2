@@ -3168,7 +3168,7 @@
   "max_columns": 2
  },
  {
-  "title": "Office / Guest Room",
+  "title": "Office",
   "path": "guest-room",
   "icon": "mdi:desk",
   "subview": true,

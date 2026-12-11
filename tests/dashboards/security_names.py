@@ -123,7 +123,8 @@ def main():
                 bad.append("S3 %s: '%s' repeats the room" % (room, n))
 
     # S5 (2026-12-07, operator): a room is called what Home's room cards call it. Home renames
-    # some areas (the office's area is named "Guest Room"); Security said the area name.
+    # some areas (until 2026-12-11 the office's area was named "Guest Room"); Security said the
+    # area name.
     renamed = home_renames()
     for room, _names in groups:
         if room in renamed:
