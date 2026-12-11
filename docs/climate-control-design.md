@@ -3144,7 +3144,10 @@ had a valve; the valve under the window is now in the zone.
 | Office | `binary_sensor.office_office_window` (like the kid 2 room) | `binary_sensor.climate_airing_office` (group: CO2 rule OR the valve flag) | CO2 rule, valve flag |
 
 - **An open window now pauses the AC's heating** in the living room and the office, as it already
-  did in the bedrooms. A false flag costs at most the Tado open-window period of heat.
+  did in the bedrooms. The loop reads a window as open only on `on` (`is_state(r.win, 'on')`): an
+  unknown or unavailable flag reads closed and the heat stays on. A group is `on` while any member is.
+  A flag stuck on would hold the AC's comfort heat off; Tado clears its open-window state after its own
+  timeout, which this repo does not enforce. Frost and pet-floor safety still outrank a window.
 - **The CO2 rule is still provisional and still not in `win`.** The groups keep it out of the AC loop
   and keep the flags out of the CO2 template (`co2_window_no_flag` still holds).
 - **The airing tallies restarted on 2026-12-11.** `history_stats` cannot change its source, so both were

@@ -395,8 +395,8 @@ def _reaches(graph, start, target, depth=4):
 
 def valve_windows(rooms=None, decay=None, graph=None, extra=EXTRA_ROOM_FLAGS):
     """Every valve window flag a room owns (its AC row's `rad_window`, plus EXTRA_ROOM_FLAGS) must
-    reach that room's `win`, its airing tally (when it has one) and its decay window list (when the
-    decay measures it). A missed flag heats an open window with the AC, or books an airing as a leak."""
+    reach that room's `win`, its airing tally and its decay window list (when the decay measures it; a
+    CO2 room the decay measures must have a tally). A missed flag heats an open window with the AC, or books an airing as a leak."""
     import yaml
     if rooms is None or decay is None:
         with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
@@ -420,7 +420,10 @@ def valve_windows(rooms=None, decay=None, graph=None, extra=EXTRA_ROOM_FLAGS):
             if not (r.get("win") and _reaches(graph, r["win"], f)):
                 out.append("%s: the AC loop's window (%r) does not read the valve flag %s"
                            % (key, r.get("win"), f))
-            if AIRING % key in graph and not _reaches(graph, AIRING % key, f):
+            if AIRING % key not in graph:
+                if key in decay:
+                    out.append("%s: a CO2 room with no airing tally %s" % (key, AIRING % key))
+            elif not _reaches(graph, AIRING % key, f):
                 out.append("%s: the airing tally does not count the valve flag %s" % (key, f))
             if key in decay and not any(_reaches(graph, w, f) for w in decay[key].get("win") or []):
                 out.append("%s: the empty-room decay does not treat %s as a window" % (key, f))
@@ -445,6 +448,10 @@ def valve_windows_selftest():
         out.append("does not catch an airing tally on CO2 alone")
     if not valve_windows([row], {"r": {"win": ["binary_sensor.co2"]}}, G, ex):
         out.append("does not catch a decay that ignores the flag")
+    if not valve_windows([row], dec, {k: v for k, v in G.items() if k != AIRING % "r"}, ex):
+        out.append("does not catch a CO2 room whose airing tally is gone")
+    if not valve_windows([dict(row, rad_window="", win="binary_sensor.other")], dec, G, {"r": (F,)}):
+        out.append("does not catch a room whose only flag is an extra one")
     return out
 
 
