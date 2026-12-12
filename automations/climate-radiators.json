@@ -1,7 +1,7 @@
 {
  "id": "1790300000001",
  "alias": "Climate — radiators",
- "description": "2026-12-04 (operator): AWAY FLOOR - away heats each zone to sensor.climate_away_floor_<room>, the pet floor raised like the frost night target until the coldest wall stays below 80 % RH (never above the day target), so an empty house does not condense on its walls; an unknown floor falls back to climate_away_min. v6 (2026-10-11, operator). Home Assistant sets each Tado heating zone from the room's day/night targets (night = the alarm, see House - night mode). Heating season: the target; away: the pet floor (climate_away_min); shoulder/cool season: off; a disabled room or the comfort master off: back to Tado's own schedule ('auto'); an unknown season: nothing. Tado's free cloud tier allows ~100 calls a day, so a zone is commanded ONLY when it differs from what it should be. A zone changed by hand (dial or app) is noticed against input_number.climate_rad_cmd_<room> (last commanded: temperature, -1 off, -2 schedule, 0 never) and held for climate_manual_hold_hours; after HA's own command a 30-minute settle hold stops Tado's slow polling looking like a person. Radiators outnumber ACs: this list is ZONES, not AC rooms - a zone not listed here stays on Tado's schedule and is reported. Tests: tests/climate/cases.py (radiator:). While a zone's own window sensor is on, Tado's open-window protection owns it: HA neither judges nor commands it (review 2026-10-11), and re-checks when the window closes. 2026-11-24: the night target is sensor.climate_night_target_<room>: the operator night, raised in frost until the coldest wall stays below 80 % RH (docs/heating-energy-rating.md, frost setback). 2026-11-24: while input_boolean.climate_arrival_preheat is on (someone heading home after a long Away) the Away floor gives way.",
+ "description": "2026-12-04 (operator): AWAY FLOOR - away heats each zone to sensor.climate_away_floor_<room>, the pet floor raised like the frost night target until the coldest wall stays below 80 % RH (never above the day target), so an empty house does not condense on its walls; an unknown floor falls back to climate_away_min. v6 (2026-10-11, operator). Home Assistant sets each Tado heating zone from the room's day/night targets (night = the alarm, see House - night mode). Heating season: the target; away: the pet floor (climate_away_min); shoulder/cool season: off; a disabled room or the comfort master off: back to Tado's own schedule ('auto'); an unknown season: nothing. Tado's free cloud tier allows ~100 calls a day, so a zone is commanded ONLY when it differs from what it should be. A zone changed by hand (dial or app) is noticed against input_number.climate_rad_cmd_<room> (last commanded: temperature, -1 off, -2 schedule, 0 never) and held for climate_manual_hold_hours; after HA's own command a 30-minute settle hold stops Tado's slow polling looking like a person. Radiators outnumber ACs: this list is ZONES, not AC rooms - a zone not listed here stays on Tado's schedule and is reported. Tests: tests/climate/cases.py (radiator:). While a zone's own window sensor is on, Tado's open-window protection owns it: HA neither judges nor commands it (review 2026-10-11), and re-checks when the window closes. 2026-11-24: the night target is sensor.climate_night_target_<room>: the operator night, raised in frost until the coldest wall stays below 80 % RH (docs/heating-energy-rating.md, frost setback). 2026-11-24: while input_boolean.climate_arrival_preheat is on (someone heading home after a long Away) the Away floor gives way. 2026-12-12 (operator): the 30-min settle after HA's own command is no longer written into the room's hold helper, which had also blocked HA's own night edge (kid 1 zone stayed at the day target after 21:00). Settle is derived from when HA last wrote the command helper (not a write restored at boot): while settling HA does not judge the zone, but it sends a NEW target that differs from its last command. The hold helper is the person's hold only.",
  "triggers": [
   {
    "trigger": "state",
@@ -182,12 +182,15 @@
        "last_cmd": "{{ states(r.cmd) | float(0) }}",
        "hold_active": "{{ now().timestamp() < (state_attr(r.hold, 'timestamp') | float(0)) }}",
        "z_window": "{{ is_state(r.window, 'on') }}",
-       "away_t": "{{ states(r.away_floor) | float(away_min) }}"
+       "away_t": "{{ states(r.away_floor) | float(away_min) }}",
+       "cmd_age": "{% set c = states[r.cmd] %}{{ ((now().timestamp() - c.last_changed.timestamp()) | round(0)) if c is not none else 99999 }}",
+       "cmd_boot": "{% set c = states[r.cmd] %}{{ ((c.last_changed.timestamp() - (state_attr('input_datetime.climate_ha_started', 'timestamp') | float(0))) | round(0)) if c is not none else 0 }}"
       }
      },
      {
       "variables": {
-       "rad_target": "{% if house not in ['heat', 'shoulder', 'cool'] %}none{% elif not comfort %}auto{% elif away %}{{ away_t | float | round(1) }}{% elif not enabled %}auto{% elif house != 'heat' %}off{% elif night %}{{ night_t | float | round(1) }}{% else %}{{ day_t | float | round(1) }}{% endif %}"
+       "rad_target": "{% if house not in ['heat', 'shoulder', 'cool'] %}none{% elif not comfort %}auto{% elif away %}{{ away_t | float | round(1) }}{% elif not enabled %}auto{% elif house != 'heat' %}off{% elif night %}{{ night_t | float | round(1) }}{% else %}{{ day_t | float | round(1) }}{% endif %}",
+       "settling": "{{ cmd_age | float(99999) < 1800 and cmd_boot | float(0) > 60 }}"
       }
      },
      {
@@ -199,8 +202,8 @@
      {
       "variables": {
        "want_code": "{{ -1.0 if want == 'off' else (-2.0 if want == 'auto' else (want | float(0) | round(1))) }}",
-       "touched": "{% set zc = -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) %}{% set lc = last_cmd | float(0) | round(1) %}{{ z_state not in ['unavailable', 'unknown'] and not hold_active and not z_window and lc != 0 and zc != lc }}",
-       "rad_send": "{% set zc = -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) %}{% set wc = -1.0 if want == 'off' else (-2.0 if want == 'auto' else (want | float(0) | round(1))) %}{% set lc = last_cmd | float(0) | round(1) %}{{ want != 'none' and z_state not in ['unavailable', 'unknown'] and not hold_active and not z_window and (lc == 0 or zc == lc) and zc != wc }}"
+       "touched": "{% set zc = -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) %}{% set lc = last_cmd | float(0) | round(1) %}{{ z_state not in ['unavailable', 'unknown'] and not hold_active and not settling and not z_window and lc != 0 and zc != lc }}",
+       "rad_send": "{% set zc = -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) %}{% set wc = -1.0 if want == 'off' else (-2.0 if want == 'auto' else (want | float(0) | round(1))) %}{% set lc = last_cmd | float(0) | round(1) %}{{ want != 'none' and z_state not in ['unavailable', 'unknown'] and not hold_active and not z_window and zc != wc and (lc == 0 or zc == lc or (settling and wc != lc)) }}"
       }
      },
      {
@@ -308,15 +311,6 @@
         },
         "data": {
          "value": "{{ want_code }}"
-        }
-       },
-       {
-        "action": "input_datetime.set_datetime",
-        "target": {
-         "entity_id": "{{ r.hold }}"
-        },
-        "data": {
-         "datetime": "{{ (now() + timedelta(minutes = 30)).strftime('%Y-%m-%d %H:%M:%S') }}"
         }
        }
       ]

@@ -3289,3 +3289,33 @@ room has no window detection at all: an open window there is never reported or c
 does not stand down for it. The bedroom's IKEA
 monitor moves there once the younger child sleeps in that room, and kid 2 then gets this same
 detector. Do not propose a VOC-less detector for kid 2.
+
+## v6.11 — HA's own settle no longer blocks its next command (2026-12-12)
+
+At 21:00 the configuration check warned: *kid 1: the radiator valve is set above the room's current
+target (TRV 21.0 °C vs night target 20.0 °C)*. The chain:
+
+1. 20:23:57: the room's *Automatic climate* switch went off and on within 2 s (a double tap). Off handed
+   the zone to Tado's schedule.
+2. 20:54: the radiator automation took the zone back to the day target (21 °C) and, as after every one
+   of its own commands, wrote a 30-minute *settle* into the room's hold helper.
+3. 21:00: night began. Every other zone got its night target; kid 1 was skipped, because the same
+   helper also holds a person's change, and `rad_send` refuses anything while it is live.
+
+The settle exists because Tado is polled slowly on the free API tier: for a few minutes after a command
+the zone still reports its old value, which would otherwise read as a hand on the valve. It was never
+meant to stop HA sending a *new* target.
+
+**Rule (v6.11):** the hold helper holds a person's change only. Settle is its own flag, derived from when
+HA last wrote the zone's command helper (`cmd_age` < 30 min), and not from a write restored at boot
+(`cmd_boot` > 60 s after `input_datetime.climate_ha_started`). While settling, HA does not judge the zone
+(`touched` is false), but `rad_send` sends a target that differs from HA's own last command even before
+Tado reports that command. The same target is never resent while Tado catches up, so the quota is
+unchanged.
+
+**Residual risk:** if the start stamp is stale, a zone changed by hand while HA was down and whose target
+also changed in that time can be overwritten during the first 30 min after a restart. The configuration
+check already reports a stale stamp.
+
+Tests: `radiator: settle …` in `tests/climate/cases.py`; the mutations in `mutate.py`; `wiring.py`
+fails if HA's own command writes the hold helper again.
