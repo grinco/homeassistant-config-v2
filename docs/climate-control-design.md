@@ -3396,11 +3396,13 @@ per-zone trim on top of it:
 ### Quota
 
 12.12 used about 17 radiator commands in total. A trim step costs one command, at most one per zone
-per 30 min and only while the room is out of band. A **house-wide** daily ceiling
-(`input_number.climate_rad_trim_max_per_day`, proposed 30 until open question 1 is answered) bounds
-the worst case. When it is reached, the trims stop stepping for the rest of the day and the
-configuration warning names it; `rad_target` changes are still sent. One zone learning badly can use up
-  the shared ceiling; whether it should be per zone instead is part of open question 1.
+per 30 min and only while the room is out of band, so one zone can step at most 48 times a day. The
+account has Auto-Assist (operator, 2026-12-12), so the cloud quota is not the limit. The daily ceiling
+is kept as a **hunting alarm**, not a quota guard, and it is **per zone**
+(`input_number.climate_rad_trim_max_per_day`, 12): a zone that steps more than 12 times in a day is
+not converging. It stops stepping for the rest of the day, its trim is held where it is, and the
+configuration warning names it; `rad_target` changes are still sent. Per zone, so one zone that hunts
+cannot stop the others learning.
 
 ### Failure directions (both, per the repo rule)
 
@@ -3414,21 +3416,22 @@ configuration warning names it; `rad_target` changes are still sent. One zone le
   are slower than the valve's own cycle (5–20 min in the logs), so the outer loop sees the averaged
   room, not the inner cycle.
 
-### Open questions for the operator
+### Decisions (operator, 2026-12-12)
 
-1. Does the Tado account have Auto-Assist? Without it the cloud allows about 100 requests a day,
-   **including HA's own polling**, which changes how much room the trim really has.
-2. Separate day and night trims are proposed above. Agreed?
-3. The bedroom's reference moves to the CO₂ meter (0.1 °C) so it can be trimmed. Agreed?
-4. Is ±3 °C the right bound?
-5. The downward bound relies on the AC loop's safety floor, read on the room sensor. If that
-   automation is off or failing, a trim of −3 is the only bound. Is that acceptable, or should the trim
-   also stop below the room's night target − 2 °C on its own?
+1. The account has Auto-Assist. The ceiling is per zone and is a hunting alarm (see Quota).
+2. Separate day and night trims: agreed.
+3. The bedroom's reference moves to the CO₂ meter (0.1 °C): agreed.
+4. ±3 °C: agreed.
+5. Not answered; the safer default is taken. The trim also has its own floor: it never steps down
+   while the room reads below the room's night target − 2 °C, so a failed or disabled AC loop does not
+   leave −3 °C as the only bound. It costs nothing when the AC loop works, because that floor is never
+   reached then.
 
 Tests (when approved, written first): trim steps up below the band and down above it, holds inside
 it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3 with no windup; the day trim is not
 used at night and away uses none; frozen by a hold, a window, an offline valve, an unavailable room
 reading and one older than 60 min; zones without a 0.1 °C room sensor stay at 0; a trim send echoed
 back by Tado is not a person; a trim step is sent while settling; the configuration check reads
-`rad_target + trim`; the house-wide ceiling stops steps but not target changes; a frozen trim resumes stepping once the
-hold, window or stale reading clears.
+`rad_target + trim`; a zone's ceiling stops its steps but not target changes; a frozen trim resumes stepping once the
+hold, window or stale reading clears; a 13th step in a day is refused for that zone only;
+no downward step while the room reads below night target − 2 °C (straddled).
