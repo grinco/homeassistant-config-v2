@@ -3328,3 +3328,81 @@ once the settle ends, and reads as a hand on the valve (a 2 h hold). This behave
 
 Tests: `radiator: settle …` in `tests/climate/cases.py`; the mutations in `mutate.py`; `wiring.py`
 fails if HA's own command writes the hold helper again.
+
+## v6.12 (proposal) — trim the valve's target from the room, not its offset (2026-12-12)
+
+**Status: design only, for the operator's review. Nothing here is deployed.**
+
+### Why the offsets cannot work
+
+On 12.12 at 22:00 the bedroom read 22.1 °C (CO₂ meter; the air monitor and the AC agreed) while its
+valve, with the v6.9 offset of −1.0, read 20.3 °C and was heating towards its 20 °C night target.
+Between 21:00 and 22:00 the room rose 1 °C with the AC off and the radiator idle (humidity
+39.6 → 43.5 %, people in the room), while the valve, which sits under the window, cooled by 1.5 °C.
+The bedroom offset was set to 0 the same evening (operator), and the record with it.
+
+The valve's error against the room is not a constant. It depends on which heat source is working:
+
+| Zone | Valve minus room, radiator working | Valve minus room, radiator idle | v6.9 offset |
+|---|---|---|---|
+| Bedroom | +1.0 (v6.9 nights) | −0.8 (12.12, 22:00) | −1.0 → 0 |
+| Kids room 1 | +1.6 to +2.8 (AC blowing at it adds more) | about +0.8 | −2.0 |
+| Office | about 0 by day | −0.6 to −0.8 at night | none |
+
+A fixed offset is right for one of the two states and wrong by 1.5–2.5 °C in the other, so a room
+either overshoots (bedroom tonight) or falls short (kid 1 on 10.12, 18 °C).
+
+### The rule
+
+Keep the valves regulating on their own sensor, and let HA move the valve's target until the
+**room** sensor sits at the room's target. HA already decides the target (`rad_target`); this adds a
+per-zone trim on top of it:
+
+- `want = rad_target + trim`, rounded to Tado's 0.5 °C step and clamped to `rad_target ± 3` and to
+  the valve's own 5–25 °C range.
+- The trim moves in 0.5 °C steps, at most once per 30 minutes per zone, and only while the room is
+  out of a ±0.5 °C band around its target: below → +0.5, above → −0.5, inside → unchanged. It is the
+  slow outer loop; the valve's own regulation stays the fast inner one.
+- A new day/night/away target resets the trim to 0, so a trim learned at 22 °C by day is not
+  carried into the night. (Open question 2.)
+- The trim is held in `input_number.climate_rad_trim_<room>` (−3…3, step 0.5, seeded to 0 and read
+  back: a new input_number starts at its minimum).
+- It applies only to zones whose room has its own thermometer: the bedroom, both kids' rooms, the
+  office and the living room. The kitchen and the shower have no room sensor and keep trim 0.
+- A person's hold, an open window and a valve that is offline or not heating freeze the trim (no
+  steps, no command), exactly as they stop `rad_send` today.
+- Once the trim is live, every valve offset goes back to 0, and the v6.9 TRV fallback tier keeps
+  undoing whatever offset the valve reports.
+
+### Quota
+
+12.12 used about 17 radiator commands in total. The trim adds at most one command per zone per
+30 min, and only while the room is out of band. A day of steady weather should add a handful per zone,
+mostly at the day/night edges. A hard ceiling per zone per day (`climate_rad_trim_max_per_day`,
+proposed 12) stops a failing sensor from spending the quota; reaching it raises the configuration
+warning instead.
+
+### Failure directions (both, per the repo rule)
+
+- **Trim wrong upward** (the room sensor reads low, or is a bedside microclimate): the room is heated
+  past its target. Bounded by +3 °C and by the safety ceiling. A room sensor that is unavailable
+  freezes the trim.
+- **Trim wrong downward** (the room sensor reads high, e.g. sun on it or people beside it): the room
+  is let cool. Bounded by −3 °C, and the safety floor (frost/pet floor) is checked on the *room*
+  sensor by the AC loop as today, so a room cannot be trimmed below it.
+- **Loop hunting:** the valve's reading jumps when it opens. The 30-minute step and the ±0.5 band
+  are slower than the valve's own cycle (5–20 min in the logs), so the outer loop sees the averaged
+  room, not the inner cycle.
+
+### Open questions for the operator
+
+1. Does the Tado account have Auto-Assist? Without it the cloud allows about 100 requests a day,
+   **including HA's own polling**, which changes how much room the trim really has.
+2. Should the trim reset at every day/night edge, or carry a separate learned trim for day and night?
+3. The bedroom's reference is the air monitor (whole degrees). Use the CO₂ meter (0.1 °C) instead?
+4. Is ±3 °C the right bound?
+
+Tests (when approved, written first): trim steps up below the band and down above it, holds inside
+it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3; reset on a target edge; frozen by a
+hold, a window, an offline valve and an unavailable room sensor; zones without a room sensor stay
+at 0; the daily ceiling.
