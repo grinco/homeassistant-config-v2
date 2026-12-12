@@ -3360,27 +3360,44 @@ per-zone trim on top of it:
 
 - `want = rad_target + trim`, rounded to Tado's 0.5 °C step and clamped to `rad_target ± 3` and to
   the valve's own 5–25 °C range.
-- The trim moves in 0.5 °C steps, at most once per 30 minutes per zone, and only while the room is
-  out of a ±0.5 °C band around its target: below → +0.5, above → −0.5, inside → unchanged. It is the
-  slow outer loop; the valve's own regulation stays the fast inner one.
-- A new day/night/away target resets the trim to 0, so a trim learned at 22 °C by day is not
-  carried into the night. (Open question 2.)
-- The trim is held in `input_number.climate_rad_trim_<room>` (−3…3, step 0.5, seeded to 0 and read
-  back: a new input_number starts at its minimum).
-- It applies only to zones whose room has its own thermometer: the bedroom, both kids' rooms, the
-  office and the living room. The kitchen and the shower have no room sensor and keep trim 0.
-- A person's hold, an open window and a valve that is offline or not heating freeze the trim (no
-  steps, no command), exactly as they stop `rad_send` today.
+- Only while the room is out of its ±0.5 °C band: below → +0.5, above → −0.5, inside → no step. At
+  most one step per 30 minutes per zone, timed from the trim helper's own last change. The valve's own
+  regulation stays the fast inner loop; this is the slow outer one. A trim at its ±3 clamp does not
+  keep counting (no windup): the helper's range is the clamp.
+- **Separate day and night trims** (`input_number.climate_rad_trim_day_<room>` and `…_night_<room>`,
+  −3…3, step 0.5, seeded to 0 and read back: a new input_number starts at its minimum). The valve's
+  error differs by state (table above), so each half of the day keeps what it learned; a single trim
+  reset at every edge would spend 1–3 h re-learning kid 1's error each morning and night. Away uses
+  no trim (the pet floor is a floor, not a comfort target).
+- It applies only to zones whose room thermometer reads to 0.1 °C: both kids' rooms, the office, the
+  living room, and the bedroom **once its reference is the CO₂ meter** (the air monitor reports whole
+  degrees, so a ±0.5 band around 20 would have one in-band value and the trim would step to its
+  clamp). The kitchen and the shower have no room sensor and keep trim 0.
+- A person's hold, an open window, a valve that is offline or not heating, and a room reading that
+  is unavailable **or older than 60 minutes** freeze the trim (no steps, no command).
 - Once the trim is live, every valve offset goes back to 0, and the v6.9 TRV fallback tier keeps
   undoing whatever offset the valve reports.
 
+### Interaction with manual-change detection and the settle (v6.11)
+
+- **A trimmed command is HA's own.** It goes out through the existing `rad_send` path, which writes
+  the command helper (`climate_rad_cmd_<room>`) with the value actually sent, `rad_target + trim`.
+  When Tado reports it back, the zone equals the last command, so `touched` stays false. Comparing the
+  zone with `rad_target` instead of the last command would call every trim a person; a test locks this.
+- **The settle never blocks a trim step.** Since v6.11 a target that differs from HA's last command is
+  sent while settling, and a trim step is such a target. The settle and the trim's spacing are
+  separate clocks: the settle (from the command helper) only stops HA judging the zone; the trim's
+  30 minutes (from the trim helper) stop it stepping. Neither re-arms the other.
+- **The configuration check** that warns when a valve is set above the room's target must compare the
+  valve with `rad_target + trim`, or every positive trim raises the warning that started this.
+
 ### Quota
 
-12.12 used about 17 radiator commands in total. The trim adds at most one command per zone per
-30 min, and only while the room is out of band. A day of steady weather should add a handful per zone,
-mostly at the day/night edges. A hard ceiling per zone per day (`climate_rad_trim_max_per_day`,
-proposed 12) stops a failing sensor from spending the quota; reaching it raises the configuration
-warning instead.
+12.12 used about 17 radiator commands in total. A trim step costs one command, at most one per zone
+per 30 min and only while the room is out of band. A **house-wide** daily ceiling
+(`input_number.climate_rad_trim_max_per_day`, proposed 30 until open question 1 is answered) bounds
+the worst case. When it is reached, the trims stop stepping for the rest of the day and the
+configuration warning names it; `rad_target` changes are still sent.
 
 ### Failure directions (both, per the repo rule)
 
@@ -3398,11 +3415,13 @@ warning instead.
 
 1. Does the Tado account have Auto-Assist? Without it the cloud allows about 100 requests a day,
    **including HA's own polling**, which changes how much room the trim really has.
-2. Should the trim reset at every day/night edge, or carry a separate learned trim for day and night?
-3. The bedroom's reference is the air monitor (whole degrees). Use the CO₂ meter (0.1 °C) instead?
+2. Separate day and night trims are proposed above. Agreed?
+3. The bedroom's reference moves to the CO₂ meter (0.1 °C) so it can be trimmed. Agreed?
 4. Is ±3 °C the right bound?
 
 Tests (when approved, written first): trim steps up below the band and down above it, holds inside
-it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3; reset on a target edge; frozen by a
-hold, a window, an offline valve and an unavailable room sensor; zones without a room sensor stay
-at 0; the daily ceiling.
+it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3 with no windup; the day trim is not
+used at night and away uses none; frozen by a hold, a window, an offline valve, an unavailable room
+reading and one older than 60 min; zones without a 0.1 °C room sensor stay at 0; a trim send echoed
+back by Tado is not a person; a trim step is sent while settling; the configuration check reads
+`rad_target + trim`; the house-wide ceiling stops steps but not target changes.
