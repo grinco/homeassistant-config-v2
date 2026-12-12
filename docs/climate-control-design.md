@@ -3339,7 +3339,7 @@ On 12.12 at 22:00 the bedroom read 22.1 °C (CO₂ meter; the air monitor and th
 valve, with the v6.9 offset of −1.0, read 20.3 °C and was heating towards its 20 °C night target.
 Between 21:00 and 22:00 the room rose 1 °C with the AC off and the radiator idle (humidity
 39.6 → 43.5 %, people in the room), while the valve, which sits under the window, cooled by 1.5 °C.
-The bedroom offset was set to 0 the same evening (operator), and the record with it.
+The bedroom offset was set to 0 the same evening (operator), and `input_number.climate_valve_offset_bedroom` with it.
 
 The valve's error against the room is not a constant. It depends on which heat source is working:
 
@@ -3367,8 +3367,10 @@ per-zone trim on top of it:
 - **Separate day and night trims** (`input_number.climate_rad_trim_day_<room>` and `…_night_<room>`,
   −3…3, step 0.5, seeded to 0 and read back: a new input_number starts at its minimum). The valve's
   error differs by state (table above), so each half of the day keeps what it learned; a single trim
-  reset at every edge would spend 1–3 h re-learning kid 1's error each morning and night. Away uses
-  no trim (the pet floor is a floor, not a comfort target).
+  reset at every edge would spend 1–3 h re-learning kid 1's error each morning and night. Which trim
+  applies follows the radiator automation's own `night` (the alarm's night mode, see House night mode),
+  the same signal that picks the day or night target. Away uses no trim (the pet floor is a floor,
+  not a comfort target).
 - It applies only to zones whose room thermometer reads to 0.1 °C: both kids' rooms, the office, the
   living room, and the bedroom **once its reference is the CO₂ meter** (the air monitor reports whole
   degrees, so a ±0.5 band around 20 would have one in-band value and the trim would step to its
@@ -3389,7 +3391,7 @@ per-zone trim on top of it:
   separate clocks: the settle (from the command helper) only stops HA judging the zone; the trim's
   30 minutes (from the trim helper) stop it stepping. Neither re-arms the other.
 - **The configuration check** that warns when a valve is set above the room's target must compare the
-  valve with `rad_target + trim`, or every positive trim raises the warning that started this.
+  valve with `rad_target + trim`, or every positive trim re-raises the valve-above-target warning that led to this proposal.
 
 ### Quota
 
@@ -3397,7 +3399,8 @@ per-zone trim on top of it:
 per 30 min and only while the room is out of band. A **house-wide** daily ceiling
 (`input_number.climate_rad_trim_max_per_day`, proposed 30 until open question 1 is answered) bounds
 the worst case. When it is reached, the trims stop stepping for the rest of the day and the
-configuration warning names it; `rad_target` changes are still sent.
+configuration warning names it; `rad_target` changes are still sent. One zone learning badly can use up
+  the shared ceiling; whether it should be per zone instead is part of open question 1.
 
 ### Failure directions (both, per the repo rule)
 
@@ -3418,10 +3421,14 @@ configuration warning names it; `rad_target` changes are still sent.
 2. Separate day and night trims are proposed above. Agreed?
 3. The bedroom's reference moves to the CO₂ meter (0.1 °C) so it can be trimmed. Agreed?
 4. Is ±3 °C the right bound?
+5. The downward bound relies on the AC loop's safety floor, read on the room sensor. If that
+   automation is off or failing, a trim of −3 is the only bound. Is that acceptable, or should the trim
+   also stop below the room's night target − 2 °C on its own?
 
 Tests (when approved, written first): trim steps up below the band and down above it, holds inside
 it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3 with no windup; the day trim is not
 used at night and away uses none; frozen by a hold, a window, an offline valve, an unavailable room
 reading and one older than 60 min; zones without a 0.1 °C room sensor stay at 0; a trim send echoed
 back by Tado is not a person; a trim step is sent while settling; the configuration check reads
-`rad_target + trim`; the house-wide ceiling stops steps but not target changes.
+`rad_target + trim`; the house-wide ceiling stops steps but not target changes; a frozen trim resumes stepping once the
+hold, window or stale reading clears.
