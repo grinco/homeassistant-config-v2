@@ -909,6 +909,9 @@ A(drift_case("a valve reporting no offset is not drift", "ok",
 A(drift_case("a helper that is not a number is not drift", "ok",
              wanted={"bedroom": "'unavailable'"},
              finding="2026-12-12: a restoring helper must not cry wolf"))
+A(drift_case("a restoring helper does not hide another valve's drift", "Office: valve 1.0, set 0.0",
+             live={"office": "1.0"}, wanted={"bedroom": "'unavailable'"},
+             finding="2026-12-12 review: the exclusions are per valve, never for the whole sensor"))
 
 
 # ---------------------------------------------------------------- background radiation

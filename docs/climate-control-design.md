@@ -3236,7 +3236,9 @@ different reading than the one measured for it, and the room would drift by that
 - **The alert:** `automation.climate_valve_offset_drift` (id 1797000000001). When the sensor holds a
   new state for 15 minutes, it creates a persistent notification with a fixed id and pushes to the
   operator's phone. Back to `ok` dismisses the notification. It never writes to Tado: whether the
-  valve or the record is wrong is the operator's call.
+  valve or the record is wrong is the operator's call. Known limit (accepted): a value that keeps
+  changing more often than every 15 minutes never holds long enough to alert. Tado offsets are set
+  values, not measurements, so they do not jitter.
 - **Changing an offset deliberately:** set it on the valve (`tado.set_climate_temperature_offset`)
   and update the matching helper. Doing only one of the two is reported as drift, by design.
 - **Tests:** nine `drift_case`s in `tests/climate/cases.py`, written first and red before the sensor

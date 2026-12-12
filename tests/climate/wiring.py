@@ -808,6 +808,8 @@ def valve_offset_drift(tpl=None, tado=None):
     out += ["drift sensor watches %s, which is not a Tado zone" % v for v in sorted(set(valves) - set(tado))]
     out += ["helper %s is the record of more than one valve" % h for h in sorted({h for h in helpers if helpers.count(h) > 1})]
     out += ["valve %s is listed more than once" % v for v in sorted({v for v in valves if valves.count(v) > 1})]
+    out += ["valve %s is compared with %s, not a climate_valve_offset_ record" % (v, h)
+            for v, h in pairs if not h.startswith("input_number.climate_valve_offset_")]
     return out
 
 
@@ -824,6 +826,8 @@ def valve_offset_drift_selftest():
         out.append("does not catch two valves sharing one helper")
     if not valve_offset_drift(good, ["climate.a"]):
         out.append("does not catch a watched valve that is not a Tado zone")
+    if not valve_offset_drift(good.replace("climate_valve_offset_b", "climate_target_day_b"), ["climate.a", "climate.b"]):
+        out.append("does not catch a valve compared with an unrelated helper")
     return out
 
 
