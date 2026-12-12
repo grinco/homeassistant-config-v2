@@ -3313,9 +3313,18 @@ HA last wrote the zone's command helper (`cmd_age` < 30 min), and not from a wri
 Tado reports that command. The same target is never resent while Tado catches up, so the quota is
 unchanged.
 
-**Residual risk:** if the start stamp is stale, a zone changed by hand while HA was down and whose target
-also changed in that time can be overwritten during the first 30 min after a restart. The configuration
-check already reports a stale stamp.
+**Accepted risk (overwrite during settle):** HA cannot tell a person's change from Tado's stale report
+for 30 min after its own command, so a person who turns the valve in that window is not noticed; if
+the room's target also changes in that window (the night edge), HA sends it over the person's change.
+The change is noticed once the settle ends only if the zone still differs from HA's command. If the
+start stamp is stale, the first 30 min after a restart count as a settle too; the configuration check
+reports a stale stamp. The stamp is written by an automation on Home Assistant's start event, after
+restored helpers have been written, so a restored write always lies before it.
+
+Each distinct target is sent at most once while settling (`wc != lc`), so the cloud quota is unchanged.
+
+**Known, unchanged:** a command Tado silently drops leaves the zone differing from HA's last command
+once the settle ends, and reads as a hand on the valve (a 2 h hold). This behaved the same before v6.11.
 
 Tests: `radiator: settle …` in `tests/climate/cases.py`; the mutations in `mutate.py`; `wiring.py`
 fails if HA's own command writes the hold helper again.

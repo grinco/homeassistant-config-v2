@@ -1111,6 +1111,11 @@ def radiator_hold_is_a_persons():
     if rads is None:
         return ["radiators %s not found" % RADIATORS_ID]
     out = []
+    every = [a for a in _walk(rads.get("actions") or []) if a.get("action") == "input_datetime.set_datetime"
+             and "r.hold" in str(a.get("target"))]
+    if len(every) != 1:
+        out.append("the hold helper must be written in exactly one place, the touched branch (found %d)"
+                   % len(every))
     for branch in _walk(rads.get("actions") or []):
         cond = str(branch.get("if"))
         if "then" not in branch or ("{{ touched }}" not in cond and "{{ rad_send }}" not in cond):

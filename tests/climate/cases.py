@@ -2312,7 +2312,11 @@ A(rcase("radiator: a command helper restored at boot is not a settle", "settling
         {"cmd_age": 100, "cmd_boot": 30},
         "2026-12-12: a restart rewrites the helper; only HA's own command starts a settle"))
 A(rcase("radiator: a command a minute after boot is a settle", "settling", "True",
-        {"cmd_age": 100, "cmd_boot": 61}, "2026-12-12: straddles the 60 s boot margin"))
+        {"cmd_age": 100, "cmd_boot": 61}, "2026-12-12: one second past the 60 s boot margin"))
+A(rcase("radiator: a write exactly 60 s after boot is still the restore", "settling", "False",
+        {"cmd_age": 100, "cmd_boot": 60}, "review v6.11 F4: the margin is strict (> 60); a >= must fail here"))
+A(rcase("radiator: settle has ended exactly 30 min after our command", "settling", "False",
+        {"cmd_age": 1800, "cmd_boot": 600}, "review v6.11 F4: the end is strict (< 1800); a <= must fail here"))
 A(rcase("radiator: an unknown season does nothing", "rad_target", "none", {"house": "unknown"},
         "a restart briefly blanks the house-mode helper; 'not heat' must not switch radiators off"))
 A(rcase("radiator: 'none' is never sent", "rad_send", "False",
