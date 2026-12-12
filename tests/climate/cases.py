@@ -808,6 +808,46 @@ A(sensor_case(
     sensor=K2_H, finding="the TRV humidity has no radiator gate -- only a liveness one"))
 
 
+# ---------------------------------------------------------------- Tado's own valve offset
+# 2026-12-12.  Kid 1's room fell to 18.0 C overnight against a 20 C night target: the
+# valve sits on the radiator, read itself ~2 C warm, and held ITS OWN reading at 20 with
+# the room at 18.  The fix is a temperature offset set ON THE VALVE in Tado (kid 1 -2,
+# bedroom -1), so the valve regulates on something close to the room.
+#
+# Tado reports the offset-corrected temperature (22.36 -> 20.47 within one poll of
+# setting -2).  But the resolved sensor uses the TRV only while the radiator is COLD,
+# where the valve's bias is ~0 (design doc: "The TRV offset is 0.0").  A cold-radiator
+# reading carrying a -2 correction would make that tier read 2 C low, so the TRV tier
+# UNDOES Tado's offset and applies only `climate_trv_sensor_offset`, as before.
+#
+# Every case below crosses: with the offset not undone the answer differs by the offset.
+BED_TADO = "state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius')"
+K1_TADO = "state_attr('%s','offset_celsius')" % K1["trv_climate"]
+K2_TADO = "state_attr('%s','offset_celsius')" % K2["trv_climate"]
+
+A(sensor_case(
+    "bedroom: a cold TRV reading has Tado's own offset undone", "22.0",
+    {BED_VS: "'unavailable'", AC_OFF: "'-2.0'", TRV_OK: "true", TRV_HEAT: "'0'",
+     TRV_TEMP: "'21.0'", PROBE: "'25.0'", TRV_OFF: "'0'", BED_TADO: "-1.0"},
+    finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+A(sensor_case(
+    "kid 1: a cold TRV reading has Tado's own offset undone", "23.0",
+    {K1_Q_T: "'unavailable'", K1_B_T: "'unavailable'", K1_V_T: "'20.0'", K1_A_T: "'26.0'",
+     K1_CONN: "true", K1_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'1.0'", K1_TADO: "-2.0"},
+    sensor=K1_T, finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+A(sensor_case(
+    "kid 2: a cold TRV reading has Tado's own offset undone", "22.5",
+    {K2_B_T: "'unavailable'", K2_V_T: "'21.0'", K2_A_T: "'26.0'",
+     K2_CONN: "true", K2_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'0'", K2_TADO: "-1.5"},
+    sensor=K2_T, finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+# A missing attribute (valve offline, integration reloading) must not become a correction.
+A(sensor_case(
+    "kid 1: no Tado offset attribute means no correction", "21.0",
+    {K1_Q_T: "'unavailable'", K1_B_T: "'unavailable'", K1_V_T: "'20.0'", K1_A_T: "'26.0'",
+     K1_CONN: "true", K1_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'1.0'", K1_TADO: "none"},
+    sensor=K1_T, finding="2026-12-12: float(0) default on the Tado offset"))
+
+
 # ---------------------------------------------------------------- background radiation
 # 2026-09-21. A Geiger-Muller tube on the ESPHome bluetooth proxy (GPIO13) publishes
 # COUNTS PER MINUTE, which is the tube-independent measurement. Turning counts into a
@@ -4773,3 +4813,13 @@ A(gr("3.9 days: not yet", "False", 3.9, finding="2026-12-05 more often - straddl
 A(gr("4.0 days: due", "True", 4.0, finding="2026-12-05 more often"))
 A(gr("still due on day 5 (asks until entered)", "True", 5.0, finding="2026-12-05 more often"))
 A(gr("never read: due", "True", 1.0, last="as_timestamp('unknown', 0)", finding="a missing stamp asks, never stays silent"))
+
+
+# ---------------------------------------------------------------- pin Tado's valve offset
+# Every case of the three bedroom resolved sensors that does not set the Tado offset itself
+# pins it at 0, so none of them silently reads the live valve's offset (kid 1's is -2 now).
+# At the END of the file so it reaches every case, wherever it was added.
+for _c in CASES:
+    _t = {BED: BED_TADO, K1_T: K1_TADO, K2_T: K2_TADO}.get(_c.get("sensor"))
+    if _t and _t not in (_c.get("subs") or {}):
+        _c["subs"][_t] = "0.0"

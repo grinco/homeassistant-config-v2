@@ -3159,3 +3159,62 @@ had a valve; the valve under the window is now in the zone.
   config before the change (9 problems) and green after; its self-test covers an empty `win`, the
   kitchen flag missing, a CO2-only tally and a decay that ignores the flag.
 - `DISTRUSTED_WINDOW_FLAGS` is empty; the check that reads it stays, for the next flag that misleads.
+
+## v6.9 — the valves regulate on their own sensor, so the offsets live on the valves (2026-12-12)
+
+Kids room 1 fell from 20.4 °C at 21:00 to **18.0 °C at 03:45** against a 20 °C night target. Nothing
+failed. At night a radiator room gets no AC comfort heat unless Night AC is on (v6.5), so the valve
+alone holds the room, and **the valve regulates on its own thermometer**, which sits on the
+radiator. All night it reported `heating` while holding its own reading at 19.8–20.1, so it only
+cracked open. The AC loop saw the real 18 °C, but it only sets the valve's *target*; it cannot
+correct what the valve measures.
+
+The operator's rule: **correct the valve, do not turn on Night AC.** The correction is Tado's
+per-device temperature offset (`tado.set_climate_temperature_offset`), set on the valve itself.
+
+### The night gaps
+
+Hourly means of the valve's reading minus the room's resolved temperature, 00:00–05:00. They were
+measured before any offset was set.
+
+| Zone | Room reference | 07.12 | 08.12 | 09.12 | 10.12 | 11.12 | 12.12 | Offset set |
+|---|---|---|---|---|---|---|---|---|
+| Kids room 1 | `climate_temp_kid1` (meter) | +0.1 | +0.4 | +1.2 | +2.2 | +1.4 | +1.6 (1.9 while heating) | **−2.0** |
+| Bedroom | `climate_temp_bedroom` (air-quality sensor) | +0.6 | +1.0 | +1.0 | +1.1 | 0.0 | +0.3 | **−1.0** |
+| Living room (wall thermostat) | `climate_temp_living_room` (meter) | +0.3 | +0.5 | +0.5 | +0.6 | +0.5 | +0.6 | **−0.5** |
+| Kids room 2 | `climate_temp_kid2` (meter) | −0.2 | +0.1 | +0.1 | +0.1 | 0.0 | −0.1 | none |
+| Office | `climate_temp_office` (meter) | | | | | | −0.8 | not yet |
+| Kitchen | living-room meter (no kitchen meter) | | | | | | −1.3 | not yet |
+| Shower | `sensor.shower_climate_temperature` | | | | | | +1.0 | not yet |
+
+- **The gap depends on whether the radiator is working,** which is why it varies night to night.
+  The bedroom's 0.0 / +0.3 on the last two nights are nights the AC heated the air and the valve
+  sat idle. The offset is sized from the nights the valve did the work.
+- **Kids room 2 needs none:** its valve tracks the room within 0.2 °C at night. It drifted to
+  18.7 °C last night because its night target is 19, which is a setting, not a fault.
+- **Office, kitchen and shower are not set yet.** Their valves arrived on 2026-12-11, so there is
+  one night of data. The kitchen has no thermometer of its own, and the office and kitchen valves
+  read *cold*: they sit under a window, which is the opposite bias. Re-measure after a week.
+- The offsets live only in Tado (cloud). They are not HA config and not in this repo's exports:
+  this table is the record of what was set.
+
+### The TRV fallback undoes Tado's offset
+
+Tado reports the **corrected** temperature: Kids room 1's valve went from 22.36 to 20.47 within
+one poll of setting −2. The resolved bedroom sensors (bedroom, kids room 1, kids room 2) use the
+valve as a fallback tier, but only while the radiator is **cold**, where the valve's bias is ~0
+(see "The TRV offset is 0.0"). Read as reported, that tier would now be up to 2 °C low, and the
+loop would heat for a room that is warm enough.
+
+So the TRV tier reads the raw value back:
+`p = states(<trv temperature>) | float(-999) - state_attr(<trv climate>, 'offset_celsius') | float(0)`.
+`climate_trv_sensor_offset` still applies on top, as before. A missing attribute counts as no offset.
+
+Tests (written first and red before the change): four `sensor_case`s, "a cold TRV reading has Tado's
+own offset undone" for the bedroom and both kids' rooms, plus "no Tado offset attribute means no
+correction". Every other case of those three sensors pins the attribute at 0 so none reads the live
+valve. Mutations: the offset not undone (kid 1, bedroom) and applied twice (kid 2).
+
+**Re-check:** the first nights after 2026-12-12. Kids room 1 should hold about 20 °C on its meter
+overnight. If the bedroom or kids room 1 now overshoots by day (the gap is smaller when the radiator
+is barely working), the fix is a smaller offset, not Night AC.

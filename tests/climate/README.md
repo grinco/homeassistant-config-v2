@@ -142,6 +142,7 @@ To run the suite on a fresh checkout, write that file first:
     "meter_temp": "sensor.…", "meter_hum": "sensor.…",
     "trv_temp": "sensor.…", "trv_hum": "sensor.…",
     "trv_conn": "binary_sensor.…", "trv_heat": "sensor.…",
+    "trv_climate": "climate.…",
     "ac_temp": "sensor.…", "ac_hum": "sensor.…"
   },
   "kid2": { … }

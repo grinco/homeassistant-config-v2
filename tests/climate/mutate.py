@@ -261,6 +261,14 @@ BUGS = [
                       "{% if q > -900 %}{{ q | round(2) }}{% elif b > -900 %}{{ b | round(2) }}")),
  ("kid1: the air-quality sensor gets the TRV offset", "sensor", KID1_T,
   lambda t: t.replace("{% elif q > -900 %}{{ q | round(2) }}", "{% elif q > -900 %}{{ (q + tv_eff) | round(2) }}")),
+ # 2026-12-12: offsets now live ON the valves in Tado, and Tado reports the corrected
+ # reading. The cold-radiator TRV tier must undo it, or it reads the offset low.
+ ("kid1: Tado's own valve offset is not undone", "sensor", KID1_T,
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999))")),
+ ("bedroom: Tado's own valve offset is not undone", "sensor", "Climate temp bedroom",
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999))")),
+ ("kid2: Tado's own valve offset is applied twice", "sensor", KID2_T,
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999) + tado)")),
  ("kid1: humidity loses the air-quality tier", "sensor", KID1_H,
   lambda t: t.replace("{% elif q >= 0 %}{{ q | round(1) }}", "")),
  # Daylight for presence lighting. BRIGHT switches an occupied room's lights OFF, so a
