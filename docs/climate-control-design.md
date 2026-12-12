@@ -3402,7 +3402,8 @@ is kept as a **hunting alarm**, not a quota guard, and it is **per zone**
 (`input_number.climate_rad_trim_max_per_day`, 12): a zone that steps more than 12 times in a day is
 not converging. It stops stepping for the rest of the day, its trim is held where it is, and the
 configuration warning names it; `rad_target` changes are still sent. Per zone, so one zone that hunts
-cannot stop the others learning.
+cannot stop the others learning. The count and the freeze clear at local midnight; until then the warning
+(the existing configuration-check notification) is what shows a frozen zone.
 
 ### Failure directions (both, per the repo rule)
 
@@ -3426,6 +3427,9 @@ cannot stop the others learning.
    while the room reads below the room's night target − 2 °C, so a failed or disabled AC loop does not
    leave −3 °C as the only bound. It costs nothing when the AC loop works, because that floor is never
    reached then.
+   This assumes each zone's day target is at least its night target − 2.5 °C; below that, a day
+   downward step in an overheating room could be blocked. The configuration check validates it.
+   Away is unaffected: no trim steps while away, so the floor never binds there.
 
 Tests (when approved, written first): trim steps up below the band and down above it, holds inside
 it, straddling ±0.5; one step per 30 min (29/31 min); clamp at ±3 with no windup; the day trim is not
