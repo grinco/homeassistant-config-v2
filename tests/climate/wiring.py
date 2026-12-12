@@ -213,7 +213,8 @@ def grid_meters(prefs_path=ENERGY):
     return sorted(set(want) - set(ids)), sorted(set(ids) - set(want)), problem
 
 
-WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set voc_e = '[a-z0-9_.]+' %\}\{% set trv_w = '[a-z0-9_.]+' %\}")
+# 2026-12-12 (v6.10): each copy names its own AC; the AC-aware VOC limit reads it.
+WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}\{% set voc_e = '[a-z0-9_.]+' %\}\{% set trv_w = '[a-z0-9_.]+' %\}\{% set ac_e = 'climate\.[a-z0-9_]+' %\}")
 CO2_WINDOW_HEADER = re.compile(r"^\{% set room = '[a-z0-9_]+' %\}")
 NIGHT_HEADER = re.compile(r"^\{% set room = '([a-z0-9_]+)' %\}\{% set f = ([0-9.]+) %\}")
 
