@@ -3267,8 +3267,11 @@ traced back to the room's own AC.
 
 **Rule.** While the room's AC is *near* (in any state but `off`, or switched off less than 30 min
 ago), the air must be clearly fresh: **VOC < 30** instead of < 40. The 30 min matches the 30-min
-maximum, which keeps the AC's peak that long. An unreachable AC counts as near, which fails toward
-no push. The valve flag is not gated.
+maximum, which keeps the AC's peak that long. An AC that is unreachable (`unavailable`, `unknown`
+or missing) counts as near, which fails toward no push. The valve flag is not gated.
+
+**Residual risk (kid 1 and bedroom):** while the AC runs, or within 30 min of it stopping, an
+airing whose VOC bottoms out at 30–39 is not detected. The one real airing on record reached 25.
 
 Backtest, kid 1 room, 02.–11.12, minute by minute against the recorder:
 
@@ -3282,6 +3285,7 @@ Backtest, kid 1 room, 02.–11.12, minute by minute against the recorder:
 
 The last row is why the **kid 2 room gets no detector**: it has no VOC sensor, and without one the
 rule cannot tell the AC's sawtooth from a window. **Accepted risk (operator, 2026-12-12):** the kid 2
-room has no window signal, so its AC does not stand down for an open window. The bedroom's IKEA
+room has no window detection at all: an open window there is never reported or counted, and its AC
+does not stand down for it. The bedroom's IKEA
 monitor moves there once the younger child sleeps in that room, and kid 2 then gets this same
 detector. Do not propose a VOC-less detector for kid 2.

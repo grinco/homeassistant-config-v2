@@ -917,6 +917,10 @@ BUGS = [
   lambda t: t.replace("acage < 1800", "acage < 99999999")),
  ("window: an unreachable AC read as long off", "sensor", "Climate window bedroom",
   lambda t: t.replace("acs != 'off'", "acs == 'heat'")),
+ ("window: an AC reading unknown read as long off", "sensor", "Climate window bedroom",
+  lambda t: t.replace("acs != 'off'", "acs not in ['off', 'unknown']")),
+ ("window: the AC hold includes its 30th minute", "sensor", "Climate window bedroom",
+  lambda t: t.replace("acage < 1800", "acage <= 1800")),
  ("window: the AC gate swallows the valve's flag", "sensor", "Climate window bedroom",
   lambda t: t.replace("{% if tw == 'on' %}{{ true }}", "{% if tw == 'on' %}{{ not ac_near }}")),
  # review #53 F4: a room drier than outdoors is a dried room, not an airing

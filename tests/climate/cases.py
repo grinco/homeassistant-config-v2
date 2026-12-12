@@ -4028,6 +4028,10 @@ for _title in ("Climate window bedroom", "Climate window " + K1["title"]):
           acs="'off'", acage="1860", finding="2026-12-12: the hold from above"))
     A(win(_title, "an unreachable AC is treated as near", "False", hi="'33'", voc="'35'",
           acs="'unavailable'", acage="99999", finding="2026-12-12: unknown is not 'long off'; fails toward no push"))
+    A(win(_title, "an AC reading unknown is treated as near", "False", hi="'33'", voc="'35'",
+          acs="'unknown'", acage="99999", finding="review v6.10 F4: unknown is not 'off' either"))
+    A(win(_title, "exactly 30 min after the AC left heat the room decides again", "True", hi="'33'", voc="'35'",
+          acs="'off'", acage="1800", finding="review v6.10 F3: the hold is strict (< 1800 s)"))
     A(win(_title, "the valve's flag still needs nothing from the AC", "True", tw="'on'", acs="'heat'", acage="60",
           finding="2026-12-12: the AC gate is on the air reading only (bedroom valve still flags)"))
 
