@@ -3932,11 +3932,22 @@ W_TAGE = "now().timestamp() - (states[trv_w].last_changed.timestamp() if states[
 W_TMAX = "states('sensor.climate_temp_30min_max_' ~ room)"
 
 
+# 2026-12-12 operator: the kid 1 room read 2.9 h of airing in a week with its window shut. The valve's
+# flag was the AC (Tado's detection is now off in both kids' rooms), and on 08.12 the air reading fired
+# six times while the AC cycled: the room swung 1.5 C, so it sat 0.5 C under its 30-min max, and the
+# VOC index drifted at 34-39 for hours. The one real airing that day took the VOC from 36 to 25 in
+# minutes. While the room's AC is heating, or left heat in the last 30 min (the 30-min max still holds
+# its peak), the temperature drop is the AC's, so the air must be clearly fresh: VOC under 30.
+# Backtest 02.-11.12: 0.97 h false -> 0, the 08.12 17:06 airing kept (7 min later).
+W_ACS = "states(ac_e)"
+W_ACAGE = "now().timestamp() - (states[ac_e].last_changed.timestamp() if states[ac_e] is not none else 0)"
+
+
 def win(title, name, expect, ti="'20'", hi="'45'", voc="'100'", ft="'20'", fh="'40'", ot="'4'", oh="70",
-        tw="'off'", tage="99999", tmax="'21'", finding=""):
+        tw="'off'", tage="99999", tmax="'21'", acs="'off'", acage="99999", finding=""):
     return sensor_case("window %s: %s" % (title.split()[-1] if "bedroom" in title else "kid1", name), expect,
                        {W_T: ti, W_H: hi, W_V: voc, W_FT: ft, W_FH: fh, W_OT: ot, W_OH: oh, W_TW: tw, W_TAGE: tage,
-                        W_TMAX: tmax},
+                        W_TMAX: tmax, W_ACS: acs, W_ACAGE: acage},
                        finding=finding, sensor=title)
 
 
@@ -4002,6 +4013,23 @@ for _title in ("Climate window bedroom", "Climate window " + K1["title"]):
           finding="review #53 F3: the new input fails closed too"))
     A(win(_title, "the valve's own flag needs no temperature drop", "True", tw="'on'", tmax="'20'",
           finding="2026-12-06: the gate is on the air reading only"))
+    # 2026-12-12: the AC's own swing is no airing; fresh air under it still is.
+    A(win(_title, "VOC 35 while the AC heats is the AC, not a window", "False", hi="'33'", voc="'35'",
+          acs="'heat'", acage="600", finding="2026-12-12: 08.12 14:36-16:55, six false airings"))
+    A(win(_title, "VOC 35 with the AC long off is still an airing", "True", hi="'33'", voc="'35'",
+          finding="2026-12-12: the stricter limit applies only near the AC; crosses the AC alone"))
+    A(win(_title, "VOC 29 while the AC heats is fresh air", "True", hi="'33'", voc="'29'",
+          acs="'heat'", acage="600", finding="2026-12-12: 08.12 17:06, VOC 36 to 25: the limit from below"))
+    A(win(_title, "VOC 30 while the AC heats is not", "False", hi="'33'", voc="'30'",
+          acs="'heat'", acage="600", finding="2026-12-12: the limit from above"))
+    A(win(_title, "29 min after the AC left heat its peak still holds", "False", hi="'33'", voc="'35'",
+          acs="'off'", acage="1740", finding="2026-12-12: the 30-min max still holds the AC's peak"))
+    A(win(_title, "31 min after the AC left heat the room decides again", "True", hi="'33'", voc="'35'",
+          acs="'off'", acage="1860", finding="2026-12-12: the hold from above"))
+    A(win(_title, "an unreachable AC is treated as near", "False", hi="'33'", voc="'35'",
+          acs="'unavailable'", acage="99999", finding="2026-12-12: unknown is not 'long off'; fails toward no push"))
+    A(win(_title, "the valve's flag still needs nothing from the AC", "True", tw="'on'", acs="'heat'", acage="60",
+          finding="2026-12-12: the AC gate is on the air reading only (bedroom valve still flags)"))
 
 
 # CO2 window detector (operator 2026-11-28): the living room and office have CO2 meters but no VOC

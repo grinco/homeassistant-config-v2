@@ -3247,3 +3247,41 @@ different reading than the one measured for it, and the room would drift by that
   climate entity is watched, each against its own helper; its self-test covers an unwatched zone,
   a shared helper and a stray valve. Any new valve must be added to the sensor and given a helper.
 
+
+## v6.10 — the AC is not a window (2026-12-12)
+
+The operator: the kid 1 room read **2.9 h of airing in a week with its window shut**. Every episode
+traced back to the room's own AC.
+
+- **The valve flag.** The kids' room ACs blow straight at the Tado valve. When an AC stops, the valve
+  reading falls about 0.5 °C per 5 min. Tado reads that as an open window, raises its flag for
+  15 min and shuts the radiator. On 11.12 that happened eight times, every ~50 min, each starting
+  ~5 min after the AC went off. The detector trusts the flag, so it stood the AC down, and the AC
+  came back the moment the flag cleared. The 12.12 09:25 episode was the v6.9 −2.0 offset landing as
+  a one-step drop. **Operator: Tado's open-window detection is OFF in both kids' rooms** (Tado app),
+  so those flags no longer fire. The flag branch stays in the template for the bedroom.
+- **The air reading.** On 08.12 the AC held the room by cycling its compressor (HA still showed
+  `heat`). The room swung 1.5 °C, which kept it 0.5 °C under its 30-min max, while the VOC index
+  drifted at 34–39 for hours. That made six false episodes. The one real airing that day took the
+  VOC from 36 to 25 in minutes.
+
+**Rule.** While the room's AC is *near* (in any state but `off`, or switched off less than 30 min
+ago), the air must be clearly fresh: **VOC < 30** instead of < 40. The 30 min matches the 30-min
+maximum, which keeps the AC's peak that long. An unreachable AC counts as near, which fails toward
+no push. The valve flag is not gated.
+
+Backtest, kid 1 room, 02.–11.12, minute by minute against the recorder:
+
+| Variant | False airing | The 08.12 17:06 airing |
+|---|---|---|
+| as deployed (v6.9) | 0.97 h, 6 episodes | caught |
+| hold-off 20 / 30 min after the AC goes `off` | 0.65 / 0.58 h | caught |
+| hold-off while the AC drew power in the last 30 min | n/a | **suppressed**: the AC ran all afternoon |
+| **VOC < 30 while the AC is near** | **0** | caught, 7 min later |
+| moisture + drop without any VOC | 23 h, 72 episodes | — |
+
+The last row is why the **kid 2 room gets no detector**: it has no VOC sensor, and without one the
+rule cannot tell the AC's sawtooth from a window. **Accepted risk (operator, 2026-12-12):** the kid 2
+room has no window signal, so its AC does not stand down for an open window. The bedroom's IKEA
+monitor moves there once the younger child sleeps in that room, and kid 2 then gets this same
+detector. Do not propose a VOC-less detector for kid 2.
