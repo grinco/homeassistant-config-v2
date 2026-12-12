@@ -2203,7 +2203,7 @@ A(case("the room's AC-at-night toggle off reads off, radiator or not", "ac_night
 RADS = "1790300000001"
 RBASE = dict(comfort=True, enabled=True, house="heat", away=False, night=False,
              day_t=22.0, night_t=20.0, away_min=18.0, last_cmd=0.0, hold_active=False,
-             z_window=False, away_t=18.0)
+             z_window=False, away_t=18.0, settling=False, cmd_age=99999, cmd_boot=99999)
 
 
 def rcase(name, expr, expect, given, finding, subs=None):
@@ -2271,7 +2271,7 @@ A(rcase("radiator: a zone still at our value is not an override", "touched", "Fa
         {"z_state": "heat", "z_target": 22.0, "last_cmd": 22.0}, "no false accusation"))
 A(rcase("radiator: a zone we never commanded is not an override", "touched", "False",
         {"z_state": "auto", "z_target": 18.0, "last_cmd": 0.0}, "the first takeover is ours to make"))
-A(rcase("radiator: inside our settle window nothing is judged", "touched", "False",
+A(rcase("radiator: inside a person's hold nothing is judged", "touched", "False",
         {"z_state": "heat", "z_target": 18.0, "last_cmd": 22.0, "hold_active": True},
         "Tado reports the OLD value until the next poll - that is not a person"))
 A(rcase("radiator: an unavailable zone is not an override", "touched", "False",
@@ -2285,6 +2285,38 @@ A(rcase("radiator: a live hold is respected", "rad_send", "False",
 A(rcase("radiator: after the hold HA takes the zone back", "rad_send", "True",
         {"want": "22.0", "z_state": "heat", "z_target": 24.0, "last_cmd": 24.0},
         "the hold expires; the room returns to its target"))
+# 2026-12-12 (operator, after a "TRV 21.0 C vs night target 20.0 C" warning): HA set the kid 1 zone to
+# its day target at 20:54, and the 30-min settle hold it then wrote into the room's hold helper also
+# blocked HA's OWN night command at 21:00. Settle is now its own flag, derived from when HA last
+# wrote the zone's command helper: it stops HA judging the zone (Tado's slow poll still shows the old
+# value) but lets HA send a NEW target. The hold helper is the person's hold only.
+_SF = "2026-12-12: the settle hold blocked HA's own night edge"
+A(rcase("radiator: settle - Tado's stale report is not a person", "touched", "False",
+        {"z_state": "heat", "z_target": 18.0, "last_cmd": 22.0, "settling": True}, _SF))
+A(rcase("radiator: settle - a new target is sent before Tado reports the last one", "rad_send", "True",
+        {"want": "20.0", "z_state": "heat", "z_target": 22.0, "last_cmd": 21.0, "settling": True}, _SF))
+A(rcase("radiator: settle - the same target is not resent while Tado catches up", "rad_send", "False",
+        {"want": "21.0", "z_state": "heat", "z_target": 22.0, "last_cmd": 21.0, "settling": True},
+        "2026-12-12: the free-tier quota; the zone simply has not reported our command yet"))
+A(rcase("radiator: settle - a zone already at the new target is not commanded", "rad_send", "False",
+        {"want": "20.0", "z_state": "heat", "z_target": 20.0, "last_cmd": 21.0, "settling": True},
+        "2026-12-12: nothing to change"))
+A(rcase("radiator: settle does not outrank a person's hold", "rad_send", "False",
+        {"want": "20.0", "z_state": "heat", "z_target": 24.0, "last_cmd": 24.0, "settling": True,
+         "hold_active": True}, "2026-12-12: the hand on the valve still wins"))
+A(rcase("radiator: settle - 29 min 50 s after our command", "settling", "True",
+        {"cmd_age": 1790, "cmd_boot": 600}, _SF))
+A(rcase("radiator: settle ends 30 min after our command", "settling", "False",
+        {"cmd_age": 1810, "cmd_boot": 600}, _SF))
+A(rcase("radiator: a command helper restored at boot is not a settle", "settling", "False",
+        {"cmd_age": 100, "cmd_boot": 30},
+        "2026-12-12: a restart rewrites the helper; only HA's own command starts a settle"))
+A(rcase("radiator: a command a minute after boot is a settle", "settling", "True",
+        {"cmd_age": 100, "cmd_boot": 61}, "2026-12-12: one second past the 60 s boot margin"))
+A(rcase("radiator: a write exactly 60 s after boot is still the restore", "settling", "False",
+        {"cmd_age": 100, "cmd_boot": 60}, "review v6.11 F4: the margin is strict (> 60); a >= must fail here"))
+A(rcase("radiator: settle has ended exactly 30 min after our command", "settling", "False",
+        {"cmd_age": 1800, "cmd_boot": 600}, "review v6.11 F4: the end is strict (< 1800); a <= must fail here"))
 A(rcase("radiator: an unknown season does nothing", "rad_target", "none", {"house": "unknown"},
         "a restart briefly blanks the house-mode helper; 'not heat' must not switch radiators off"))
 A(rcase("radiator: 'none' is never sent", "rad_send", "False",

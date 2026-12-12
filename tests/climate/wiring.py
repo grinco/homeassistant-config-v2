@@ -1096,6 +1096,39 @@ def hot_water_shock_hold():
     return []
 
 
+def radiator_hold_is_a_persons():
+    """Only a hand on the valve writes the radiator hold helper.
+
+    2026-12-12 (operator, "TRV 21.0 C vs night target 20.0 C"): HA's own command also wrote a 30-min
+    settle into r.hold, and that hold blocked HA's next command - the 21:00 night edge. Settle is now
+    derived from the command helper (`settling`); r.hold is written once, by the `touched` branch.
+    Returns a list of problems.
+    """
+    import io
+    import yaml
+    with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+        rads = {str(a.get("id")): a for a in yaml.safe_load(fh)}.get(RADIATORS_ID)
+    if rads is None:
+        return ["radiators %s not found" % RADIATORS_ID]
+    out = []
+    every = [a for a in _walk(rads.get("actions") or []) if a.get("action") == "input_datetime.set_datetime"
+             and "r.hold" in str(a.get("target"))]
+    if len(every) != 1:
+        out.append("the hold helper must be written in exactly one place, the touched branch (found %d)"
+                   % len(every))
+    for branch in _walk(rads.get("actions") or []):
+        cond = str(branch.get("if"))
+        if "then" not in branch or ("{{ touched }}" not in cond and "{{ rad_send }}" not in cond):
+            continue
+        writes = [a for a in _walk(branch["then"]) if a.get("action") == "input_datetime.set_datetime"
+                  and "r.hold" in str(a.get("target"))]
+        if "{{ rad_send }}" in cond and writes:
+            out.append("HA's own command writes the hold helper: it blocks HA's next command (night edge)")
+        if "{{ touched }}" in cond and len(writes) != 1:
+            out.append("a hand on the valve must start the hold (found %d writes)" % len(writes))
+    return out
+
+
 DESK_LAMPS_ID = "1796126913697"
 MA_CATEGORIES = ("overhead_lights", "task_lights", "accent_lights", "sleep_lights")
 # Lights that switch themselves (own motion sensor): HA must not switch them, so they are excluded
@@ -1936,6 +1969,13 @@ def main():
         return 1
     print("  the banner, the Climate summary, the health-risk sensor and the pushes use one watch line and one act line;"
           " the summary's advice is the room's own; a bath does not trigger the 30-minute rescue")
+
+    rh_problems = radiator_hold_is_a_persons()
+    for p in rh_problems:
+        print("  RADIATOR HOLD   %s" % p)
+    if rh_problems:
+        return 1
+    print("  only a hand on the valve holds a radiator; HA's own settle never blocks its next command")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:
