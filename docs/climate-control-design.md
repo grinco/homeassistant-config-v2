@@ -3195,8 +3195,8 @@ measured before any offset was set.
 - **Office, kitchen and shower are not set yet.** Their valves arrived on 2026-12-11, so there is
   one night of data. The kitchen has no thermometer of its own, and the office and kitchen valves
   read *cold*: they sit under a window, which is the opposite bias. Re-measure after a week.
-- The offsets live only in Tado (cloud). They are not HA config and not in this repo's exports:
-  this table is the record of what was set.
+- The offsets live in Tado's cloud, not in HA config. HA keeps a **record** of each one (next
+  section), and that record is what the drift check compares against.
 
 ### The TRV fallback undoes Tado's offset
 
@@ -3218,3 +3218,30 @@ valve. Mutations: the offset not undone (kid 1, bedroom) and applied twice (kid 
 **Re-check:** the first nights after 2026-12-12. Kids room 1 should hold about 20 °C on its meter
 overnight. If the bedroom or kids room 1 now overshoots by day (the gap is smaller when the radiator
 is barely working), the fix is a smaller offset, not Night AC.
+
+### The drift check
+
+The review of this change (finding 5) pointed out that three production templates now read
+`offset_celsius`, and nothing in HA would notice if that value changed: someone editing it in the
+Tado app, a valve reset or replaced, a device re-paired. The valve would then regulate on a
+different reading than the one measured for it, and the room would drift by that much with no signal.
+
+- **The record:** `input_number.climate_valve_offset_<zone>` for all seven Tado zones (bedroom, both
+  kids' rooms, living room, kitchen, office, shower), range −5…5, step 0.1. They were seeded to the
+  values set on the valves and read back (a new input_number starts at its minimum, −5).
+- **The check:** template sensor `sensor.climate_valve_offset_drift`. It reads `ok`, or names every
+  valve whose live offset differs from its record by 0.05 °C or more, e.g.
+  `Bedroom: valve 0.0, set -1.0`. A valve that reports no offset (offline, integration reloading)
+  and a record that is not a number are **not** drift, so a restart does not cry wolf.
+- **The alert:** `automation.climate_valve_offset_drift` (id 1797000000001). When the sensor holds a
+  new state for 15 minutes, it creates a persistent notification with a fixed id and pushes to the
+  operator's phone. Back to `ok` dismisses the notification. It never writes to Tado: whether the
+  valve or the record is wrong is the operator's call.
+- **Changing an offset deliberately:** set it on the valve (`tado.set_climate_temperature_offset`)
+  and update the matching helper. Doing only one of the two is reported as drift, by design.
+- **Tests:** nine `drift_case`s in `tests/climate/cases.py`, written first and red before the sensor
+  existed; four mutations (0.1 °C tolerated, a missing offset read as drift, a non-numeric record
+  read as 0, only the first drifted valve named). `wiring.py` `valve_offset_drift`: every Tado
+  climate entity is watched, each against its own helper; its self-test covers an unwatched zone,
+  a shared helper and a stray valve. Any new valve must be added to the sensor and given a helper.
+

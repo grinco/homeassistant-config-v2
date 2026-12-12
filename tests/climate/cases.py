@@ -848,6 +848,69 @@ A(sensor_case(
     sensor=K1_T, finding="2026-12-12: float(0) default on the Tado offset"))
 
 
+# ---------------------------------------------------------------- valve offset drift
+# 2026-12-12 (v6.9 review finding 5).  The valve offsets live only in Tado's cloud, and three
+# resolved sensors now read them.  Someone changing one in the Tado app, a valve reset or a
+# re-paired device would move the valve's regulation with no signal in HA.  The intended
+# value of each valve sits in `input_number.climate_valve_offset_<zone>`, and this sensor
+# names every valve whose live offset differs from it, or reads "ok".
+#
+# A valve that reports no offset (offline, integration reloading) is NOT drift, and neither is
+# a helper that is not a number: both would cry wolf on every restart.
+DRIFT = "Climate valve offset drift"
+_DRIFT_ZONES = [  # (label in the message, valve, helper key)
+    ("Bedroom", "climate.bedroom_trv_bedroom_trv", "bedroom"),
+    (K1["title"].capitalize(), K1["trv_climate"], K1["title"]),
+    (K2["title"].capitalize(), K2["trv_climate"], K2["title"]),
+    ("Living room", "climate.livingroom_thermostat_livingroom_thermostat", "living_room"),
+    ("Kitchen", "climate.kitchen_kitchen", "kitchen"),
+    ("Office", "climate.office_office", "office"),
+    ("Shower", "climate.shower_shower", "shower"),
+]
+DRIFT_SET = {k: "states('input_number.climate_valve_offset_%s')" % k for _, _, k in _DRIFT_ZONES}
+DRIFT_LIVE = {k: "state_attr('%s','offset_celsius')" % v for _, v, k in _DRIFT_ZONES}
+_DRIFT_OK = {"bedroom": -1.0, K1["title"]: -2.0, K2["title"]: 0.0, "living_room": -0.5,
+             "kitchen": 0.0, "office": 0.0, "shower": 0.0}
+
+
+def drift_case(name, expect, live=None, wanted=None, finding=""):
+    """Every valve matches its helper unless the case says otherwise."""
+    subs = {}
+    for k, v in _DRIFT_OK.items():
+        subs[DRIFT_LIVE[k]] = (live or {}).get(k, repr(v))
+        subs[DRIFT_SET[k]] = (wanted or {}).get(k, "'%s'" % v)
+    return sensor_case(name, expect, subs, finding=finding, sensor=DRIFT)
+
+
+A(drift_case("every valve at its intended offset reads ok", "ok",
+             finding="2026-12-12: the drift check is silent when nothing moved"))
+A(drift_case("a valve reset to 0 in the Tado app is named", "Bedroom: valve 0.0, set -1.0",
+             live={"bedroom": "0.0"},
+             finding="2026-12-12: an offset changed outside HA must surface"))
+A(drift_case("a kid's valve that drifted is named", "%s: valve -1.0, set -2.0" % K1["title"].capitalize(),
+             live={K1["title"]: "-1.0"},
+             finding="2026-12-12: the largest offset is the one that matters most"))
+A(drift_case("two drifted valves are both named, in zone order",
+             "Bedroom: valve 0.0, set -1.0; Office: valve 0.5, set 0.0",
+             live={"bedroom": "0.0", "office": "0.5"},
+             finding="2026-12-12: one message lists every drifted valve"))
+A(drift_case("changing the intended offset without the valve is drift too", "Shower: valve 0.0, set -1.0",
+             wanted={"shower": "'-1.0'"},
+             finding="2026-12-12: the helper is the record; a record the valve does not match is reported"))
+A(drift_case("a rounding difference under 0.1 C is not drift", "ok",
+             live={"living_room": "-0.46"},
+             finding="2026-12-12: Tado stores offsets to 0.1 C"))
+A(drift_case("a 0.1 C difference is drift", "Living room: valve -0.4, set -0.5",
+             live={"living_room": "-0.4"},
+             finding="2026-12-12: the smallest step Tado can hold is reported"))
+A(drift_case("a valve reporting no offset is not drift", "ok",
+             live={"bedroom": "none"},
+             finding="2026-12-12: an offline valve or a reload must not cry wolf"))
+A(drift_case("a helper that is not a number is not drift", "ok",
+             wanted={"bedroom": "'unavailable'"},
+             finding="2026-12-12: a restoring helper must not cry wolf"))
+
+
 # ---------------------------------------------------------------- background radiation
 # 2026-09-21. A Geiger-Muller tube on the ESPHome bluetooth proxy (GPIO13) publishes
 # COUNTS PER MINUTE, which is the tube-independent measurement. Turning counts into a

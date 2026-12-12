@@ -1625,6 +1625,15 @@
     "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
     "template_type": "sensor"
    }
+  },
+  {
+   "domain": "template",
+   "title": "Climate valve offset drift",
+   "options": {
+    "name": "Climate valve offset drift",
+    "state": "{% set z = [('Bedroom', state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius'), states('input_number.climate_valve_offset_bedroom')), ('Kids room 1', state_attr('climate.kid1_room_trv_kid1_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid1')), ('Kids room 2', state_attr('climate.kid2_room_trv_kid2_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid2')), ('Living room', state_attr('climate.livingroom_thermostat_livingroom_thermostat','offset_celsius'), states('input_number.climate_valve_offset_living_room')), ('Kitchen', state_attr('climate.kitchen_kitchen','offset_celsius'), states('input_number.climate_valve_offset_kitchen')), ('Office', state_attr('climate.office_office','offset_celsius'), states('input_number.climate_valve_offset_office')), ('Shower', state_attr('climate.shower_shower','offset_celsius'), states('input_number.climate_valve_offset_shower'))] %}{% set ns = namespace(out=[]) %}{% for n, a, e in z %}{% if a is number and is_number(e) and ((a - e | float) | abs) >= 0.05 %}{% set ns.out = ns.out + [n ~ ': valve ' ~ (a | round(1)) ~ ', set ' ~ (e | float | round(1))] %}{% endif %}{% endfor %}{{ ns.out | join('; ') if ns.out else 'ok' }}",
+    "template_type": "sensor"
+   }
   }
  ]
 }
