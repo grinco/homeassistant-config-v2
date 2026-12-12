@@ -808,6 +808,112 @@ A(sensor_case(
     sensor=K2_H, finding="the TRV humidity has no radiator gate -- only a liveness one"))
 
 
+# ---------------------------------------------------------------- Tado's own valve offset
+# 2026-12-12.  Kid 1's room fell to 18.0 C overnight against a 20 C night target: the
+# valve sits on the radiator, read itself ~2 C warm, and held ITS OWN reading at 20 with
+# the room at 18.  The fix is a temperature offset set ON THE VALVE in Tado (kid 1 -2,
+# bedroom -1), so the valve regulates on something close to the room.
+#
+# Tado reports the offset-corrected temperature (22.36 -> 20.47 within one poll of
+# setting -2).  But the resolved sensor uses the TRV only while the radiator is COLD,
+# where the valve's bias is ~0 (design doc: "The TRV offset is 0.0").  A cold-radiator
+# reading carrying a -2 correction would make that tier read 2 C low, so the TRV tier
+# UNDOES Tado's offset and applies only `climate_trv_sensor_offset`, as before.
+#
+# Every case below crosses: with the offset not undone the answer differs by the offset.
+BED_TADO = "state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius')"
+K1_TADO = "state_attr('%s','offset_celsius')" % K1["trv_climate"]
+K2_TADO = "state_attr('%s','offset_celsius')" % K2["trv_climate"]
+
+A(sensor_case(
+    "bedroom: a cold TRV reading has Tado's own offset undone", "22.0",
+    {BED_VS: "'unavailable'", AC_OFF: "'-2.0'", TRV_OK: "true", TRV_HEAT: "'0'",
+     TRV_TEMP: "'21.0'", PROBE: "'25.0'", TRV_OFF: "'0'", BED_TADO: "-1.0"},
+    finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+A(sensor_case(
+    "kid 1: a cold TRV reading has Tado's own offset undone", "23.0",
+    {K1_Q_T: "'unavailable'", K1_B_T: "'unavailable'", K1_V_T: "'20.0'", K1_A_T: "'26.0'",
+     K1_CONN: "true", K1_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'1.0'", K1_TADO: "-2.0"},
+    sensor=K1_T, finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+A(sensor_case(
+    "kid 2: a cold TRV reading has Tado's own offset undone", "22.5",
+    {K2_B_T: "'unavailable'", K2_V_T: "'21.0'", K2_A_T: "'26.0'",
+     K2_CONN: "true", K2_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'0'", K2_TADO: "-1.5"},
+    sensor=K2_T, finding="2026-12-12: valve offsets set in Tado; the cold-radiator tier needs the raw reading"))
+# A missing attribute (valve offline, integration reloading) must not become a correction.
+A(sensor_case(
+    "kid 1: no Tado offset attribute means no correction", "21.0",
+    {K1_Q_T: "'unavailable'", K1_B_T: "'unavailable'", K1_V_T: "'20.0'", K1_A_T: "'26.0'",
+     K1_CONN: "true", K1_HEAT: "'0'", AC_OFF: "'-2.0'", TRV_OFF: "'1.0'", K1_TADO: "none"},
+    sensor=K1_T, finding="2026-12-12: float(0) default on the Tado offset"))
+
+
+# ---------------------------------------------------------------- valve offset drift
+# 2026-12-12 (v6.9 review finding 5).  The valve offsets live only in Tado's cloud, and three
+# resolved sensors now read them.  Someone changing one in the Tado app, a valve reset or a
+# re-paired device would move the valve's regulation with no signal in HA.  The intended
+# value of each valve sits in `input_number.climate_valve_offset_<zone>`, and this sensor
+# names every valve whose live offset differs from it, or reads "ok".
+#
+# A valve that reports no offset (offline, integration reloading) is NOT drift, and neither is
+# a helper that is not a number: both would cry wolf on every restart.
+DRIFT = "Climate valve offset drift"
+_DRIFT_ZONES = [  # (label in the message, valve, helper key)
+    ("Bedroom", "climate.bedroom_trv_bedroom_trv", "bedroom"),
+    (K1["title"].capitalize(), K1["trv_climate"], K1["title"]),
+    (K2["title"].capitalize(), K2["trv_climate"], K2["title"]),
+    ("Living room", "climate.livingroom_thermostat_livingroom_thermostat", "living_room"),
+    ("Kitchen", "climate.kitchen_kitchen", "kitchen"),
+    ("Office", "climate.office_office", "office"),
+    ("Shower", "climate.shower_shower", "shower"),
+]
+DRIFT_SET = {k: "states('input_number.climate_valve_offset_%s')" % k for _, _, k in _DRIFT_ZONES}
+DRIFT_LIVE = {k: "state_attr('%s','offset_celsius')" % v for _, v, k in _DRIFT_ZONES}
+_DRIFT_OK = {"bedroom": -1.0, K1["title"]: -2.0, K2["title"]: 0.0, "living_room": -0.5,
+             "kitchen": 0.0, "office": 0.0, "shower": 0.0}
+
+
+def drift_case(name, expect, live=None, wanted=None, finding=""):
+    """Every valve matches its helper unless the case says otherwise."""
+    subs = {}
+    for k, v in _DRIFT_OK.items():
+        subs[DRIFT_LIVE[k]] = (live or {}).get(k, repr(v))
+        subs[DRIFT_SET[k]] = (wanted or {}).get(k, "'%s'" % v)
+    return sensor_case(name, expect, subs, finding=finding, sensor=DRIFT)
+
+
+A(drift_case("every valve at its intended offset reads ok", "ok",
+             finding="2026-12-12: the drift check is silent when nothing moved"))
+A(drift_case("a valve reset to 0 in the Tado app is named", "Bedroom: valve 0.0, set -1.0",
+             live={"bedroom": "0.0"},
+             finding="2026-12-12: an offset changed outside HA must surface"))
+A(drift_case("a kid's valve that drifted is named", "%s: valve -1.0, set -2.0" % K1["title"].capitalize(),
+             live={K1["title"]: "-1.0"},
+             finding="2026-12-12: the largest offset is the one that matters most"))
+A(drift_case("two drifted valves are both named, in zone order",
+             "Bedroom: valve 0.0, set -1.0; Office: valve 0.5, set 0.0",
+             live={"bedroom": "0.0", "office": "0.5"},
+             finding="2026-12-12: one message lists every drifted valve"))
+A(drift_case("changing the intended offset without the valve is drift too", "Shower: valve 0.0, set -1.0",
+             wanted={"shower": "'-1.0'"},
+             finding="2026-12-12: the helper is the record; a record the valve does not match is reported"))
+A(drift_case("a rounding difference under 0.1 C is not drift", "ok",
+             live={"living_room": "-0.46"},
+             finding="2026-12-12: Tado stores offsets to 0.1 C"))
+A(drift_case("a 0.1 C difference is drift", "Living room: valve -0.4, set -0.5",
+             live={"living_room": "-0.4"},
+             finding="2026-12-12: the smallest step Tado can hold is reported"))
+A(drift_case("a valve reporting no offset is not drift", "ok",
+             live={"bedroom": "none"},
+             finding="2026-12-12: an offline valve or a reload must not cry wolf"))
+A(drift_case("a helper that is not a number is not drift", "ok",
+             wanted={"bedroom": "'unavailable'"},
+             finding="2026-12-12: a restoring helper must not cry wolf"))
+A(drift_case("a restoring helper does not hide another valve's drift", "Office: valve 1.0, set 0.0",
+             live={"office": "1.0"}, wanted={"bedroom": "'unavailable'"},
+             finding="2026-12-12 review: the exclusions are per valve, never for the whole sensor"))
+
+
 # ---------------------------------------------------------------- background radiation
 # 2026-09-21. A Geiger-Muller tube on the ESPHome bluetooth proxy (GPIO13) publishes
 # COUNTS PER MINUTE, which is the tube-independent measurement. Turning counts into a
@@ -4773,3 +4879,13 @@ A(gr("3.9 days: not yet", "False", 3.9, finding="2026-12-05 more often - straddl
 A(gr("4.0 days: due", "True", 4.0, finding="2026-12-05 more often"))
 A(gr("still due on day 5 (asks until entered)", "True", 5.0, finding="2026-12-05 more often"))
 A(gr("never read: due", "True", 1.0, last="as_timestamp('unknown', 0)", finding="a missing stamp asks, never stays silent"))
+
+
+# ---------------------------------------------------------------- pin Tado's valve offset
+# Every case of the three bedroom resolved sensors that does not set the Tado offset itself
+# pins it at 0, so none of them silently reads the live valve's offset (kid 1's is -2 now).
+# At the END of the file so it reaches every case, wherever it was added.
+for _c in CASES:
+    _t = {BED: BED_TADO, K1_T: K1_TADO, K2_T: K2_TADO}.get(_c.get("sensor"))
+    if _t and _t not in (_c.get("subs") or {}):
+        _c["subs"][_t] = "0.0"

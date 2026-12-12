@@ -781,6 +781,56 @@ def radiator_zones_selftest():
     return out
 
 
+VALVE_DRIFT = "Climate valve offset drift"
+_DRIFT_PAIR = re.compile(r"state_attr\('(climate\.[a-z0-9_]+)','offset_celsius'\),\s*states\('(input_number\.[a-z0-9_]+)'\)")
+
+
+def valve_offset_drift(tpl=None, tado=None):
+    """Every Tado zone is watched by the valve-offset drift sensor, each against its own helper.
+
+    2026-12-12 (v6.9): the valve offsets live only in Tado. A valve added later and left out of
+    the drift sensor would have its offset changed or wiped with nothing in HA noticing; two
+    valves sharing one helper would make one of them the other's record.
+    """
+    if tpl is None:
+        tpl = harness.load_sensor_templates().get(VALVE_DRIFT)
+        if tpl is None:
+            return ["template sensor %r not found" % VALVE_DRIFT]
+    if tado is None:
+        res = harness.evaluate("{{ integration_entities('tado') | select('match', 'climate\\.') | join(',') }}")
+        if not res or "{" in res:
+            return ["could not list the Tado climate entities (got %r)" % res]
+        tado = res.split(",")
+    pairs = _DRIFT_PAIR.findall(tpl)
+    valves = [v for v, _ in pairs]
+    helpers = [h for _, h in pairs]
+    out = ["Tado zone %s is not watched for offset drift" % v for v in sorted(set(tado) - set(valves))]
+    out += ["drift sensor watches %s, which is not a Tado zone" % v for v in sorted(set(valves) - set(tado))]
+    out += ["helper %s is the record of more than one valve" % h for h in sorted({h for h in helpers if helpers.count(h) > 1})]
+    out += ["valve %s is listed more than once" % v for v in sorted({v for v in valves if valves.count(v) > 1})]
+    out += ["valve %s is compared with %s, not a climate_valve_offset_ record" % (v, h)
+            for v, h in pairs if not h.startswith("input_number.climate_valve_offset_")]
+    return out
+
+
+def valve_offset_drift_selftest():
+    """Must catch an unwatched zone, a shared helper and a stray valve."""
+    good = ("[('A', state_attr('climate.a','offset_celsius'), states('input_number.climate_valve_offset_a')), "
+            "('B', state_attr('climate.b','offset_celsius'), states('input_number.climate_valve_offset_b'))]")
+    out = []
+    if valve_offset_drift(good, ["climate.a", "climate.b"]):
+        out.append("flags a clean sensor")
+    if not valve_offset_drift(good, ["climate.a", "climate.b", "climate.c"]):
+        out.append("does not catch an unwatched Tado zone")
+    if not valve_offset_drift(good.replace("offset_b", "offset_a"), ["climate.a", "climate.b"]):
+        out.append("does not catch two valves sharing one helper")
+    if not valve_offset_drift(good, ["climate.a"]):
+        out.append("does not catch a watched valve that is not a Tado zone")
+    if not valve_offset_drift(good.replace("climate_valve_offset_b", "climate_target_day_b"), ["climate.a", "climate.b"]):
+        out.append("does not catch a valve compared with an unrelated helper")
+    return out
+
+
 MA_REF = re.compile(r"\b(?:binary_sensor|switch|light|sensor|media_player|fan)\.magic_areas_[a-z0-9_]+")
 
 
@@ -1800,6 +1850,13 @@ def main():
     if rz:
         return 1
     print("  every Tado zone is a triggered radiator zone; every AC room knows its radiator")
+
+    vd = ["self-test: " + w for w in valve_offset_drift_selftest()] or valve_offset_drift()
+    for p in vd:
+        print("  VALVE OFFSET    %s" % p)
+    if vd:
+        return 1
+    print("  every Tado zone's offset is watched for drift, each against its own helper")
 
     leak_problems = leak_meter_window()
     for p in leak_problems:

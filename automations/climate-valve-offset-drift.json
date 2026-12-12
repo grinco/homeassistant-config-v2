@@ -1,0 +1,79 @@
+{
+ "id": "1797000000001",
+ "alias": "Climate - valve offset drift",
+ "description": "v6.9: the radiator valves' temperature offsets live only in Tado. sensor.climate_valve_offset_drift names every valve whose offset differs from its input_number.climate_valve_offset_<zone>; held 15 min, this tells the operator (persistent notification + phone). Back to ok dismisses it. Never writes to Tado.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "sensor.climate_valve_offset_drift",
+   "for": {
+    "minutes": 15
+   }
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "state",
+       "entity_id": "sensor.climate_valve_offset_drift",
+       "state": "ok"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.dismiss",
+       "data": {
+        "notification_id": "climate_valve_offset_drift"
+       },
+       "continue_on_error": true
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "not",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity_id": "sensor.climate_valve_offset_drift",
+         "state": [
+          "unknown",
+          "unavailable",
+          ""
+         ]
+        }
+       ]
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.create",
+       "data": {
+        "notification_id": "climate_valve_offset_drift",
+        "title": "Climate: a radiator valve offset changed",
+        "message": "{{ states('sensor.climate_valve_offset_drift') }}.\n\nThe valve now regulates on a different reading than the one measured for it (design doc v6.9). If the change was deliberate, update the matching input_number.climate_valve_offset_<zone>; if not, set the offset back on the valve in Tado."
+       }
+      },
+      {
+       "action": "notify.send_message",
+       "target": {
+        "entity_id": "notify.vadims_iphone_17"
+       },
+       "data": {
+        "title": "Radiator valve offset changed",
+        "message": "{{ states('sensor.climate_valve_offset_drift') }}"
+       },
+       "continue_on_error": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "mode": "restart"
+}

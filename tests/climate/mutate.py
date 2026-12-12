@@ -261,6 +261,23 @@ BUGS = [
                       "{% if q > -900 %}{{ q | round(2) }}{% elif b > -900 %}{{ b | round(2) }}")),
  ("kid1: the air-quality sensor gets the TRV offset", "sensor", KID1_T,
   lambda t: t.replace("{% elif q > -900 %}{{ q | round(2) }}", "{% elif q > -900 %}{{ (q + tv_eff) | round(2) }}")),
+ # 2026-12-12: offsets now live ON the valves in Tado, and Tado reports the corrected
+ # reading. The cold-radiator TRV tier must undo it, or it reads the offset low.
+ ("kid1: Tado's own valve offset is not undone", "sensor", KID1_T,
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999))")),
+ ("bedroom: Tado's own valve offset is not undone", "sensor", "Climate temp bedroom",
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999))")),
+ ("kid2: Tado's own valve offset is applied twice", "sensor", KID2_T,
+  lambda t: t.replace("| float(-999) - tado)", "| float(-999) + tado)")),
+ # 2026-12-12: the valve-offset drift check (offsets live only in Tado).
+ ("valve drift: a 0.1 C change is tolerated", "sensor", "Climate valve offset drift",
+  lambda t: t.replace("| abs) >= 0.05", "| abs) >= 0.15")),
+ ("valve drift: a valve with no offset reads as drift", "sensor", "Climate valve offset drift",
+  lambda t: t.replace("{% for n, a, e in z %}{% if a is number and", "{% for n, a, e in z %}{% set a = a | float(0) %}{% if a is number and")),
+ ("valve drift: a non-numeric helper reads as 0", "sensor", "Climate valve offset drift",
+  lambda t: t.replace("a is number and is_number(e) and ((a - e | float) | abs) >= 0.05 %}{% set ns.out = ns.out + [n ~ ': valve ' ~ (a | round(1)) ~ ', set ' ~ (e | float | round(1))]", "a is number and ((a - e | float(0)) | abs) >= 0.05 %}{% set ns.out = ns.out + [n ~ ': valve ' ~ (a | round(1)) ~ ', set ' ~ (e | float(0) | round(1))]")),
+ ("valve drift: one drifted valve hides the rest", "sensor", "Climate valve offset drift",
+  lambda t: t.replace("{{ ns.out | join('; ')", "{{ ns.out | first")),
  ("kid1: humidity loses the air-quality tier", "sensor", KID1_H,
   lambda t: t.replace("{% elif q >= 0 %}{{ q | round(1) }}", "")),
  # Daylight for presence lighting. BRIGHT switches an occupied room's lights OFF, so a
