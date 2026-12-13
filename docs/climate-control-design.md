@@ -3623,7 +3623,7 @@ the log keeps them in step with no second copy of the rule.
   these helpers.
 - *A hand reset racing a step* (the two automations run independently): if the reset lands
   between the radiator automation's log write and its trim write, the step it was taking is not
-  counted. The ceiling is soft by at most one step per hand reset. Accepted.
+  counted. Each step writes its log once, so one interleaving loses at most that one step. Accepted.
 - *Restart*: the trigger excludes `unknown`/`unavailable` on both sides (`wiring.py` checks it), and
   the expression's numeric test is the second guard.
 
