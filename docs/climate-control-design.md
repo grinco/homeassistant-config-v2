@@ -3536,8 +3536,9 @@ shows a controller problem, not a disturbance (living room; the office matches):
 At night the valve was already shut and the room was coasting down from the evening's 22 °C. A
 lower target cannot cool a room faster than it loses heat, so every step was wasted: classic
 integrator windup. In the morning the second step came with the valve already wide open, added
-nothing, and then kept the valve at 100 % until noon while the room overshot to 23.2. Twelve steps,
-none of them caused by anything in the room. The bedroom (9 steps, night trim at −3) and kid 1
+nothing, and then kept the valve at 100 % until noon while the room overshot to 23.2; the three
+late-morning steps down were real corrections, but of an overshoot the trim had caused. Twelve steps,
+none of them caused by a window, a heater or the sun. The bedroom (9 steps, night trim at −3) and kid 1
 (+3 day and night) show the same pattern.
 
 **Change.** Each trimmed zone names its valve's heating demand (`demand`, Tado's `*_heating` %),
@@ -3548,9 +3549,19 @@ read as `z_demand`. A step is not taken in the direction the valve is already sa
 
 A shut valve still lets the trim step up, and a wide-open valve still lets it step down: those are
 the steps that act. An **unknown** demand (no sensor, `unavailable`) blocks neither way, which is
-exactly v6.12; the daily ceiling stays the backstop for it. With the rule, 13.12 replays as about
-four living-room steps instead of twelve, and the ceiling regains its meaning: a zone that reaches
-it now really is being fought.
+exactly v6.12: such a zone can still wind up, the daily ceiling still caps it at twelve steps, and
+it can still raise the same misleading alert.
+
+Replaying 13.12 in the living room (demand at each step): the seven night steps down (00:58–04:10)
+all had 0 % and are blocked; 06:00:06 up had 0 % (the valve reported 90 % twelve seconds later) and
+is taken; 06:30 up had 100 % and is blocked; 10:57, 11:27 and 11:57 down had 96–100 % and are taken.
+Four steps instead of twelve. Without the 06:30 step the trim would have stayed at +1.0, so the
+later steps would have differed too; the four are what the gate decides on the recorded data.
+
+What the ceiling means now: it no longer fills up with steps taken against a saturated valve. It can
+still be reached by a valve that never reports exactly 0 or 100 %, by an unknown demand, or by a real
+disturbance, so its notification ("something in the room is fighting it") is likelier to be right
+than on 13.12, but not certain.
 
 **Failure directions.**
 - *Demand wrongly reads 0* (a stale value while the valve is open): the trim does not step down,
@@ -3559,6 +3570,12 @@ it now really is being fought.
   for a poll. Same bound.
 - *A valve that never reaches 0 or 100* (keeps a small residual opening): the rule never fires and
   the zone behaves as in v6.12.
+- *A demand reading stuck at 0 or 100* (the integration stops updating while connectivity still
+  reads on): unbounded in time, so not "one poll". But the gate only ever *removes* a step, in one
+  direction, never adds or reverses one, so the worst case is the trim held where it is: the same
+  state as every existing freeze (hold, window, stale room, ceiling), with the valve still
+  regulating on its own sensor. An offline valve is already frozen by `z_online`. No demand-age
+  guard is added: a shut valve legitimately reports an unchanged 0 % all night.
 
 **Operational.** The living room, office and bedroom night trims were reset by hand on 13.12 (living
 room +0.5, the seed; office and bedroom 0), because the windup had left them at −3, which would have
