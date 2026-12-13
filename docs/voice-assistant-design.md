@@ -274,7 +274,7 @@ verified by hand and written down as such.
 | P2 | screen satellites on VACA, areas set, two pipelines | tier-isolation tests green; each device answers for its own room |
 | P3 | the Echo Dot / Echo Plus decision (§5.2) and its rollout | operator's choice made and built |
 | P4 | announcements through Lara, quiet at night | morning briefing and reminders spoken in the right rooms |
-| P5 | Vornik integration: memory, briefings, mail, calendar (Vornik's slices H0 to H9; its H0 spike and this design's §14 check the same Home Assistant facts, on one dev container) | resume-a-topic works on a Lara-tier satellite; family tier verified unable; a private result never spoken in a living space; memory-answer latency measured |
+| P5 | **Superseded by `docs/vornik-household-design.md` (2026-12-14).** Was: Vornik integration: memory, briefings, mail, calendar (Vornik's slices H0 to H9; its H0 spike and this design's §14 check the same Home Assistant facts, on one dev container) | resume-a-topic works on a Lara-tier satellite; family tier verified unable; a private result never spoken in a living space; memory-answer latency measured |
 
 ## 13. Decisions for the operator
 
