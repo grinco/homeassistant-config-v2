@@ -33,7 +33,12 @@ the room's page. Lint C49 keeps every badge on a real page, limited to one user,
 area, with no duplicates.
 
 The settling is a native state trigger with `for:` and cannot be reached by `run.py`; it was checked
-live only.
+live only. The cases cover only which reading becomes the settled room (a room passes through; away,
+unknown, unavailable and empty clear it): `tests/climate/cases.py` "room shortcut:", 5 cases,
+2 mutations. The 30 s hold and the write to `input_text.room_<person>` are not covered by a test.
+
+**In production since 2026-12-13 (operator):** no longer a proof of concept. It still tracks one
+phone; adding a person means one trigger entity and one `phones` entry.
 
 ## Presence for Magic Areas
 

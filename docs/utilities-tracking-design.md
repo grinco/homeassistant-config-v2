@@ -278,14 +278,12 @@ The Tado hot cycle (`docs/hot-water.md`) runs a fixed weekly heating schedule. O
 tracked, it becomes possible to measure what the weekly cycle costs. Not in scope for the first
 pass.
 
-**Stale record.** `docs/hot-water.md` records the hot cycle as Saturday and Sunday 15:00–17:00.
-The operator's current Tado schedule is Saturday 17:00–20:00 and Sunday 18:00–21:00 at 65 °C.
-The record is out of date and should be updated when the operator next confirms the timetable.
+**Hot cycle times.** Saturday 17:00–20:00 and Sunday 18:00–21:00 at 65 °C, confirmed from the
+water heater's setpoint history on 12–13.12; `docs/hot-water.md` was corrected on 2026-12-13.
 
-The flush reminder exists already: two automations (`hot_water_flush_pipes_reminder_saturday`
-at 20:00 and `hot_water_flush_pipes_reminder_sunday` at 21:00, both on the end of the Tado
-window), each guarded so it does not fire while the hot water is off. They were created on
-2026-11-08 and have not been fired by hand.
+The flush reminder is one automation (`hot_water_flush_reminder`, merged on 2026-12-13 from a
+Saturday and a Sunday copy created 2026-11-08): 20:00 on Saturday and 21:00 on Sunday, at the end
+of each cycle, guarded so it does not fire while the hot water is off.
 
 ## Open
 
