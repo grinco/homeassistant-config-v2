@@ -767,3 +767,34 @@ What it changes:
 `tests/climate/wiring.py` (`bed_keeps_room`) fails if the bed sensor stops being keep-only in the
 Bedroom, leaves the area (keep-only works only on a sensor Magic Areas already tracks), or loses its
 presence device class.
+
+## The desk cube (2026-12-13)
+
+**Ask (operator).** Control the desk lamp (`light.h60b1`, Govee H60B1) without picking up the
+phone or standing up: brightness, colour, and on/off.
+
+**Choice.** An Aqara Magic Cube (original MFKZQ01LM, Zigbee2MQTT topic `zigbee2mqtt/MagicCube`)
+sits on the desk. The first setup used a community cube blueprint, which splits the cube into
+38+ events across four overlapping groups and publishes its own MQTT `number` helper. It was
+replaced the same night by a plain automation (`1797200000001`, "Office: desk cube controls the
+desk lamp"): one trigger and a choose block with five branches, and no helper entity or
+blueprint to maintain. The blueprint's helper device was removed.
+
+| Cube | Lamp |
+|---|---|
+| rotate right / left | brighter / dimmer, half a percent per degree, 5–50 % a move; rotating right also switches it on, rotating left does nothing while it is off |
+| flip 90° (any side) | on / off |
+| slide | next of eight colours (45° hue steps, wrapping back to red) |
+| flip 180° | next white: warm 2700 K → neutral 4000 K → cool 6000 K → warm |
+| tap (double knock) | bright neutral white (4000 K, 100 %) |
+
+Shake, fall and wake-up do nothing, so a knocked or dropped cube changes nothing. `mode: queued`
+(max 10, silent) applies a quick run of rotations in order without dropping any.
+
+**Alongside the desk automation.** "Office: desk lamps follow their desk" still switches the
+lamp on when the FP2 sees someone at the desk and off 5 minutes after they leave. It acts only on
+the zone's edges, so a lamp switched off with the cube while seated stays off until the next
+arrival.
+
+Tests: 13 cases in `tests/climate/cases.py` ("desk cube:"), 4 mutations. The cube's own payloads
+and the lamp's response are verified by hand.

@@ -1282,6 +1282,14 @@ BUGS = [
   lambda t: t.replace("p[1] | int(0) >= mx", "p[1] | int(0) > mx")),
  ("config: yesterday's ceiling is reported today", "expr", "trim_stuck",
   lambda t: t.replace("p[0] == now().strftime('%Y-%m-%d') and ", "")),
+ ("desk cube: no cap on a big turn", "expr2", "step",
+  lambda t: t.replace("[[s, 5] | max, 50] | min", "[s, 5] | max"), "1797200000001"),
+ ("desk cube: a small nudge does nothing", "expr2", "step",
+  lambda t: t.replace("[[s, 5] | max, 50] | min", "[s, 50] | min"), "1797200000001"),
+ ("desk cube: colours do not wrap", "expr2", "next_hue",
+  lambda t: t.replace(") % 360", ")"), "1797200000001"),
+ ("desk cube: white cycle stuck at warm", "expr2", "next_k",
+  lambda t: t.replace("{% elif k >= 3300 %}6000", "{% elif k >= 3300 %}2700"), "1797200000001"),
 ]
 
 print("MUTATION CHECK -- each row re-introduces a bug that actually shipped\n")
