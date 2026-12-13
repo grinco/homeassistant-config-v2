@@ -2536,6 +2536,38 @@ A(case("config: yesterday's ceiling is not reported today", "trim_stuck", "[]",
        {"rooms": [_ROOM_T]}, subs=dict(_TODAY, **{_MX: "'12'", _ST: "'2026-12-12 12'"}),
        finding="v6.12 round 3: midnight clears it"))
 
+# v6.14 (2026-12-13): a person resetting a trim restarts that zone's daily step count. On 13.12 the
+# living room and office reached the ceiling before v6.13 went live; their wound-up trims were reset
+# by hand at 12:55, but the count stayed at 12, so the trim stayed frozen and the configuration check
+# repeated "something is fighting it" all afternoon. Automation 1797100000001 clears the count when a
+# PERSON changes a trim helper; the radiator automation's own steps carry no user and never clear it.
+TRIM_RESET = "1797100000001"
+_TRF, _TRT, _TRU = "trigger.from_state.state", "trigger.to_state.state", "trigger.to_state.context.user_id"
+_TRC = "v6.14: a hand reset of a trim left the day's ceiling standing (13.12 false alert)"
+
+
+def trcase(name, expr, expect, subs, finding=_TRC):
+    return dict(name="trim reset: " + name, automation=TRIM_RESET, expr=expr, expect=expect, given={},
+                subs=subs, finding=finding)
+
+
+A(trcase("a person changing a trim restarts the count", "reset", "True",
+         {_TRF: "'-3.0'", _TRT: "'0.0'", _TRU: "'u1'"}))
+A(trcase("the radiator automation's own step does not", "reset", "False",
+         {_TRF: "'-2.5'", _TRT: "'-3.0'", _TRU: "none"},
+         finding=_TRC + "; a step that cleared its own count would disable the ceiling"))
+A(trcase("a restore after a restart does not", "reset", "False",
+         {_TRF: "'unavailable'", _TRT: "'0.5'", _TRU: "'u1'"}))
+A(trcase("a person re-saving the same value does not", "reset", "False",
+         {_TRF: "'0.5'", _TRT: "'0.5'", _TRU: "'u1'"}))
+A(trcase("a day trim names its zone's step log", "log", "input_text.climate_rad_trim_steps_office",
+         {"trigger.entity_id": "'input_number.climate_rad_trim_day_office'"}))
+A(trcase("a night trim names its zone's step log", "log", "input_text.climate_rad_trim_steps_living_room",
+         {"trigger.entity_id": "'input_number.climate_rad_trim_night_living_room'"}))
+A(trcase("the count restarts at today's zero", "cleared", "2026-12-13 0", _TODAY))
+A(case("config: a zone whose count was restarted is not reported", "trim_stuck", "[]",
+       {"rooms": [_ROOM_T]}, subs=dict(_TODAY, **{_MX: "'12'", _ST: "'2026-12-13 0'"}), finding=_TRC))
+
 
 # ---------------------------------------------------------------- v6: morning warm-up (2026-10-11)
 # Operator: "it's very pleasant to enter in the morning a room that has been also warmed by the AC

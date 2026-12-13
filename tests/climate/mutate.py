@@ -1290,6 +1290,16 @@ BUGS = [
   lambda t: t.replace(") % 360", ")"), "1797200000001"),
  ("desk cube: white cycle stuck at warm", "expr2", "next_k",
   lambda t: t.replace("{% elif k >= 3300 %}6000", "{% elif k >= 3300 %}2700"), "1797200000001"),
+ ("trim reset: the automation's own step clears its count (v6.14)", "expr2", "reset",
+  lambda t: t.replace("user_id is not none", "user_id is none or true"), "1797100000001"),
+ ("trim reset: a restore after a restart clears it (v6.14)", "expr2", "reset",
+  lambda t: t.replace("was | is_number and ", "").replace("(was | float)", "(was | float(0))"), "1797100000001"),
+ ("trim reset: re-saving the same value clears it (v6.14)", "expr2", "reset",
+  lambda t: t.replace(" and (was | float) != (now_v | float)", ""), "1797100000001"),
+ ("trim reset: a night trim misses its log (v6.14)", "expr2", "log",
+  lambda t: t.replace("(day|night)", "day"), "1797100000001"),
+ ("trim reset: the count restarts at 1 (v6.14)", "expr2", "cleared",
+  lambda t: t.replace("}} 0", "}} 1"), "1797100000001"),
 ]
 
 print("MUTATION CHECK -- each row re-introduces a bug that actually shipped\n")
