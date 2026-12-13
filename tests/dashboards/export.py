@@ -142,6 +142,10 @@ RESOLVED_TITLES = (
     "Climate humidity 30min kid1", "Climate humidity 30min kid2",
     "Climate mould living room", "Climate mould office", "Climate mould corridor", "Climate mould bedroom",
     "Climate mould kid1", "Climate mould kid2", "Climate mould bathroom",
+    # v6.9 drift check; v6.12 (2026-12-13) closet and kitchen from their valves, shower mould
+    "Climate valve offset drift",
+    "Climate temp closet", "Climate humidity closet", "Climate temp kitchen", "Climate humidity kitchen",
+    "Climate mould closet", "Climate mould kitchen", "Climate mould shower",
     # docs/humidity-and-airing.md (2026-12-02)
     "Climate absolute humidity living room", "Climate absolute humidity office", "Climate absolute humidity bedroom", "Climate absolute humidity kid1", "Climate absolute humidity kid2",
     "Climate humidity rate living room", "Climate humidity rate office", "Climate humidity rate bedroom", "Climate humidity rate kid1", "Climate humidity rate kid2",

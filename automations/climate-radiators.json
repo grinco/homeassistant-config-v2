@@ -472,21 +472,21 @@
       ],
       "then": [
        {
-        "action": "input_number.set_value",
-        "target": {
-         "entity_id": "{{ r.trim_night if night else r.trim_day }}"
-        },
-        "data": {
-         "value": "{{ trim_new }}"
-        }
-       },
-       {
         "action": "input_text.set_value",
         "target": {
          "entity_id": "{{ r.trim_steps }}"
         },
         "data": {
          "value": "{{ trim_log }}"
+        }
+       },
+       {
+        "action": "input_number.set_value",
+        "target": {
+         "entity_id": "{{ r.trim_night if night else r.trim_day }}"
+        },
+        "data": {
+         "value": "{{ trim_new }}"
         }
        }
       ]

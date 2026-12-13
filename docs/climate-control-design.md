@@ -3509,3 +3509,13 @@ were x higher, so both of that zone's trims were seeded at +x (kid 1 +2.0, livin
 changed for the valve at the switch-over, and the trim refines from there instead of re-learning 2 °C
 from 0 over three hours.
 
+**Companion review (2026-12-13), nothing blocking; four fixed.** (1) The step log is now written
+*before* the trim: the two writes are separate actions, and trim-first under-counts the daily ceiling
+on a partial run (log-first refuses one step instead); `wiring.py` `trim_log_before_step` pins the
+order. (2) `radiator_trim`'s untrimmed-zone check sees only the AC rooms in the config check's
+`rooms`: a new AC room goes there too (stated in the docstring). (3) The drift sensor still exists;
+the export's curated title list never named it, so a re-export had dropped it from
+`resolved-sensors.json`. It is listed now, with the new closet, kitchen and shower sensors. (4) The
+5 °C clamp on the sent value and the mirrored "one step short of −3" now have cases, and the clamp a
+mutation.
+

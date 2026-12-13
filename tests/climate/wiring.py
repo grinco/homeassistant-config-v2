@@ -1106,6 +1106,9 @@ def radiator_trim(zones=None, rooms=None, exists=None):
     A zone with a room sensor but no trim helper would render the trim from `unknown` (0) and never
     step; two zones sharing a trim would make one learn the other's error; an AC room reading a
     different trim from its zone would re-raise the valve-above-target warning on every trim.
+
+    The untrimmed-zone check only sees AC rooms listed in the configuration check's `rooms`: a new
+    AC room must be added there too, or its zone can go untrimmed unnoticed (review 2026-12-13).
     """
     if zones is None:
         import yaml
@@ -1164,6 +1167,51 @@ def radiator_trim_selftest():
         out.append("does not catch an AC room that reads no trim for a trimmed zone")
     if not radiator_trim([{"name": "R", "zone": "climate.r"}], [{"name": "R"}], ok):
         out.append("does not catch an AC room's zone left untrimmed")
+    return out
+
+
+def trim_log_before_step(rads=None):
+    """v6.12 review (2026-12-13, companion finding 1): the step log is written BEFORE the trim.
+
+    The two writes are separate actions. Log first, a partial run over-counts: one step refused
+    later, never an extra one. Trim first, it under-counts the daily ceiling - the very signal the
+    ceiling exists to raise. Returns a list of problems.
+    """
+    if rads is None:
+        import yaml
+        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+            rads = {str(a.get("id")): a for a in yaml.safe_load(fh)}.get(RADIATORS_ID)
+    if rads is None:
+        return ["radiators %s not found" % RADIATORS_ID]
+    out, found = [], 0
+    for branch in _walk(rads.get("actions") or []):
+        seq = branch.get("then")
+        if not isinstance(seq, list):
+            continue
+        kinds = [("log" if "r.trim_steps" in str(a.get("target")) else
+                  "trim" if "r.trim_day" in str(a.get("target")) or "r.trim_night" in str(a.get("target")) else None)
+                 for a in seq if isinstance(a, dict)]
+        if "trim" in kinds or "log" in kinds:
+            found += 1
+            if "log" not in kinds or "trim" not in kinds:
+                out.append("a branch writes the trim or its log but not both")
+            elif kinds.index("log") > kinds.index("trim"):
+                out.append("the trim is written before its step log: a partial run under-counts the daily ceiling")
+    if found != 1:
+        out.append("the trim and its log must be written in exactly one branch (found %d)" % found)
+    return out
+
+
+def trim_log_before_step_selftest():
+    log = {"action": "input_text.set_value", "target": {"entity_id": "{{ r.trim_steps }}"}}
+    trim = {"action": "input_number.set_value", "target": {"entity_id": "{{ r.trim_night if night else r.trim_day }}"}}
+    out = []
+    if trim_log_before_step({"actions": [{"if": [], "then": [log, trim]}]}):
+        out.append("flags the log written first")
+    if not trim_log_before_step({"actions": [{"if": [], "then": [trim, log]}]}):
+        out.append("does not catch the trim written first")
+    if not trim_log_before_step({"actions": [{"if": [], "then": [trim]}]}):
+        out.append("does not catch a trim with no log")
     return out
 
 
@@ -2054,6 +2102,13 @@ def main():
     if rt:
         return 1
     print("  every trimmed zone has its own room sensor, connectivity, day and night trims and step log; the config check reads the same")
+
+    tl = ["self-test: " + w for w in trim_log_before_step_selftest()] or trim_log_before_step()
+    for p in tl:
+        print("  TRIM LOG        %s" % p)
+    if tl:
+        return 1
+    print("  the step log is written before the trim, so a partial run over-counts the ceiling")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:

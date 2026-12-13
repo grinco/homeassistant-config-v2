@@ -1246,6 +1246,8 @@ BUGS = [
   lambda t: t.replace("rad_target | float(0) + trim_new | float(0)", "rad_target | float(0)"), "1790300000001"),
  ('trim: no valve ceiling', "expr2", 'want',
   lambda t: t.replace("25] | min", "26] | min"), "1790300000001"),
+ ('trim: no valve floor', "expr2", 'want',
+  lambda t: t.replace("5] | max", "4] | max"), "1790300000001"),
  ('trim: an off zone is trimmed into a temperature', "expr2", 'want',
   lambda t: t.replace("{% if trimmable %}", "{% if true %}"), "1790300000001"),
  ('trim: away is trimmed', "expr2", 'trimmable',

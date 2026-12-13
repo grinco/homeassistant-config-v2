@@ -2413,6 +2413,8 @@ A(tcase("trim: a step 30 min after the last", "trim_dir", "0.5", {"room_t": 19.0
 A(tcase("trim: no windup above +3", "trim_dir", "0", {"room_t": 19.0, "trim_now": 3.0}))
 A(tcase("trim: no windup below -3", "trim_dir", "0", {"room_t": 21.0, "trim_now": -3.0}))
 A(tcase("trim: one step short of +3 still steps", "trim_dir", "0.5", {"room_t": 19.0, "trim_now": 2.5}))
+A(tcase("trim: one step short of -3 still steps", "trim_dir", "-0.5", {"room_t": 21.0, "trim_now": -2.5},
+        finding="v6.12 review 2026-12-13: the windup guard, mirrored"))
 A(tcase("trim: frozen by a person's hold", "trim_dir", "0", {"room_t": 19.0, "hold_active": True}))
 A(tcase("trim: frozen while the window is open", "trim_dir", "0", {"room_t": 19.0, "z_window": True}))
 A(tcase("trim: frozen while the valve is offline", "trim_dir", "0", {"room_t": 19.0, "z_online": False}))
@@ -2441,6 +2443,8 @@ A(tcase("trim: an untrimmable zone has no trim", "trim_new", "0", {"trim_now": 2
 A(tcase("trim: the valve is sent target plus trim", "want", "21.5", {"rad_target": 20.0, "trim_new": 1.5}))
 A(tcase("trim: a negative trim lowers the valve", "want", "18.5", {"rad_target": 20.0, "trim_new": -1.5}))
 A(tcase("trim: target plus trim is clamped to the valve's 25 C", "want", "25.0", {"rad_target": 24.0, "trim_new": 3.0}))
+A(tcase("trim: target plus trim is clamped to the valve's 5 C", "want", "5.0", {"rad_target": 7.0, "trim_new": -3.0},
+        finding="v6.12 review 2026-12-13: the lower clamp was unpinned"))
 A(tcase("trim: away sends the pet floor untrimmed", "want", "18.0",
         {"rad_target": 18.0, "trim_new": 0, "trimmable": False}, finding="v6.12: away uses no trim"))
 A(tcase("trim: off is still off", "want", "off", {"rad_target": "off", "trim_new": 0, "trimmable": False}))
