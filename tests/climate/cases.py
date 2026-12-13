@@ -5215,3 +5215,44 @@ for _c in CASES:
     _t = {BED: BED_TADO, K1_T: K1_TADO, K2_T: K2_TADO}.get(_c.get("sensor"))
     if _t and _t not in (_c.get("subs") or {}):
         _c["subs"][_t] = "0.0"
+
+
+# ---------------------------------------------------------------- desk cube (2026-12-13)
+# Operator: control the desk lamp's brightness, colour and on/off without the phone or standing up.
+# The Aqara cube's MQTT actions drive light.h60b1 directly: rotate = brightness by the angle turned,
+# flip90 = on/off, slide = next colour, flip180 = next white, tap = bright neutral white.
+CUBE = "1797200000001"
+_CA = "trigger.payload_json.action_angle"
+_CUBE = "2026-12-13 operator: desk lamp from the cube"
+
+
+def cube(name, expr, expect, subs, finding=_CUBE):
+    return dict(name="desk cube: " + name, automation=CUBE, expr=expr, expect=expect, given={},
+                subs=subs, finding=finding)
+
+
+A(cube("a quarter turn right brightens by 45 %", "step", "45", {_CA: "90.0"}))
+A(cube("a quarter turn left dims by 45 %", "step", "-45", {_CA: "-90.0"}))
+A(cube("a small nudge still moves 5 %", "step", "5", {_CA: "4.0"}))
+A(cube("a small nudge left still moves 5 %", "step", "-5", {_CA: "-4.0"}))
+A(cube("a full turn is capped at 50 %", "step", "50", {_CA: "200.0"}))
+A(cube("a missing angle does nothing", "step", "0", {_CA: "none"}))
+_CM, _HS, _CK = "state_attr(lamp, 'color_mode')", "state_attr(lamp, 'hs_color')", "state_attr(lamp, 'color_temp_kelvin')"
+A(cube("from white, slide starts at red", "next_hue", "0", {_CM: "'color_temp'", _HS: "[27.0, 19.2]"}))
+A(cube("slide moves to the next of eight colours", "next_hue", "135", {_CM: "'rgb'", _HS: "[100.0, 80.0]"}))
+A(cube("slide wraps from the last colour to red", "next_hue", "0", {_CM: "'rgb'", _HS: "[315.0, 80.0]"}))
+A(cube("from colour, flip180 goes to warm white", "next_k", "2700", {_CM: "'rgb'", _CK: "none"}))
+A(cube("warm white flips to neutral", "next_k", "4000", {_CM: "'color_temp'", _CK: "2700"}))
+A(cube("neutral flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "4000"}))
+A(cube("cool flips back to warm", "next_k", "2700", {_CM: "'color_temp'", _CK: "6000"}))
+# Review 2026-12-13 (PR #137): a colour mode with no hue reported, and the white-cycle thresholds straddled.
+A(cube("a colour mode with no hue reported starts at red", "next_hue", "0", {_CM: "'rgb'", _HS: "none"},
+       finding=_CUBE + "; review I5"))
+A(cube("4999 K counts as neutral and flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "4999"},
+       finding=_CUBE + "; review I6"))
+A(cube("5000 K counts as cool and flips to warm", "next_k", "2700", {_CM: "'color_temp'", _CK: "5000"},
+       finding=_CUBE + "; review I6"))
+A(cube("3299 K counts as warm and flips to neutral", "next_k", "4000", {_CM: "'color_temp'", _CK: "3299"},
+       finding=_CUBE + "; review I6"))
+A(cube("3300 K counts as neutral and flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "3300"},
+       finding=_CUBE + "; review I6"))

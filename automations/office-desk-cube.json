@@ -1,0 +1,132 @@
+{
+ "id": "1797200000001",
+ "alias": "Office: desk cube controls the desk lamp",
+ "description": "Operator 2026-12-13: control Vadim's desk lamp (light.h60b1) without the phone or standing up. Aqara cube (Zigbee2MQTT, zigbee2mqtt/MagicCube). ROTATE right/left = brighter/dimmer by the angle turned (half a percent per degree, 5-50 % a move; rotating right also switches it on). FLIP 90 = on/off. SLIDE = next of eight colours (45 deg hue steps). FLIP 180 = next white (warm 2700 / neutral 4000 / cool 6000 K). TAP (double knock) = bright neutral white. Shake, fall and wake-up do nothing. The office desk-presence automation still switches the lamp on when you sit down and off 5 min after you leave. Tests: tests/climate/cases.py 'desk cube:'.",
+ "triggers": [
+  {
+   "trigger": "mqtt",
+   "topic": "zigbee2mqtt/MagicCube",
+   "value_template": "{{ value_json.action | default('') }}"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "template",
+   "value_template": "{{ trigger.payload_json is defined and trigger.payload_json.action | default('') in ['rotate_right', 'rotate_left', 'flip90', 'flip180', 'slide', 'tap'] }}"
+  }
+ ],
+ "actions": [
+  {
+   "variables": {
+    "lamp": "light.h60b1",
+    "act": "{{ trigger.payload_json.action }}",
+    "step": "{% set a = trigger.payload_json.action_angle | float(0) %}{% set s = (a * 0.5) | round(0) | int %}{% if s == 0 %}0{% elif s > 0 %}{{ [[s, 5] | max, 50] | min }}{% else %}{{ [[s, -5] | min, -50] | max }}{% endif %}",
+    "next_hue": "{% set hs = state_attr(lamp, 'hs_color') %}{% if state_attr(lamp, 'color_mode') in ['rgb', 'hs', 'xy'] and hs %}{{ (((hs[0] / 45) | round(0) | int + 1) * 45) % 360 }}{% else %}0{% endif %}",
+    "next_k": "{% set k = state_attr(lamp, 'color_temp_kelvin') | int(0) %}{% if state_attr(lamp, 'color_mode') != 'color_temp' or k >= 5000 %}2700{% elif k >= 3300 %}6000{% else %}4000{% endif %}"
+   }
+  },
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ act == 'rotate_right' or (act == 'rotate_left' and is_state(lamp, 'on')) }}"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.h60b1"
+       },
+       "data": {
+        "brightness_step_pct": "{{ step | int }}"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ act == 'flip90' }}"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.toggle",
+       "target": {
+        "entity_id": "light.h60b1"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ act == 'slide' }}"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.h60b1"
+       },
+       "data": {
+        "hs_color": [
+         "{{ next_hue | int }}",
+         85
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ act == 'flip180' }}"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.h60b1"
+       },
+       "data": {
+        "color_temp_kelvin": "{{ next_k | int }}"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ act == 'tap' }}"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.h60b1"
+       },
+       "data": {
+        "color_temp_kelvin": 4000,
+        "brightness_pct": 100
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "mode": "queued",
+ "max": 10,
+ "max_exceeded": "silent"
+}
