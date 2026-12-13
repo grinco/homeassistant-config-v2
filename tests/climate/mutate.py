@@ -1282,6 +1282,10 @@ BUGS = [
   lambda t: t.replace("p[1] | int(0) >= mx", "p[1] | int(0) > mx")),
  ("config: yesterday's ceiling is reported today", "expr", "trim_stuck",
   lambda t: t.replace("p[0] == now().strftime('%Y-%m-%d') and ", "")),
+ ("room shortcut: an away phone keeps a room badge", "expr2", "room",
+  lambda t: t.replace("'not_home', ", ""), "1792400000020"),
+ ("room shortcut: an unavailable matcher is settled as a room", "expr2", "room",
+  lambda t: t.replace("'unavailable', ", ""), "1792400000020"),
 ]
 
 print("MUTATION CHECK -- each row re-introduces a bug that actually shipped\n")

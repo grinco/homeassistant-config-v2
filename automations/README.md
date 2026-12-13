@@ -314,6 +314,13 @@ Tado schedules, so `tests/tado/export.py` reads it from the Tado API. The script
 own device login, because Tado's refresh tokens rotate and borrowing Home Assistant's would log
 the integration out. Run it after changing the schedule in the app. Reasoning: `docs/hot-water.md`.
 
+## `hot-water-flush-reminder.json`
+
+After the twice-weekly 65 °C legionella cycle, a push to run every hot tap: Saturday 20:00 and
+Sunday 21:00, evenings on purpose (someone is home), skipped while the hot water is off. One
+automation with two time triggers, each paired with its weekday in an `or` condition; merged
+from a Saturday and a Sunday copy on 2026-12-13. Reasoning: `docs/hot-water.md`.
+
 ## Pushes kept in HA, and the arm offer answered both ways (2026-11-24)
 
 - `house-push-mirror.json`: every `notify.mobile_app_*` call is copied to a persistent notification

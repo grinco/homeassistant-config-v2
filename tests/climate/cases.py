@@ -5183,3 +5183,22 @@ for _c in CASES:
     _t = {BED: BED_TADO, K1_T: K1_TADO, K2_T: K2_TADO}.get(_c.get("sensor"))
     if _t and _t not in (_c.get("subs") or {}):
         _c["subs"][_t] = "0.0"
+
+
+# ---------------------------------------------------------------- room shortcut (promoted 2026-12-13)
+# Automation 1792400000020 copies each phone's matched room into input_text.room_<name> once it has held
+# 30 s; the Home header's room badges read that helper. Operator 2026-12-13: in production.
+SHORTCUT = "1792400000020"
+_SC = "2026-12-13 operator: room shortcut promoted from POC to production"
+
+
+def shortcut(name, expect, area, finding=_SC):
+    return dict(name="room shortcut: " + name, automation=SHORTCUT, expr="room", expect=expect,
+                given={"area": area}, subs={}, finding=finding)
+
+
+A(shortcut("a matched room is settled as is", "Office", "Office"))
+A(shortcut("a phone that is away clears the room", "", "not_home"))
+A(shortcut("an unavailable matcher clears the room", "", "unavailable"))
+A(shortcut("an unknown matcher clears the room", "", "unknown"))
+A(shortcut("too few proxies heard (empty) clears the room", "", ""))

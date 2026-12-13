@@ -1,0 +1,77 @@
+{
+ "id": "hot_water_flush_reminder",
+ "alias": "Hot water: flush pipes reminder",
+ "description": "Tado legionella cycle runs Saturday and Sunday 15:00-17:00 at 65 C (Tado app schedule since 2026-10-21). The reminder is at 20:00 on Saturday and 21:00 on Sunday on purpose (operator 2026-12-11): evenings are when someone is home to run the taps. Skipped while the hot water is off. 2026-12-13: merged from the separate Saturday and Sunday automations (same action, different day and time).",
+ "triggers": [
+  {
+   "trigger": "time",
+   "at": "20:00:00",
+   "id": "sat_end"
+  },
+  {
+   "trigger": "time",
+   "at": "21:00:00",
+   "id": "sun_end"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "or",
+   "conditions": [
+    {
+     "condition": "and",
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "sat_end"
+      },
+      {
+       "condition": "time",
+       "weekday": [
+        "sat"
+       ]
+      }
+     ]
+    },
+    {
+     "condition": "and",
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "sun_end"
+      },
+      {
+       "condition": "time",
+       "weekday": [
+        "sun"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "condition": "not",
+   "conditions": [
+    {
+     "condition": "state",
+     "entity_id": "water_heater.hot_water_hot_water",
+     "state": "off"
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "action": "notify.mobile_app_vadims_iphone_17",
+   "data": {
+    "title": "Flush the pipes",
+    "message": "Hot cycle is done. Run every hot tap and the shower on full hot for 2-3 minutes.",
+    "data": {
+     "tag": "hot_water_flush"
+    }
+   }
+  }
+ ],
+ "mode": "single"
+}

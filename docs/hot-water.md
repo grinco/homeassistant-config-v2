@@ -96,6 +96,9 @@ The rules followed, after the German DVGW W551 guidance:
 2. **Flush the pipes right after.** Run every hot tap and shower on full hot for 2–3 minutes,
    so that 60 °C+ water passes through the pipes and fittings. Legionella lives there too, not
    only in the tank.
+   A push reminds Vadim at 20:00 on Saturday and 21:00 on Sunday, skipped while the hot water is
+   off (`automations/hot-water-flush-reminder.json`; one automation since 2026-12-13, merged from
+   a Saturday and a Sunday copy).
 3. **Run rarely used taps weekly**, and descale the shower heads every few months: the biofilm
    in limescale shelters bacteria from heat.
 
