@@ -1096,6 +1096,77 @@ def hot_water_shock_hold():
     return []
 
 
+TRIM_KEYS = ("room", "conn", "trim_day", "trim_night", "trim_steps")
+
+
+def radiator_trim(zones=None, rooms=None, exists=None):
+    """v6.12: a trimmed zone names all of its trim inputs, each exists, none is shared, and the
+    configuration check reads the same trims for the AC room of the same name.
+
+    A zone with a room sensor but no trim helper would render the trim from `unknown` (0) and never
+    step; two zones sharing a trim would make one learn the other's error; an AC room reading a
+    different trim from its zone would re-raise the valve-above-target warning on every trim.
+    """
+    if zones is None:
+        import yaml
+        autos = yaml.safe_load(io.open(harness.AUTOMATIONS, encoding="utf-8"))
+        by_id = {str(a.get("id")): a for a in autos}
+        zones = by_id[RADIATORS_ID]["actions"][0]["variables"]["zones"]
+        rooms = by_id[harness.AUTOMATION_ID]["actions"][0]["variables"]["rooms"]
+    out = []
+    trimmed = [z for z in zones if any(z.get(k) for k in TRIM_KEYS)]
+    for z in trimmed:
+        for k in TRIM_KEYS:
+            if not z.get(k):
+                out.append("radiator zone %s: trimmed but has no %s" % (z.get("name"), k))
+        if z.get("trim_day") and z.get("trim_day") == z.get("trim_night"):
+            out.append("radiator zone %s: day and night share one trim" % z.get("name"))
+    for k in ("trim_day", "trim_night", "trim_steps"):
+        vals = [z.get(k) for z in trimmed if z.get(k)]
+        out += ["%s %s is used by more than one zone" % (k, v) for v in sorted({v for v in vals if vals.count(v) > 1})]
+    ids = sorted({z.get(k) for z in trimmed for k in TRIM_KEYS if z.get(k)})
+    if exists is None:
+        exists = {eid for eid, res in probe(ids) if res == "ok"}
+    out += ["%s does not exist" % e for e in ids if e not in exists]
+    zone_names = {z.get("name") for z in zones}
+    for r in rooms or []:
+        if r.get("name") in zone_names and r.get("name") not in {z.get("name") for z in trimmed}:
+            out.append("radiator zone %s has an AC room (a resolved room sensor) but is not trimmed" % r.get("name"))
+    by_name = {z.get("name"): z for z in trimmed}
+    for r in rooms or []:
+        z = by_name.get(r.get("name"))
+        for k in ("trim_day", "trim_night", "trim_steps"):
+            if (z or {}).get(k) != r.get(k) and (z or r.get(k)):
+                out.append("AC room %s reads %s %r but its zone uses %r" % (r.get("name"), k, r.get(k), (z or {}).get(k)))
+    return out
+
+
+def radiator_trim_selftest():
+    """Must catch a missing key, a shared trim, a missing entity and an AC room out of step."""
+    z = {"name": "R", "room": "sensor.r", "conn": "binary_sensor.c", "trim_day": "input_number.d",
+         "trim_night": "input_number.n", "trim_steps": "input_text.s"}
+    room = {"name": "R", "trim_day": "input_number.d", "trim_night": "input_number.n", "trim_steps": "input_text.s"}
+    ok = set(z.values()) - {"R"}
+    out = []
+    if radiator_trim([z], [room], ok):
+        out.append("flags a clean zone")
+    if not radiator_trim([dict(z, conn="")], [room], ok):
+        out.append("does not catch a trimmed zone without its connectivity")
+    if not radiator_trim([z, dict(z, name="Q")], [room], ok):
+        out.append("does not catch two zones sharing a trim")
+    if not radiator_trim([dict(z, trim_night="input_number.d")], [dict(room, trim_night="input_number.d")], ok):
+        out.append("does not catch day and night sharing a trim")
+    if not radiator_trim([z], [room], ok - {"sensor.r"}):
+        out.append("does not catch a room sensor that does not exist")
+    if not radiator_trim([z], [dict(room, trim_day="input_number.x")], ok):
+        out.append("does not catch an AC room reading another trim")
+    if not radiator_trim([z], [{"name": "R"}], ok):
+        out.append("does not catch an AC room that reads no trim for a trimmed zone")
+    if not radiator_trim([{"name": "R", "zone": "climate.r"}], [{"name": "R"}], ok):
+        out.append("does not catch an AC room's zone left untrimmed")
+    return out
+
+
 def radiator_hold_is_a_persons():
     """Only a hand on the valve writes the radiator hold helper.
 
@@ -1976,6 +2047,13 @@ def main():
     if rh_problems:
         return 1
     print("  only a hand on the valve holds a radiator; HA's own settle never blocks its next command")
+
+    rt = ["self-test: " + w for w in radiator_trim_selftest()] or radiator_trim()
+    for p in rt:
+        print("  RADIATOR TRIM   %s" % p)
+    if rt:
+        return 1
+    print("  every trimmed zone has its own room sensor, connectivity, day and night trims and step log; the config check reads the same")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:

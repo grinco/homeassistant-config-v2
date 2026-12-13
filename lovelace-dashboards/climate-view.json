@@ -72,7 +72,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "{% set ns2 = namespace(dead=[], m6=[]) %}{% set rr = [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% for n, s in rr %}{% if states('sensor.climate_temp_' ~ s) in ['unknown','unavailable'] and (now() - states['sensor.climate_temp_' ~ s].last_changed).total_seconds() > 600 %}{% set ns2.dead = ns2.dead + [n] %}{% endif %}{% endfor %}{% set night = is_state('binary_sensor.lighting_night','on') %}{% for n, s, tw in [('Bedroom','bedroom','climate.bedroom_trv_bedroom_trv'),('Kids room 1','kid1','climate.kid1_room_trv_kid1_room_trv'),('Kids room 2','kid2','climate.kid2_room_trv_kid2_room_trv')] %}{% set sp = state_attr(tw,'temperature') | float(0) %}{% set at = (states('input_number.climate_target_night_' ~ s) if night else states('input_number.climate_target_day_' ~ s)) | float(20) %}{% if sp > at %}{% set ns2.m6 = ns2.m6 + [n] %}{% endif %}{% endfor %}{% set tv = states('input_number.climate_trv_sensor_offset') | float(0) %}{% set aco = states('input_number.climate_ac_sensor_offset') | float(-2) %}{% set upt = now().timestamp() - (state_attr('input_datetime.climate_ha_started','timestamp') | float(0)) %}{% if ns2.dead %}🛰️ **No temperature reading: {{ ns2.dead | join(', ') }}**\n\n{% endif %}{% if (tv | abs) > 3 or aco < -3.5 %}⚠️ **Sensor calibration looks wrong**\n\n{% endif %}{% if ns2.m6 %}♨️ **Radiator above target: {{ ns2.m6 | join(', ') }}**\n\n{% endif %}{% if upt > 34560000 %}⚠️ **Restart stamp is stale**\n\n{% endif %}{% set b = states('input_number.climate_breaker_threshold') | int(3) %}{% set rooms = [('Living room','counter.climate_fail_living_room','input_datetime.climate_manual_until_living_room'),('Office','counter.climate_fail_office','input_datetime.climate_manual_until_office'),('Bedroom','counter.climate_fail_bedroom','input_datetime.climate_manual_until_bedroom'),('Kids room 1','counter.climate_fail_kid1','input_datetime.climate_manual_until_kid1'),('Kids room 2','counter.climate_fail_kid2','input_datetime.climate_manual_until_kid2')] %}{% set ns = namespace(bad=[], held=[]) %}{% for n, c, m in rooms %}{% if states(c) | int(0) >= b %}{% set ns.bad = ns.bad + [n] %}{% endif %}{% set t = state_attr(m,'timestamp') %}{% if t and now().timestamp() < t %}{% set ns.held = ns.held + [n] %}{% endif %}{% endfor %}{% set hbo = states('input_number.climate_heat_below_outdoor') | float(17) %}{% set cao = states('input_number.climate_cool_above_outdoor') | float(20) %}{% if ns.bad %}🔌 **Not responding: {{ ns.bad | join(', ') }}**\n\n{% endif %}{% if ns.held %}✋ **Manual hold: {{ ns.held | join(', ') }}**\n\n{% endif %}{% if hbo >= cao %}⚠️ **House band inverted** ({{ hbo }} / {{ cao }})\n\n{% endif %}{% if is_state('input_boolean.climate_safety_always','off') %}⚠️ **Safety limits are OFF**\n\n{% endif %}{% if not ns.bad and not ns.held and hbo < cao and is_state('input_boolean.climate_safety_always','on') %}All five units responding · no manual holds · safety limits on.{% endif %}"
+     "content": "{% set ns2 = namespace(dead=[], m6=[]) %}{% set rr = [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% for n, s in rr %}{% if states('sensor.climate_temp_' ~ s) in ['unknown','unavailable'] and (now() - states['sensor.climate_temp_' ~ s].last_changed).total_seconds() > 600 %}{% set ns2.dead = ns2.dead + [n] %}{% endif %}{% endfor %}{% set night = is_state('binary_sensor.lighting_night','on') %}{% for n, s, tw in [('Bedroom','bedroom','climate.bedroom_trv_bedroom_trv'),('Kids room 1','kid1','climate.kid1_room_trv_kid1_room_trv'),('Kids room 2','kid2','climate.kid2_room_trv_kid2_room_trv')] %}{% set sp = state_attr(tw,'temperature') | float(0) %}{% set at = (states('input_number.climate_target_night_' ~ s) if night else states('input_number.climate_target_day_' ~ s)) | float(20) %}{% set tr = states('input_number.climate_rad_trim_' ~ ('night_' if night else 'day_') ~ s) | float(0) %}{% if sp > at + tr %}{% set ns2.m6 = ns2.m6 + [n] %}{% endif %}{% endfor %}{% set tv = states('input_number.climate_trv_sensor_offset') | float(0) %}{% set aco = states('input_number.climate_ac_sensor_offset') | float(-2) %}{% set upt = now().timestamp() - (state_attr('input_datetime.climate_ha_started','timestamp') | float(0)) %}{% if ns2.dead %}🛰️ **No temperature reading: {{ ns2.dead | join(', ') }}**\n\n{% endif %}{% if (tv | abs) > 3 or aco < -3.5 %}⚠️ **Sensor calibration looks wrong**\n\n{% endif %}{% if ns2.m6 %}♨️ **Radiator above target: {{ ns2.m6 | join(', ') }}**\n\n{% endif %}{% if upt > 34560000 %}⚠️ **Restart stamp is stale**\n\n{% endif %}{% set b = states('input_number.climate_breaker_threshold') | int(3) %}{% set rooms = [('Living room','counter.climate_fail_living_room','input_datetime.climate_manual_until_living_room'),('Office','counter.climate_fail_office','input_datetime.climate_manual_until_office'),('Bedroom','counter.climate_fail_bedroom','input_datetime.climate_manual_until_bedroom'),('Kids room 1','counter.climate_fail_kid1','input_datetime.climate_manual_until_kid1'),('Kids room 2','counter.climate_fail_kid2','input_datetime.climate_manual_until_kid2')] %}{% set ns = namespace(bad=[], held=[]) %}{% for n, c, m in rooms %}{% if states(c) | int(0) >= b %}{% set ns.bad = ns.bad + [n] %}{% endif %}{% set t = state_attr(m,'timestamp') %}{% if t and now().timestamp() < t %}{% set ns.held = ns.held + [n] %}{% endif %}{% endfor %}{% set hbo = states('input_number.climate_heat_below_outdoor') | float(17) %}{% set cao = states('input_number.climate_cool_above_outdoor') | float(20) %}{% if ns.bad %}🔌 **Not responding: {{ ns.bad | join(', ') }}**\n\n{% endif %}{% if ns.held %}✋ **Manual hold: {{ ns.held | join(', ') }}**\n\n{% endif %}{% if hbo >= cao %}⚠️ **House band inverted** ({{ hbo }} / {{ cao }})\n\n{% endif %}{% if is_state('input_boolean.climate_safety_always','off') %}⚠️ **Safety limits are OFF**\n\n{% endif %}{% if not ns.bad and not ns.held and hbo < cao and is_state('input_boolean.climate_safety_always','on') %}All five units responding · no manual holds · safety limits on.{% endif %}"
     },
     {
      "type": "heading",
@@ -160,6 +160,30 @@
     {
      "type": "custom:button-card",
      "template": "vg_meter",
+     "entity": "sensor.climate_mould_kitchen",
+     "name": "Kitchen",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "tap_action": {
+      "action": "more-info"
+     },
+     "variables": {
+      "max": 100,
+      "tint": "blue"
+     },
+     "styles": {
+      "icon": [
+       {
+        "color": "blue"
+       }
+      ]
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_meter",
      "entity": "sensor.climate_mould_living_room",
      "name": "Living room",
      "grid_options": {
@@ -185,7 +209,7 @@
      "type": "custom:button-card",
      "template": "vg_meter",
      "entity": "sensor.climate_mould_office",
-     "name": "Guest room",
+     "name": "Office",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -257,7 +281,7 @@
      "type": "custom:button-card",
      "template": "vg_meter",
      "entity": "sensor.climate_mould_kid1",
-     "name": "Kids room 1’ room",
+     "name": "Kids room 1",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -281,7 +305,7 @@
      "type": "custom:button-card",
      "template": "vg_meter",
      "entity": "sensor.climate_mould_kid2",
-     "name": "Kids room 2’s room",
+     "name": "Kids room 2",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -306,6 +330,54 @@
      "template": "vg_meter",
      "entity": "sensor.climate_mould_bathroom",
      "name": "Bathroom",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "tap_action": {
+      "action": "more-info"
+     },
+     "variables": {
+      "max": 100,
+      "tint": "blue"
+     },
+     "styles": {
+      "icon": [
+       {
+        "color": "blue"
+       }
+      ]
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_meter",
+     "entity": "sensor.climate_mould_closet",
+     "name": "Closet",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "tap_action": {
+      "action": "more-info"
+     },
+     "variables": {
+      "max": 100,
+      "tint": "blue"
+     },
+     "styles": {
+      "icon": [
+       {
+        "color": "blue"
+       }
+      ]
+     }
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_meter",
+     "entity": "sensor.climate_mould_shower",
+     "name": "Shower",
      "grid_options": {
       "columns": 6,
       "rows": 1
@@ -465,7 +537,7 @@
      "card_param": "cards",
      "show_empty": false,
      "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'lower_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'lower_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
      },
      "grid_options": {
       "columns": "full"
@@ -493,7 +565,7 @@
      "card_param": "cards",
      "show_empty": false,
      "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'upper_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'upper_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
      },
      "grid_options": {
       "columns": "full"
@@ -1160,7 +1232,7 @@
      "card_param": "entities",
      "show_empty": false,
      "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','temperature') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','temperature') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
      },
      "grid_options": {
       "columns": "full"
@@ -1200,7 +1272,7 @@
      "card_param": "entities",
      "show_empty": false,
      "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','humidity') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','humidity') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
      },
      "grid_options": {
       "columns": "full"

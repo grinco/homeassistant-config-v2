@@ -503,7 +503,9 @@
     "clear_timeout": 1,
     "exclude_entities": [
      "sensor.bathroom_humidity_low_20min",
-     "sensor.bathroom_humidity_peak_30min"
+     "sensor.bathroom_humidity_peak_30min",
+     "sensor.bathroom_bathroom_temperature",
+     "sensor.bathroom_bathroom_humidity"
     ],
     "features": {
      "aggregates": {
@@ -764,7 +766,9 @@
     "clear_timeout": 1,
     "exclude_entities": [
      "sensor.shower_humidity_low_20min",
-     "sensor.shower_humidity_peak_30min"
+     "sensor.shower_humidity_peak_30min",
+     "sensor.shower_shower_temperature",
+     "sensor.shower_shower_humidity"
     ],
     "features": {
      "aggregates": {

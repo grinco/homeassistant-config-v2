@@ -421,8 +421,28 @@ TRV_OFF = "states('input_number.climate_trv_sensor_offset')"
 BED_VS = "states('sensor.bedroom_air_quality_sensor_temperature')"
 
 
+# v6.12 (operator 2026-12-12): the Meter Pro CO2 (0.1 C) is now the bedroom's first source, ahead of
+# the VINDSTYRKA (whole degrees), so the valve trim has a usable room reading. Every bedroom case
+# below sets it dead unless it says otherwise, so they still test the tiers beneath it.
+BED_CO2 = "states('sensor.bedroom_meter_co2_temperature')"
+
+
 def sensor_case(name, expect, subs, finding="", sensor=BED):
+    if sensor == BED and BED_CO2 not in subs:
+        subs = dict(subs, **{BED_CO2: "'unavailable'"})
     return dict(name=name, sensor=sensor, expect=expect, given={}, subs=subs, finding=finding)
+
+
+A(sensor_case(
+    "bedroom temperature prefers the CO2 meter, uncorrected", "20.9",
+    {BED_CO2: "'20.9'", BED_VS: "'21'", AC_OFF: "'-2.0'", TRV_OK: "true", TRV_HEAT: "'0'",
+     TRV_TEMP: "'22.5'", PROBE: "'25.0'", TRV_OFF: "'1.0'"},
+    finding="v6.12 decision 3: a 0.1 C reference so the bedroom can be trimmed"))
+A(sensor_case(
+    "a dead bedroom CO2 meter falls to the air quality sensor", "21.0",
+    {BED_CO2: "'unavailable'", BED_VS: "'21'", AC_OFF: "'-2.0'", TRV_OK: "true", TRV_HEAT: "'0'",
+     TRV_TEMP: "'22.5'", PROBE: "'25.0'", TRV_OFF: "'1.0'"},
+    finding="v6.12: the old primary is the fallback"))
 
 
 A(sensor_case(
@@ -523,6 +543,11 @@ COR_H = "Climate humidity corridor"
 COR_T_SRC = "states('sensor.corridor_xiaomi_air_purifier_temperature')"
 COR_H_SRC = "states('sensor.corridor_xiaomi_air_purifier_humidity')"
 
+# 2026-12-13, considered and rejected: the corridor's Tado valve as a second tier. The purifier
+# drops out for minutes at a time, but the valve read 23.2 C against the purifier's 19.6 C. A
+# 3.5 C warm fallback would lower the corridor's mould figure whenever the purifier is offline,
+# so it fails toward "safe". A blank reading is dropped by min_max; a warm one is averaged in.
+
 A(sensor_case("corridor temperature resolves from the purifier", "23.3",
               {COR_T_SRC: "'23.3'"}, sensor=COR,
               finding="aggregates read resolved sensors, never device probes"))
@@ -535,6 +560,45 @@ A(sensor_case("corridor humidity resolves from the purifier", "55.0",
 A(sensor_case("a dead corridor humidity source yields nothing", "",
               {COR_H_SRC: "'unavailable'"}, sensor=COR_H,
               finding="same skip-sentinel discipline as the rooms"))
+
+# 2026-12-13: the closet's only probe is its Tado valve (connected 2026-12-12). A resolved sensor
+# still wraps it, so the mould model, the room tile and the floor aggregate read a resolved reading
+# and a better closet probe later is wired in once.
+CLO = "Climate temp closet"
+CLO_H = "Climate humidity closet"
+CLO_T_VALVE = "states('sensor.closet_closet_temperature')"
+CLO_H_VALVE = "states('sensor.closet_closet_humidity')"
+A(sensor_case("closet temperature resolves from its valve", "23.02",
+              {CLO_T_VALVE: "'23.02'"}, sensor=CLO,
+              finding="2026-12-13: the closet had no resolved reading and no mould model"))
+A(sensor_case("a dead closet valve yields nothing", "",
+              {CLO_T_VALVE: "'unavailable'"}, sensor=CLO,
+              finding="skip sentinel, never a fabricated number"))
+A(sensor_case("closet humidity resolves from its valve", "37.6",
+              {CLO_H_VALVE: "'37.6'"}, sensor=CLO_H,
+              finding="2026-12-13: the closet had no resolved reading and no mould model"))
+A(sensor_case("a dead closet humidity valve yields nothing", "",
+              {CLO_H_VALVE: "'unavailable'"}, sensor=CLO_H,
+              finding="skip sentinel, never a fabricated number"))
+
+# 2026-12-13: the kitchen's only temperature and humidity probe is its Tado valve; same wrapping as
+# the closet, so it gets a mould figure and a room reading.
+KIT = "Climate temp kitchen"
+KIT_H = "Climate humidity kitchen"
+KIT_T_VALVE = "states('sensor.kitchen_kitchen_temperature')"
+KIT_H_VALVE = "states('sensor.kitchen_kitchen_humidity')"
+A(sensor_case("kitchen temperature resolves from its valve", "19.1",
+              {KIT_T_VALVE: "'19.1'"}, sensor=KIT,
+              finding="2026-12-13: the kitchen had no resolved reading and no mould model"))
+A(sensor_case("a dead kitchen valve yields nothing", "",
+              {KIT_T_VALVE: "'unavailable'"}, sensor=KIT,
+              finding="skip sentinel, never a fabricated number"))
+A(sensor_case("kitchen humidity resolves from its valve", "44.5",
+              {KIT_H_VALVE: "'44.5'"}, sensor=KIT_H,
+              finding="2026-12-13: the kitchen had no resolved reading and no mould model"))
+A(sensor_case("a dead kitchen humidity valve yields nothing", "",
+              {KIT_H_VALVE: "'unavailable'"}, sensor=KIT_H,
+              finding="skip sentinel, never a fabricated number"))
 
 
 
@@ -2321,6 +2385,124 @@ A(rcase("radiator: an unknown season does nothing", "rad_target", "none", {"hous
         "a restart briefly blanks the house-mode helper; 'not heat' must not switch radiators off"))
 A(rcase("radiator: 'none' is never sent", "rad_send", "False",
         {"want": "none", "z_state": "heat", "z_target": 22.0}, "no decision, no command"))
+
+# v6.12 (2026-12-13, design operator-approved 2026-12-12): the valve regulates on its own sensor, and
+# HA trims the valve's TARGET until the ROOM sensor sits at the room's target. One 0.5 C step per
+# 30 min, only out of the +-0.5 band, clamped to +-3, separate day and night trims, frozen by a hold,
+# a window, an offline or non-heating valve, a missing or stale room reading, a command that has not
+# landed, and the zone's daily ceiling. No downward step while the room is below night target - 2.
+_TR = "v6.12: trim the valve's target from the room"
+TBASE = dict(trimmable=True, hold_active=False, z_window=False, z_online=True, z_state="heat",
+             room_t=20.0, room_age=60, trim_age=99999, trim_n=0, trim_max=12, z_code=20.0,
+             last_cmd=20.0, rad_target=20.0, trim_now=0.0, night_t=20.0)
+
+
+def tcase(name, expr, expect, given, finding=_TR, subs=None):
+    g = dict(RBASE); g.update(TBASE); g.update(given)
+    return dict(name=name, automation=RADS, expr=expr, expect=expect, given=g, subs=subs or {},
+                finding=finding)
+
+
+A(tcase("trim: a room below its band steps the valve up", "trim_dir", "0.5", {"room_t": 19.4}))
+A(tcase("trim: a room at the bottom edge of its band is left", "trim_dir", "0", {"room_t": 19.5}))
+A(tcase("trim: a room above its band steps the valve down", "trim_dir", "-0.5", {"room_t": 20.6}))
+A(tcase("trim: a room at the top edge of its band is left", "trim_dir", "0", {"room_t": 20.5}))
+A(tcase("trim: a room inside its band is left", "trim_dir", "0", {"room_t": 20.2}))
+A(tcase("trim: no step 29 min 59 s after the last", "trim_dir", "0", {"room_t": 19.0, "trim_age": 1799}))
+A(tcase("trim: a step 30 min after the last", "trim_dir", "0.5", {"room_t": 19.0, "trim_age": 1800}))
+A(tcase("trim: no windup above +3", "trim_dir", "0", {"room_t": 19.0, "trim_now": 3.0}))
+A(tcase("trim: no windup below -3", "trim_dir", "0", {"room_t": 21.0, "trim_now": -3.0}))
+A(tcase("trim: one step short of +3 still steps", "trim_dir", "0.5", {"room_t": 19.0, "trim_now": 2.5}))
+A(tcase("trim: frozen by a person's hold", "trim_dir", "0", {"room_t": 19.0, "hold_active": True}))
+A(tcase("trim: frozen while the window is open", "trim_dir", "0", {"room_t": 19.0, "z_window": True}))
+A(tcase("trim: frozen while the valve is offline", "trim_dir", "0", {"room_t": 19.0, "z_online": False}))
+A(tcase("trim: frozen while the zone is not heating", "trim_dir", "0", {"room_t": 19.0, "z_state": "auto"}))
+A(tcase("trim: frozen without a room reading", "trim_dir", "0", {"room_t": -999.0}))
+A(tcase("trim: frozen on a room reading an hour old", "trim_dir", "0", {"room_t": 19.0, "room_age": 3600}))
+A(tcase("trim: a room reading 59 min 59 s old still counts", "trim_dir", "0.5", {"room_t": 19.0, "room_age": 3599}))
+A(tcase("trim: a zone at its daily ceiling stops stepping", "trim_dir", "0",
+        {"room_t": 19.0, "trim_n": 12, "trim_max": 12}, finding="v6.12: the per-zone hunting alarm"))
+A(tcase("trim: the 12th step of the day is still allowed", "trim_dir", "0.5",
+        {"room_t": 19.0, "trim_n": 11, "trim_max": 12}, finding="v6.12: the per-zone hunting alarm"))
+A(tcase("trim: no step until our last command has landed", "trim_dir", "0",
+        {"room_t": 19.0, "z_code": 21.0, "last_cmd": 20.5},
+        finding="v6.12: a step on an unconfirmed command would stack on a value Tado has not taken"))
+A(tcase("trim: a zone that is not trimmable never steps", "trim_dir", "0", {"room_t": 19.0, "trimmable": False}))
+A(tcase("trim: no downward step in a room below night target - 2", "trim_dir", "0",
+        {"rad_target": 16.0, "room_t": 17.9, "night_t": 20.0}, finding="v6.12 decision 5: the trim's own floor"))
+A(tcase("trim: a downward step at exactly night target - 2", "trim_dir", "-0.5",
+        {"rad_target": 16.0, "room_t": 18.0, "night_t": 20.0}, finding="v6.12 decision 5: straddles the floor"))
+A(tcase("trim: the floor never blocks an upward step", "trim_dir", "0.5",
+        {"room_t": 17.0, "night_t": 20.0}, finding="v6.12 decision 5"))
+
+A(tcase("trim: a step is added to the trim", "trim_new", "1.5", {"trim_now": 1.0, "trim_dir": 0.5}))
+A(tcase("trim: a step down is taken off", "trim_new", "0.5", {"trim_now": 1.0, "trim_dir": -0.5}))
+A(tcase("trim: an untrimmable zone has no trim", "trim_new", "0", {"trim_now": 2.0, "trim_dir": 0, "trimmable": False}))
+A(tcase("trim: the valve is sent target plus trim", "want", "21.5", {"rad_target": 20.0, "trim_new": 1.5}))
+A(tcase("trim: a negative trim lowers the valve", "want", "18.5", {"rad_target": 20.0, "trim_new": -1.5}))
+A(tcase("trim: target plus trim is clamped to the valve's 25 C", "want", "25.0", {"rad_target": 24.0, "trim_new": 3.0}))
+A(tcase("trim: away sends the pet floor untrimmed", "want", "18.0",
+        {"rad_target": 18.0, "trim_new": 0, "trimmable": False}, finding="v6.12: away uses no trim"))
+A(tcase("trim: off is still off", "want", "off", {"rad_target": "off", "trim_new": 0, "trimmable": False}))
+
+_TZ = {"room": "sensor.r", "trim_day": "input_number.td", "trim_night": "input_number.tn"}
+A(tcase("trim: a heated zone with a room sensor is trimmable", "trimmable", "True", {"r": _TZ}))
+A(tcase("trim: away is not trimmed", "trimmable", "False", {"r": _TZ, "away": True}, finding="v6.12: away uses no trim"))
+A(tcase("trim: a zone on Tado's schedule is not trimmed", "trimmable", "False", {"r": _TZ, "rad_target": "auto"}))
+A(tcase("trim: a zone switched off is not trimmed", "trimmable", "False", {"r": _TZ, "rad_target": "off"}))
+A(tcase("trim: no decision, no trim", "trimmable", "False", {"r": _TZ, "rad_target": "none"}))
+A(tcase("trim: a zone without a room sensor is not trimmed", "trimmable", "False",
+        {"r": {"trim_day": "input_number.td", "trim_night": "input_number.tn"}},
+        finding="v6.12: kitchen and shower have no room sensor"))
+
+_TODAY = {"now().strftime('%Y-%m-%d')": "'2026-12-13'"}
+A(tcase("trim: today's step count is read", "trim_n", "5", {"r": dict(_TZ, trim_steps="input_text.s")},
+        subs=dict(_TODAY, **{"states(r.trim_steps)": "'2026-12-13 5'"})))
+A(tcase("trim: yesterday's count is not today's", "trim_n", "0", {"r": dict(_TZ, trim_steps="input_text.s")},
+        subs=dict(_TODAY, **{"states(r.trim_steps)": "'2026-12-12 12'"}),
+        finding="v6.12 round 3: the ceiling clears at midnight"))
+A(tcase("trim: an empty step log counts nothing", "trim_n", "0", {"r": dict(_TZ, trim_steps="input_text.s")},
+        subs=dict(_TODAY, **{"states(r.trim_steps)": "'unknown'"})))
+A(tcase("trim: a step logs today and the next count", "trim_log", "2026-12-13 6", {"trim_n": 5}, subs=_TODAY))
+
+A(rcase("trim: our trimmed command echoed back is not a person", "touched", "False",
+        {"z_state": "heat", "z_target": 21.5, "last_cmd": 21.5, "want": "21.5"},
+        "v6.12: the command helper holds target + trim, so the echo matches it"))
+A(rcase("trim: a trim step is sent while settling", "rad_send", "True",
+        {"want": "20.5", "z_state": "heat", "z_target": 20.0, "last_cmd": 20.0, "settling": True},
+        "v6.12: the settle never blocks a trim step"))
+
+# The configuration check (automation 1789725511503) compares the valve with target + trim.
+_ROOM_T = {"name": "Bedroom", "trv_watch": "climate.v", "day_t": "input_number.d", "night_t": "sensor.n",
+           "trim_day": "input_number.td", "trim_night": "input_number.tn", "trim_steps": "input_text.s"}
+_SP = "state_attr(r.trv_watch,'temperature')"
+_AT = "states(r.night_t) if night else states(r.day_t)"
+_TRS = "states(r.trim_night if night else r.trim_day)"
+A(case("config: a valve at target + trim is not above the target", "trv_above", "[]",
+       {"rooms": [_ROOM_T], "night": False}, subs={_SP: "21.5", _AT: "'20.0'", _TRS: "'1.5'"},
+       finding="v6.12: a positive trim must not re-raise the valve-above-target warning"))
+A(case("config: a valve above target + trim is reported", "trv_above", "['Bedroom']",
+       {"rooms": [_ROOM_T], "night": False}, subs={_SP: "21.5", _AT: "'20.0'", _TRS: "'1.0'"},
+       finding="2026-12-12: the boiler and the AC alternate"))
+A(case("config: a valve in a room without a trim is compared with the target", "trv_above", "['Office']",
+       {"rooms": [{"name": "Office", "trv_watch": "climate.v", "day_t": "input_number.d", "night_t": "sensor.n"}],
+        "night": False}, subs={_SP: "20.5", _AT: "'20.0'"}, finding="v6.12: untrimmed zones keep the old rule"))
+_D = "states(r.day_t)"
+_N = "states(r.night_t)"
+A(case("config: a day target 2.5 below the night target is fine", "trim_order_bad", "[]",
+       {"rooms": [_ROOM_T]}, subs={_D: "'17.5'", _N: "'20.0'"}, finding="v6.12 round 3: target ordering"))
+A(case("config: a day target more than 2.5 below the night target is reported", "trim_order_bad", "['Bedroom']",
+       {"rooms": [_ROOM_T]}, subs={_D: "'17.0'", _N: "'20.0'"}, finding="v6.12 round 3: target ordering"))
+_MX = "states('input_number.climate_rad_trim_max_per_day')"
+_ST = "states(r.trim_steps)"
+A(case("config: a zone at its daily ceiling is reported", "trim_stuck", "['Bedroom']",
+       {"rooms": [_ROOM_T]}, subs=dict(_TODAY, **{_MX: "'12'", _ST: "'2026-12-13 12'"}),
+       finding="v6.12: the hunting alarm is shown"))
+A(case("config: a zone one step short of its ceiling is not", "trim_stuck", "[]",
+       {"rooms": [_ROOM_T]}, subs=dict(_TODAY, **{_MX: "'12'", _ST: "'2026-12-13 11'"}), finding="v6.12"))
+A(case("config: yesterday's ceiling is not reported today", "trim_stuck", "[]",
+       {"rooms": [_ROOM_T]}, subs=dict(_TODAY, **{_MX: "'12'", _ST: "'2026-12-12 12'"}),
+       finding="v6.12 round 3: midnight clears it"))
 
 
 # ---------------------------------------------------------------- v6: morning warm-up (2026-10-11)
@@ -4339,6 +4521,22 @@ A(mb("saturation is 100, not more", "100", ti="'20'", hi="'90'", ot="'-10'",
      finding="above 100 means condensation; the figure stops at 100"))
 A(mb("no outdoor reading: no figure", "None", ot="'unavailable'", finding="never a number from nothing"))
 A(mb("no room humidity: no figure", "None", hi="'unknown'", finding="never a number from nothing"))
+
+# 2026-12-13 (operator): ten rooms measure temperature and humidity, the mould view showed eight.
+# The shower follows the bathroom's template for the same Magic Areas reason, reading its own air
+# sensor, not the Tado valve.
+MS = "Climate mould shower"
+MS_T, MS_H = "states('sensor.shower_climate_temperature')", "states('sensor.shower_climate_humidity')"
+
+
+def ms(name, expect, ti="'22'", hi="'60'", ot="'0'", finding=""):
+    return sensor_case("shower mould: " + name, expect, {MS_T: ti, MS_H: hi, W_OT: ot}, finding=finding,
+                       sensor=MS)
+
+
+A(ms("a humid shower at 0 C outside", "91", finding="2026-12-13: the shower had no mould figure"))
+A(ms("no outdoor reading: no figure", "None", ot="'unavailable'", finding="never a number from nothing"))
+A(ms("no shower humidity: no figure", "None", hi="'unknown'", finding="never a number from nothing"))
 
 # Leaderboards (operator 2026-11-24): every room ranked, not only the leader. Leaks: each room's Away
 # cooling rate against the flat's median room; a room the last run flagged as a window says so.
