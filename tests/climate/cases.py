@@ -2394,7 +2394,7 @@ A(rcase("radiator: 'none' is never sent", "rad_send", "False",
 _TR = "v6.12: trim the valve's target from the room"
 TBASE = dict(trimmable=True, hold_active=False, z_window=False, z_online=True, z_state="heat",
              room_t=20.0, room_age=60, trim_age=99999, trim_n=0, trim_max=12, z_code=20.0,
-             last_cmd=20.0, rad_target=20.0, trim_now=0.0, night_t=20.0)
+             last_cmd=20.0, rad_target=20.0, trim_now=0.0, night_t=20.0, z_demand=50)
 
 
 def tcase(name, expr, expect, given, finding=_TR, subs=None):
@@ -2436,6 +2436,34 @@ A(tcase("trim: a downward step at exactly night target - 2", "trim_dir", "-0.5",
         {"rad_target": 16.0, "room_t": 18.0, "night_t": 20.0}, finding="v6.12 decision 5: straddles the floor"))
 A(tcase("trim: the floor never blocks an upward step", "trim_dir", "0.5",
         {"room_t": 17.0, "night_t": 20.0}, finding="v6.12 decision 5"))
+
+# v6.13 (2026-12-13): anti-windup. On 13.12 the living room and office stepped 7 times down overnight
+# with their valves at 0 % (the room was coasting from the evening, nothing to close), then up with the
+# valve at 100 % - 12 steps by noon, the ceiling hit and a false "something is fighting it" alert. A
+# step the valve cannot act on is not taken: none down while it is shut, none up while it is wide open.
+_AW = "v6.13: no trim step the valve cannot act on (13.12 windup, false ceiling alert)"
+A(tcase("trim: no step down while the valve is already shut", "trim_dir", "0",
+        {"room_t": 20.6, "z_demand": 0}, finding=_AW))
+A(tcase("trim: a step down while the valve is open 1 %", "trim_dir", "-0.5",
+        {"room_t": 20.6, "z_demand": 1}, finding=_AW))
+A(tcase("trim: no step up while the valve is wide open", "trim_dir", "0",
+        {"room_t": 19.4, "z_demand": 100}, finding=_AW))
+A(tcase("trim: a step up while the valve is open 99 %", "trim_dir", "0.5",
+        {"room_t": 19.4, "z_demand": 99}, finding=_AW))
+A(tcase("trim: a shut valve never blocks a step up", "trim_dir", "0.5",
+        {"room_t": 19.4, "z_demand": 0}, finding=_AW))
+A(tcase("trim: a wide-open valve never blocks a step down", "trim_dir", "-0.5",
+        {"room_t": 20.6, "z_demand": 100}, finding=_AW))
+A(tcase("trim: an unknown valve demand blocks neither way (up)", "trim_dir", "0.5",
+        {"room_t": 19.4, "z_demand": -1}, finding=_AW + "; unknown = v6.12 behaviour, the ceiling stays the backstop"))
+A(tcase("trim: an unknown valve demand blocks neither way (down)", "trim_dir", "-0.5",
+        {"room_t": 20.6, "z_demand": -1}, finding=_AW + "; unknown = v6.12 behaviour, the ceiling stays the backstop"))
+A(tcase("trim: the valve demand is read from the zone's heating sensor", "z_demand", "0.0",
+        {"r": dict(_TZD := {"demand": "sensor.d"})}, subs={"states(r.demand)": "'0.0'"}, finding=_AW))
+A(tcase("trim: an unavailable heating sensor is unknown demand", "z_demand", "-1",
+        {"r": _TZD}, subs={"states(r.demand)": "'unavailable'"}, finding=_AW))
+A(tcase("trim: a zone without a heating sensor is unknown demand", "z_demand", "-1",
+        {"r": {"room": "sensor.r"}}, finding=_AW))
 
 A(tcase("trim: a step is added to the trim", "trim_new", "1.5", {"trim_now": 1.0, "trim_dir": 0.5}))
 A(tcase("trim: a step down is taken off", "trim_new", "0.5", {"trim_now": 1.0, "trim_dir": -0.5}))
