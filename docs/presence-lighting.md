@@ -804,4 +804,4 @@ Tests cover the three calculations (`step`, `next_hue`, `next_k`), not which bra
 takes; the branches are single equality tests on the action name.
 
 Tests: 18 cases in `tests/climate/cases.py` ("desk cube:"), 4 mutations. The cube's own payloads
-and the lamp's response are verified by hand.
+and the lamp's response are not covered by any test; first hand check pending (2026-12-13).
