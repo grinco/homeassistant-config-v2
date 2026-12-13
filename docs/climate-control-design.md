@@ -3584,3 +3584,53 @@ sent the valves 16 °C from 21:00 with the zones frozen at their ceiling until m
 Tests: 11 cases (straddling 0/1 % and 99/100 %, both pass-through directions, unknown demand both
 ways, the `z_demand` read), 6 mutations, and `wiring.py` `radiator_trim` now requires every trimmed
 zone to name its own `demand` sensor.
+
+## v6.14 — a hand reset of a trim restarts the day's step count (2026-12-13)
+
+**Finding.** The living room and office reached the daily ceiling (12 steps) at 11:57 and 12:48 on
+13.12, before v6.13 went live. Their wound-up night trims were reset by hand at 12:55, but the
+day's step log still read `2026-12-13 12`. Both zones stayed frozen for the rest of the day, and the
+configuration check repeated "the valve trim stepped 12 times today without settling" all afternoon.
+The cause had already been fixed, so the alert was false. Midnight would have cleared it, because
+the log carries its date.
+
+**Change.** Automation `1797100000001` ("a person's trim change restarts the day's step count")
+triggers on all ten trim helpers (day and night, five zones). When a **person** changes one, it
+writes `<today> 0` to that zone's `input_text.climate_rad_trim_steps_<room>`. The step count, the
+freeze and the configuration-check alert all clear together.
+
+- *A person* means `trigger.to_state.context.user_id` is set. The radiator automation's own steps
+  run in an automation context with no user, so they never clear their own count. If they did, the
+  ceiling would be disabled. That direction is the one the tests guard hardest.
+- *A change* means both states are numbers and they differ. A restore after a restart (from
+  `unknown`/`unavailable`) and a re-save of the same value do not count.
+- The log is derived from the helper's id
+  (`input_number.climate_rad_trim_{day,night}_<room>` → `input_text.climate_rad_trim_steps_<room>`).
+  `wiring.py` `trim_reset_covers` requires every trimmed zone's two trims to be triggers and to
+  follow that naming, and the trigger list to name no other helper.
+
+A separate automation, rather than a reset rule inside `trim_n`: both consumers (the radiator
+automation's `trim_n` and the configuration check's `trim_stuck`) read the same log, so clearing
+the log keeps them in step with no second copy of the rule.
+
+**Failure directions.**
+- *A person's change is missed* (for example, a write path that carries no user): the count stays
+  and the zone stays frozen until midnight, the same as before v6.14. Nothing gets worse.
+- *An automation's change counts as a person's*: the count restarts, so the ceiling can be passed
+  that day. Only the radiator automation writes these helpers, and its context has no user (checked
+  live: the 21:00 steps show a parent context and no user). The remaining risk is another
+  automation writing a trim under a user's context; no automation other than 1790300000001 writes
+  these helpers.
+- *A hand reset racing a step* (the two automations run independently): if the reset lands
+  between the radiator automation's log write and its trim write, the step it was taking is not
+  counted. Each step writes its log once, so one interleaving loses at most that one step. Accepted.
+- *Restart*: the trigger excludes `unknown`/`unavailable` on both sides (`wiring.py` checks it), and
+  the expression's numeric test is the second guard.
+
+**Operational.** The two step logs were set to `2026-12-13 0` by hand at about 21:55.
+
+Tests: 8 cases (person, own step, restore, same value, day and night log names, the cleared value,
+and the configuration check on a restarted count), 5 mutations, all behavioural catches, and the
+`trim_reset_covers` wiring check with its self-test. The end-to-end path (a dashboard slider change
+reaching the automation with a user) is not covered by a test. It is verified on the first hand trim change after
+2026-12-13 (on the re-validation list).
