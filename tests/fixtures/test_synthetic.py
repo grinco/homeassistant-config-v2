@@ -23,7 +23,7 @@ ENTITY_RE = re.compile(
     r"alarm_control_panel|person|weather|input_boolean|input_number|input_select|"
     r"input_datetime|input_text|counter|schedule|automation|button|number|select|"
     r"update|remote|lock|image|event|zone|sun|water_heater)\.[a-z0-9_]+")
-SERVICES = {"light.turn_off", "light.turn_on", "button.press", "sun.sun"}
+SERVICES = {"light.turn_off", "light.turn_on", "button.press", "input_boolean.toggle", "sun.sun"}
 
 
 def load(d, name):
