@@ -1,7 +1,8 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-13, rev 23 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
-the end). Nothing here is built. This document replaces phase P5 of
+Status: design, 2026-12-14, rev 37 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
+measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
 design for the same epic ("Home Assistant agent: Vornik as tools behind Assist", vornik-enterprise
 `docs/low-level-design/2026-10-24-home-assistant-agent-design.md`, GitHub #520). The rest of the
@@ -21,23 +22,26 @@ served through Vornik's Ollama-compatible endpoint. The operator wants three mor
 
 The design has two layers:
 
-- **Layer 1, no code: Home Assistant's own MCP client talks to Vornik's companion MCP endpoint.**
-  HA already ships an MCP client integration, and it is installed on this instance. Each MCP
-  server it connects to appears as a set of AI tools that a conversation agent can select next to
-  "Device control". Vornik's companion endpoint now speaks OAuth, which is how HA's MCP client
-  signs in. Lara gets `recall` and `remember` on a **household memory project**, plus, through a
-  second key, the read side of Vornik's work: `catalog`, `delegate`, `status`, `result`, `list`
-  and the artifact tools. Asks 1 and 3 are met here, inside the turn.
+- **Layer 1: two tool sets on Lara's agent.** Memory is the `vornik` integration's own LLM API,
+  "Vornik memory": `recall` and `remember` on a **household memory project**, over a
+  companion key the entry holds: minted by hand and used on the LAN (recommended, memory-only;
+  §8 records the unencrypted LAN), or taken through OAuth (§4.4). Through HA's MCP client
+  it cost 0.8 s at p90 on every turn, against a 300 ms budget (§4.3), so it moved at rev 24.
+  Work is HA's MCP client against Vornik's companion MCP endpoint, signed in with OAuth (§9 item 3; HA's MCP client
+  takes no static key), on a separate key held by HA's MCP entry until V3 (§4.4): `catalog`, `delegate`, `status`, `result`, `list` and the artifact tools. Asks 1
+  and 3 are met here, inside the turn.
 - **Layer 2, a thin integration: the clock and the voice back.** The integration keeps the
-  schedule as its own calendar entity. When a job is due, HA asks Vornik to run it. When Vornik finishes, it pushes to
+  schedule in its own persisted store and shows it as a read-only calendar entity. When a job is due, HA asks Vornik to run it. When Vornik finishes, it pushes to
   HA, and HA speaks the result in the right room, or sends it to a phone. This needs a small
   custom integration, `vornik`. It is a reduced form of Vornik's planned slice H2 (#523). It
   owns the job store, starts the runs, keeps the task map, and receives Vornik's completion
   pushes on a webhook. Ask 2 is met here.
 
-**Start with what Vornik has today.** Nothing in this design waits for a Vornik change. Three
-changes would make it better and are filed: a per-key default expiry for notes (#1109), `list`
-returning and filtering by `task_type` (#1110), and a Home Assistant redirect preset (#1111).
+**Start with what Vornik has today.** Nothing in V1 waits for a Vornik change. Four changes
+would make the design better and are filed: a per-key default expiry for notes (#1109), `list`
+returning and filtering by `task_type` (#1110), a Home Assistant redirect preset (#1111), and
+OAuth keys offered only the tools they need (#1112), which V2's work key needs before §10
+test 8 can go fully green.
 Until they ship, the design uses the interim stated at each point (§4.2, §7, §9), and each
 becomes an upgrade when its change is released.
 
@@ -88,7 +92,7 @@ which satellite asked. This is the reason layer
 | companion MCP endpoint | streamable HTTP, bearer key | `internal/api/companion_mcp.go` |
 | **OAuth for it** (#673) | **live on the reference daemon**: protected-resource and authorization-server metadata served; dynamic client registration; authorization code with PKCE S256; refresh tokens; device grant; `token_endpoint_auth_methods_supported: ["none"]` (public clients only); redirect URIs limited to `companion.oauth.allowed_redirect_uris` (default: Claude's and ChatGPT's callbacks only). **2026.12.3** (release notes, 2026-12-14): every sign-in re-checks its redirect against the allowlist; the endpoint negotiates protocol versions up to 2025-11-25; `redirect_presets` adds a named app's callbacks on top of the list (only `cursor` ships); `member_projects` lets the consent page offer more projects than `member_default`, each with its own workflows, budget and memory rights | `curl` of both metadata documents, 2026-12-13; `internal/api/companion_oauth_673.go`, `internal/config/companion_oauth_673.go` |
 | what a token reaches | the consent step binds the token to a **companion key** (Community: the person signs in with a key minted for them). The key's grant then applies to every call | LLD 25 §F1 |
-| tools a key is offered | **filtered by the key**: `tools/list` offers exactly what the gate allows (`companionToolsFor`). A memory-only key (`DelegateDisabled`) has no task tools; a broker-project key has only the broker tools and **no memory tools**; memory tools need `memory_read` / `memory_write` | `internal/api/companion_admin.go:87`, `companion_broker.go:119` |
+| tools a key is offered | **filtered by the key**: `tools/list` offers exactly what the gate allows (`companionToolsFor`). A memory-only key (`DelegateDisabled`) has no task tools; a broker-project key has only the broker tools and **no memory tools** (`brokerProjectTools`, `internal/api/companion_broker.go:42`: `catalog`, `delegate`, `status`, `result`, `cancel`, `list`, `list_artifacts`, `read_artifact`, `whoami`, and the diagnosis tools `task_logs`, `task_explain`, `daemon_log`, `doctor`); memory tools need `memory_read` / `memory_write` | `internal/api/companion_admin.go:87`, `companion_broker.go:119` |
 | task tools | `catalog`, `delegate` (with optional `notify: {url, token}` push), `status`, `result` (`wait_seconds` up to 25), `cancel`, `list` | `companion_mcp.go` |
 | artifact tools | `list_artifacts`, `read_artifact`: completed runs only, text up to 64 KiB, binaries as a short-lived download link; only where the workflow allows artifact outputs | `internal/api/companion_artifacts.go` |
 | memory tools | `recall`, `remember`, `recent_memory`, `memory_list`, `memory_correct` (forget), `list_scopes` | `companion_mcp.go` |
@@ -106,7 +110,7 @@ which satellite asked. This is the reason layer
 | scheduled briefings need a Vornik change (`schedule.notify`) | not for this house: HA owns the schedule (§5) and passes `notify` on each `delegate` (§7) |
 | results by voice: not in scope beyond pushes | the artifact tools exist and are gated per key |
 | recall queries kept forever | retention horizon added |
-| no Vornik change needed for memory or results | none is needed to start; three would improve it and are filed (§9 items 6 to 8: #1110 `list` with `task_type`, #1109 a per-key default expiry, since a voice note otherwise expires after 30 days, #1111 an HA redirect preset) |
+| no Vornik change needed for memory or results | none is needed to start; four would improve it and are filed (§9 items 6 to 9: #1112 OAuth keys offered only the tools they need; #1110 `list` with `task_type`, #1109 a per-key default expiry, since a voice note otherwise expires after 30 days, #1111 an HA redirect preset) |
 
 ## 2. Goals and non-goals
 
@@ -131,15 +135,19 @@ household (§4.1).
 
 ## 3. Architecture
 
-In the turn (layer 1, no code):
+In the turn (layer 1):
 
 ```
  satellite ─► Lara pipeline: STT ─► local intents (instant) ─► no match ─► Lara agent (LLM)
                                                                              │ AI tool sets
    Device control (Assist API; includes the scripts exposed to Assist) ◄────┤
-   MCP "Vornik memory" ── key ha-memory ──► Vornik project household     ◄───┤
+   LLM API "Vornik memory" (integration vornik, 2 tools; LAN key or OAuth) ── ha-memory ──► household ◄───┤
    MCP "Vornik work"   ── key ha-work   ──► Vornik project household-broker ◄┘
 ```
+
+Since rev 24 the memory tool set is the integration's own LLM API, not an MCP entry (§4.4): the
+MCP entry offered fifteen tools and failed the time budget. Memory therefore needs the
+integration's first slice, and is no longer "no code".
 
 Later (layer 2, the integration `vornik`):
 
@@ -151,7 +159,7 @@ Later (layer 2, the integration `vornik`):
  calendar.vornik_jobs: a read-only view of the job store
 ```
 
-Lara speaks to Vornik in the turn only through the two MCP tool sets. Everything that happens
+Lara speaks to Vornik in the turn only through these two tool sets. Everything that happens
 later is the integration's: its job store, its timer, its webhook. Vornik never holds a Home
 Assistant token.
 
@@ -166,15 +174,25 @@ to a question about the bins, and would read private documents aloud to whoever 
 
 - Project `household`: memory sealed (no `shared_memory`). It is a memory project only: no
   workflows, no connections.
-- Key `ha-memory` on it: `memory_read`, `memory_write`, delegate disabled. `tools/list` then
-  offers only the memory tools (§1.2). No skill scopes.
+- Key `ha-memory` on it: `memory_read`, `memory_write`, no skill scopes. **Since rev 27 it is
+  minted by hand** with `vornikctl companion` (memory read and write, `--no-delegate`, no
+  `--workflows`), which makes it memory-only: its `tools/list` is the memory tools and `whoami`,
+  no task tools (§4.4). **If the OAuth path is taken instead (correction, rev 24):** a key minted
+  at OAuth sign-in is never delegate-disabled (nothing in `companion_oauth_*` sets
+  it), so its `tools/list` also offers the task tools, fifteen tools in all. #1112 asks for
+  memory-only OAuth keys and a per-key tool list. Since §4.4 the key is held by the integration,
+  which calls only `recall` and `remember`; the extra tools stay callable by anyone holding the
+  key, which is the integration alone.
 - What goes in: what people tell Lara ("remember..."), and documents the operator chooses to
   ingest on purpose (appliance manuals, warranty dates, the bin calendar) through
   `companion-rag-ingest` into this project. Nothing is copied in from other projects.
 
 ### 4.2 How Lara uses it
 
-The persona prompt gains a memory section:
+The memory section below is the **"Vornik memory" API's own prompt** (since rev 26), not part of
+the persona prompt. HA adds an API's prompt only while the API is registered and selected, so the
+instructions can never be ahead of the tools: a wrong key, or a setup that has not finished,
+leaves Lara with neither. Its text is kept short, because it is in every prompt too:
 
 - **Recall** when the question is about the household's past, its facts or its arrangements
   ("when did...", "what did the plumber say", "whose turn"). Do not recall for device
@@ -186,17 +204,20 @@ The persona prompt gains a memory section:
   household memory that is wrong: "the boiler was serviced in March" must outlive April. The
   tool takes `ttl_days` and `event_time`, but leaving them to the model would make the lifetime of
   every memory depend on the model remembering an argument. The proper fix is a default expiry
-  per key (§9 item 7, #1109). **Until it ships, V1 runs without it:** the prompt tells Lara to
-  pass `ttl_days: 3650` (Vornik's maximum) on every `remember`, and a weekly check lists any
-  `household` note expiring within 60 days. **Owner:** the operator's Vornik admin agent, which
-  can read every project; an HA automation reminds the operator's phone every Monday, and the
-  persona prompt is not involved. A missed week still leaves a month of margin, so a note filed without it is caught and refiled. The residual risk is stated in §8.
-  The prompt also asks Lara to pass `event_time` when a note is about a date
+  per key (§9 item 7, #1109). **Since rev 24 the model never sees the argument:** the
+  integration's `remember` tool (§4.4) sends `ttl_days: 3650` (Vornik's maximum) on every call,
+  in code. The prompt rule and the weekly expiry check of rev 18 are dropped: the integration is
+  the only writer of notes into `household` through Lara, and its test pins the value. Notes
+  filed by the operator's own tools are not covered; they take Vornik's 30-day default unless a
+  TTL is passed (§8). #1109 is then a
+  tidy-up, not a need. The tool takes an optional date, which it sends as `event_time`
   ("on Friday" becomes that Friday), so recall by date works.
 - A remembered note is **unverified**, and Lara says so: "Noted. It's marked unverified." No
   confirm step exists in Vornik (#520 §16 A3). Lara must not say "confirm it in Vornik".
-- **Forget** (`memory_correct`) only on an explicit "forget that..." naming the note, after
-  reading the note back. Forgetting refutes a note; the record stays until retention removes it.
+- **Forget is not offered by voice in V1** (rev 24): a third tool costs prompt time on every
+  turn, and forgetting is rare. Lara says "I can't forget things myself; ask Vadim", and the
+  operator forgets the note with `memory_correct` from their own tools. Revisit if it is asked
+  for.
 - Answers from memory name their age ("you told me in March").
 
 ### 4.3 What it costs in time
@@ -208,12 +229,96 @@ tool. Memory answers get their own target: speech starts within 5 s at p90.
 Every tool set added to the agent lengthens every prompt that reaches the model, because HA merges
 the sets into one list. Device control is not affected: local intents answer before the model is
 called. What can get slower is every other turn. **Budget:** with the Vornik tool sets added, the
-time from the end of speech to the start of speech synthesis, read from the pipeline run's own
-event timestamps (`stt-end` to `tts-start`, which HA records for every run), on a turn that calls
-no tool, may rise by at most 300 ms at p90 (n ≥ 20, the same 20 sentences before and after, S6).
+time Lara's agent takes on a turn that calls **no** tool may rise by at most 300 ms at p90 (n ≥ 20,
+the same 20 sentences before and after, S6). The quantity is the `conversation.process` interval
+timed inside HA (below); it stands in for `stt-end` to `tts-start` of the pipeline run, which holds
+the same intent stage and cannot be read with the tools used here.
 The baseline is recorded in this document at V0 and is the fixed reference for every later
 re-measurement. **A rise above 300 ms fails V1 or V2**, and the rollback is part of that phase:
-remove the work tool set first, then the memory tool set, re-measuring after each step.
+deselect whichever Vornik tool set is selected: at V1 the "Vornik memory" API; at V2 the work
+set first, then memory, re-measuring after each step. Deselecting an API stops only that tool set. Uninstalling the integration is not
+a latency rollback: it would also stop schedules and delivery (§9 item 4).
+
+**How it is measured (V1, 2026-12-14).** The pipeline-run events cannot be read through the
+tools available here, so each turn is timed inside HA: a script records the time before and after
+`conversation.process` on Lara's agent. That interval is the intent stage, which is what
+`stt-end` to `tts-start` contains. Runs with and without the tool set alternate, 20 fixed
+questions per pass, two passes each; the first pass of the day is discarded as a cold start
+(its p90 was 4.6 s). **Baseline (Lara on device control only): median 1.31 s, p90 1.72 s
+(n = 40).**
+
+### 4.4 Memory through the integration (rev 24)
+
+The first V1 measurement put the MCP entry on Lara and asked the same 20 questions, none of which
+calls a tool: median 1.64 s, p90 2.53 s (n = 40), a rise of 0.8 s at p90 and 0.5 s on average for
+the same question. That fails the budget, and the entry was taken off Lara the same night. The
+cause is not measured. The leading hypothesis is the tool list: the OAuth key is offered fifteen
+tools (§4.1) whose descriptions run to hundreds of words, and HA puts every one into every prompt.
+
+So the memory tool set is the integration's own LLM API, registered with HA as **"Vornik
+memory"**, with exactly two tools and a one-sentence description each:
+
+| tool, argument | bound | outside it |
+|---|---|---|
+| `recall(query)` | 1 to 200 characters after trimming | "I couldn't understand what to look for." |
+| `remember(note)` | 1 to 500 characters after trimming | "That's too long to note; say it shorter." |
+| `remember(date)` | optional; an ISO calendar date (`YYYY-MM-DD`, nothing else) from 1 year ago to 10 years ahead | the note is kept, without `event_time`, and the value is logged: an unparseable value ("next Friday", "2026-02-30", a date with a time) is treated as out of range, never as an error |
+
+- `recall` asks Vornik for 3 hits (`limit: 3`) and returns each with its age in words ("in
+  March", "3 days ago", from `event_time` when set, else `created_at`). The integration then
+  truncates in hit order: whole hits are dropped from the end until the text, age lines
+  and newlines included, is at most 600 characters; a first hit whose line is longer than that
+  alone is cut so that the line, "…" included, is exactly 600. No hit: "I don't have anything about that."
+- `remember` sends the note, `ttl_days: 3650` and, when the date is in range, `event_time`, and
+  returns "Noted. It's marked unverified."
+- **Time and errors, both tools:** 4 s of wall clock for the whole Vornik round trip, measured
+  from the tool call, with an OAuth token refresh inside it (the client fetches the token inside
+  the same bound; a static key needs none); no retry; the request is cancelled at 4 s. A
+  timeout or any error returns "I can't reach my memory right now". The integration logs the
+  Vornik error text on the HA host (§11); it is never returned to the model, so it is never read
+  aloud.
+
+**Topology:** the integration holds one config entry per Vornik key. V1 creates one, for
+`household`; the work key stays in HA's MCP entry until V3 (§6).
+
+**Two ways to sign in** (operator, 2026-12-14), chosen in the entry's setup:
+
+- **A static companion key on the LAN (recommended).** The operator's Vornik admin mints a key
+  on `household` with `vornikctl companion` (memory read and write, delegate disabled), and the
+  entry holds it with Vornik's LAN address. Such a key is memory-only, so its `tools/list` is the
+  memory tools alone: the narrowness #1112 asks for OAuth keys, today. On the LAN each request
+  costs 0.1 ms against a median of 56 ms (p90 64 ms) through the public Cloudflare tunnel
+  (operator's measurement, 2026-12-14); that saves time on every turn that calls a tool, not on
+  the no-tool turns of §4.3's budget. The key travels unencrypted on the house network; §8.
+- **OAuth through the public address**, as S1 proved, with the client registered by hand (§9 item 2): HA's Application Credentials (kept per
+  integration, so the client is entered once more for `vornik`), and the operator picks
+  `household` on Vornik's consent page.
+
+The way is chosen once per entry; replacing the key means removing the entry and setting it up
+again (revocation is in §8).
+
+**The registration gate.** On setup the integration reads `tools/list` and calls `whoami`, which
+every key is offered and which returns the key's `project_id`. If the key is not offered both
+`recall` and `remember`, **or** its project is not the entry's expected project (an option,
+`household` by default), the integration registers no memory API, raises one repair issue naming
+the entry, and logs the tool names and project it saw. Otherwise it registers the API. The
+project check is what stops a key with memory scopes on the wrong project (for example a
+mis-set `member_projects` entry on `household-broker`) from pointing Lara's recall at it, the
+outcome §4.1 exists to prevent. A `tools/list` or `whoami` that fails leaves the entry to retry
+setup, HA's usual path.
+
+What it gains besides time: an LLM API tool receives the asking device in its `LLMContext`
+(§1.1), which an MCP tool does not. V1 does not use it.
+
+**Re-measurement:** the same method, the same baseline, on the same no-tool questions with the
+"Vornik memory" API selected; the budget is the same 300 ms. The time of a recall answer is
+recorded separately against its own 5 s target. The two tools' schema and the API prompt are
+counted in words at V1 and recorded here (estimate before then: about 120 words). If the integration's
+API also fails, V1 stops (rollback as in §4.3) and the cause is measured (a turn timed with an empty tool that has the
+same names) before anything else is tried.
+
+**The MCP route is not dropped.** Once #1112 ships, a memory-only key offered two tools could
+serve memory without the integration; the choice is then made by measuring both.
 
 ## 5. Schedules by voice (G2), layer 2
 
@@ -289,7 +394,7 @@ is running. Rows 1 to 4 write no task-map entry and so do not count toward the p
 | refused, missed by more than 15 minutes (§5.4) | at once | phone: "The <label> was missed" (batched per tick, §5.4) |
 | refused, fell due more than 7 days ago (§5.4) | at the first tick after the outage | phone: one message naming the period jobs did not run |
 | started, then `delivered` (§7) | when the announce or notify returns (§7's hold and ladder bound it) | the result, or "The <label> didn't finish" |
-| started, then given up at 6 h (§7) | the give-up starts at the first tick at or after `started` + 6 h; it then ends `delivered` or `undelivered` through the ladder | "The <label> didn't finish in time" |
+| started, then given up at 6 h (§7) | the give-up starts at the first tick at or after `started` + 6 h; the run resolves when the ladder ends, `delivered` or `undelivered` (below) | "The <label> didn't finish in time" |
 | started, then `undelivered` (§7) | when the ladder's last attempt fails | only the HA repair issue naming the label: the last attempts were to the phone and failed |
 | started, then `ambiguous` (§7, mode L) | at the look that finds two tasks | phone: "The <label> may have run twice; check Vornik" |
 | started, then `unconfirmed` (§7, mode P) | two instants: at the first tick at or after `started` + 6 h the household is told and **the run resolves, so a one-off leaves the store then**; the task-map entry stays open until 24 h only to catch a late push (it moves to `running` and is delivered as late, §7's table), and at 24 h it becomes final with no second message | phone, at 6 h: "I couldn't confirm the <label> ran. Ask me what I found later" (the only notice; nothing more is said at 24 h) |
@@ -351,9 +456,9 @@ cannot fire into an integration that is not loaded. When an occurrence is due:
    phones are told. No task-map entry is written, so it does not count toward step 3; the
    occurrence goes into `fired`, a one-off leaves the store, and a recurring job carries on with
    its next occurrence.
-3. **A per-day bound:** at most 12 `delegate` calls attempted **by the integration** per local
+3. **A per-day bound:** at most 12 runs started **by the integration** per local
    calendar day (Europe/Prague). The count is derived from the task-map entries whose `started`
-   instant falls on today's Europe/Prague calendar date, whatever became of them, `pending` and
+   instant falls on today's Europe/Prague calendar date (an entry exists only for a run that reached `delegate`; the refusals of steps 2 and 3 write none, §5.2 rows 1 to 4, so they never count), whatever became of them, `pending` and
    `unconfirmed` entries included: in mode P such an entry may be a task that is running. A bad
    push path can therefore use up the day's places sooner; that is accepted, as the bound exists
    to stop runaway work, and it resets at local midnight. A run whose
@@ -624,17 +729,18 @@ acts on the state it reads with `result`, not on the state in the push.
 
 | control | what it bounds |
 |---|---|
-| two keys, each narrow | `ha-memory`: memory of `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke` |
+| two keys, each on one project | `ha-memory`: `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke`. **Tools:** the static memory key minted by hand is memory-only (§4.1, §4.4, next row); an OAuth-minted key is offered every tool its scopes allow, task tools included, and the narrowing for OAuth keys is #1112. Until then the bound is who holds them: the memory key only the integration, which calls two tools; the work key only HA's MCP entry, whose tool set V2 measures |
+| the static memory key on the LAN (§4.4, rev 27) | sent as a bearer token over plain HTTP between the HA host and Vornik on the house network; anyone who can read that traffic can read and write `household`'s memory. Bounded by the key being memory-only on one project, and revocable alone. **Accepted for the house network**; use HTTPS if Vornik offers it on the LAN, or OAuth through the tunnel. The gateway firewall admits Vornik's port on its VLAN only from the HA host. Detection: each call is recorded against the key (§11) and companion keys are rate-limited (`api.rate_limit.companion_key`); an unexpected call rate or pattern is the signal |
 | bound on voice-started work | the broker key's workflow list and budget (Vornik, on every call); in HA, the job caps, the 90-day end of a recurring job, the per-day run bound and the read-back, all held by the integration's two writing actions; the job calendar has no write path (§5.2 to §5.4). Work started over MCP in the turn is bounded by the key alone (§6) |
 | read-only workflows only, to start | the broker key lists no workflow that `proposes` a write. A later write workflow (for example "add to the shopping list") is still approved on the phone, per Vornik's broker write actions. **Never by voice** |
 | no HA token in Vornik | Vornik reaches HA only through the integration's webhook. A push only prompts the integration to read a task it started itself; a push for any other task is dropped (§7) |
 | webhook secrets | the webhook id is 256 random bits per config entry, and each run has its own 256-bit push token. The webhook is `local_only` while Vornik is on the LAN; Vornik's project lists only the HA host's address in `companion_push.allowed_cidrs` |
-| the model's arguments | validated by the integration (§5.3) and by Vornik's typed broker inputs. Spoken results come from workflows that may have read the web or mail: they are spoken, never executed |
+| the model's arguments | validated by the integration (§5.3 for job writes; §4.4's bounds table for the memory API: query ≤ 200, note ≤ 500, a date within range) and by Vornik's typed broker inputs. Spoken results come from workflows that may have read the web or mail: they are spoken, never executed |
 | memory poisoning | anyone can tell Lara something false. Notes are labelled unverified, Lara names their age, and listing and forgetting exist (Vornik's memory page, the phone export) |
-| notes expiring early (until #1109) | **residual risk:** a `remember` the model files without `ttl_days` expires after 30 days. The prompt rule makes that rare, and the weekly check of §4.2 lists any `household` note expiring within 60 days, so it is caught with a month to spare and refiled. It goes away when #1109 ships |
+| notes expiring early | closed by rev 24 for voice notes: the integration is the only writer of voice notes into `household` and sends `ttl_days: 3650` on every `remember`, pinned by a test (§4.4, §10). A note filed into `household` by any other route (the operator's own tools) gets Vornik's 30-day default unless they pass a TTL |
 | a run that never pushes (until #1110) | a task whose `delegate` answer was lost and whose push never comes is reported `unconfirmed` at 6 h; its result can still be asked for in the turn. It goes away when #1110 ships |
-| forgetting by voice | **residual risk, stated plainly:** `memory_correct` comes with `memory_write`, so the memory tool set offers it, and **nothing enforces which notes it may refute**. Anyone in any room can stop any note being recalled, an ingested document included. The prompt asks Lara to read a note back first and to forget only notes that came from voice (§4.2); that is an instruction, not a control. Recovery: tell Lara again, or re-ingest the document (re-ingesting the same path supersedes the refuted copy). Decision 6 in §14 can remove forgetting by voice altogether |
-| revocation | a revoked key fails on its next call, at once. HA re-reads a server's tool list only every 30 minutes, so for up to that long Lara may still try a tool that now fails; she says it failed |
+| forgetting by voice | **not offered since rev 24** (§4.2); the rest of this row applies only if it is brought back. **Residual risk, stated plainly:** `memory_correct` comes with `memory_write`, so the memory tool set offers it, and **nothing enforces which notes it may refute**. Anyone in any room can stop any note being recalled, an ingested document included. The prompt asks Lara to read a note back first and to forget only notes that came from voice (§4.2); that is an instruction, not a control. Recovery: tell Lara again, or re-ingest the document (re-ingesting the same path supersedes the refuted copy). Decision 6 in §14 records that rev 24 removed it |
+| revocation | a revoked key fails on its next call, at once. The memory API calls Vornik on every tool call, so a revoked memory key fails on the next `recall` or `remember`. For the work key's MCP entry, HA re-reads the tool list only every 30 minutes, so for up to that long Lara may still try a tool that now fails; she says it failed |
 
 ## 9. Changes outside this repository
 
@@ -651,20 +757,24 @@ Vornik (operator's own work; these amend #520 for this house):
    token request that carries a secret, that is a small Vornik change (ignore a secret sent by a
    public client). S1 records which way it goes; the issue is filed then, before V1.
 3. **Projects and keys:** `household` (memory) and `household-broker` (broker workflows).
-   HA signs in through OAuth, so its keys are minted at sign-in, not by hand: both projects are
-   entries in `companion.oauth.member_projects` (2026.12.3), `household` with memory read and
-   write and no workflows (`ha-memory`), `household-broker` with the three recipes, a budget and
-   no memory (`ha-work`). Each of HA's two MCP entries picks its project on the consent page.
+   The work key is minted at OAuth sign-in: `household-broker` is an entry in
+   `companion.oauth.member_projects` (2026.12.3) with the three recipes, a budget and no memory
+   (`ha-work`); its MCP entry picks the project on the consent page. The memory key (`ha-memory`:
+   memory read and write, no workflows, on `household`) is minted first, by hand, with `vornikctl companion` as a memory-only static key
+   for the LAN (recommended since rev 27, §4.4); `household` is added to `member_projects` only
+   if the OAuth path is taken instead.
    `household-broker`'s `companion_push.allowed_cidrs` lists the HA host. `member_projects` is part of
    the released 2026.12.3, not one of the filed changes; on 2026.12.2 V1 runs with
    `member_default` pointing at `household`, and V2 waits only for that routine upgrade.
-4. **The integration `vornik`** (#523, reduced): config flow holding the broker key; the job
+4. **The integration `vornik`** (#523, reduced; **built by the operator in `grinco/ha-vornik`**,
+   a HACS custom repository, decided 2026-12-14, rather than in vornik-enterprise): config flow holding the broker key; the job
    store, its timer and missed-occurrence handling, and the read-only `calendar.vornik_jobs`
    (§5.2, §5.4); actions `vornik.schedule_job`, `vornik.cancel_job` and `vornik.result` (with
    response data); options naming the Away entity, the night-mode alarm panel, each area's
    presence sensor and satellite, and the phones' notify target; the `catalog` cache with its
    refresh time and repair issue; the persisted task map, reconciliation and hold queue; the
-   push webhook with the delivery of §7. **Not needed here:** its LLM API (layer 1 replaces it),
+   push webhook with the delivery of §7; since rev 24 also the two-tool memory API of §4.4.
+   **Not needed here:** the work tools of #523's LLM API (layer 1's MCP entry serves those),
    the guarded-action endpoint (#525), and `schedule.notify` (#522). It installs through HACS
    only, never by hand.
 5. **Recipes with a `speech` field** (#526): to start, `morning-brief`, `news-digest` and
@@ -675,11 +785,15 @@ Vornik (operator's own work; these amend #520 for this house):
    reports a run that never pushes as `unconfirmed`. With it, §7's looks also find a task that
    never pushes.
 7. **A default TTL per companion key** for `remember` (§4.2, #1109), set on `ha-memory` to 10
-   years. **Optional.** Until it ships, the prompt passes `ttl_days: 3650` and the weekly
-   expiry check of §4.2 catches a note filed without it.
+   years. **Optional**, and since rev 24 only a tidy-up: the integration's `remember` sends
+   `ttl_days: 3650` in code (§4.4).
 8. **A `home-assistant` redirect preset** (#1111). **Optional**; item 1 is the interim.
+9. **Offer a key only the tools it needs** (#1112): an OAuth key from an entry with no workflows
+   is memory-only, and an entry may list its tools. **Optional** since rev 24 (§4.4); it reopens
+   the MCP route for memory and is likely needed for V2's work key, whose tool set has not been
+   measured yet.
 
-This repository: the persona prompt's memory section; three scripts; exposure of the scripts and
+This repository: three scripts; exposure of the scripts and
 the job calendar to Assist; the integration's options; the tests in §10; this document.
 
 ## 10. Testing (write the test first)
@@ -751,8 +865,8 @@ reintroducing the bug must turn a case red.
    the table; a `failed` push gives one "didn't finish" notice, ends `delivered`, and a repeat
    push is dropped; a `delegate` timeout followed by two failing `list` calls and an empty third
    gives no `not_started` yet (one look answered), and `list` failing for 24 h gives
-   `not_started` with "couldn't check"; a push for a task whose `delegate` answer was lost, with
-   the entry still `pending`, adopts it through the look and is delivered once; a push for an
+   `not_started` with "couldn't check"; in mode L, a push for a task whose `delegate` answer was
+   lost, with the entry still `pending`, adopts it through the look and is delivered once; a push for an
    unknown task while an unrelated entry is `pending` is dropped after the look; two exist gives
    `ambiguous`; an announce that raises leaves the entry undelivered with `retry_at` set, and
    the retry succeeds once and leaves no `retry_at`; three failing announcements send the
@@ -790,18 +904,40 @@ at run time and substitute the inputs; they never keep a copy of the logic and n
 that writes:
 
 6. **The scripts** pass the conversation's area, and no area when there is none. Mutation-proven.
-7. **Wiring:** Lara's agent selects Device control and both Vornik tool sets; the three scripts
+7. **Wiring:** Lara's agent selects Device control, the "Vornik work" MCP entry and the
+   "Vornik memory" API. Both are read from the agent's stored options (`llm_hass_api`): the
+   memory API's id is `vornik-memory-<entry id>`, and the test also checks that the id names a
+   loaded `vornik` entry, so a removed or re-added entry turns it red. The three scripts
    and `calendar.vornik_jobs` are exposed to Assist; the integration's options name entities that
    exist (in the way `tests/climate/wiring.py` checks names). These are configuration checks:
    they catch a missing or renamed piece, not a wrong decision, and are not mutation-tested.
 
 §9 items 1 and 2 (the redirect URI and the public client) are settled by spike S1, not by a test.
 
+9. **The memory API (§4.4), in the integration's repository, written first and mutation-proven like
+1 to 5:** the API offers exactly `recall` and `remember`; every `remember` sends `ttl_days: 3650`;
+a date 1 year ago and 10 years ahead are sent as `event_time`, one day beyond either is not and
+the note is still kept; "next Friday", "2026-02-30" and "2026-12-13T18:00" keep the note without
+`event_time` and return the "Noted" sentence; `query` of 200 characters is sent, 201 is refused with its sentence, and
+so is an empty one; `note` of 500 is sent, 501 refused; `recall` asks for 3 hits; three hits
+totalling 600 characters with their age lines are all returned, one more character drops the
+third whole; a first line of 600 is returned whole and one of 601 is cut to 600 with the "…"
+inside the 600; a first line of 599 with a second hit drops the second whole; the API's prompt
+is present only while the API is registered; a fake Vornik that answers in 3.9 s is
+answered, one that takes 4.1 s gets the "can't reach" text and no retry is made; a Vornik error's
+text never appears in the tool's result; an OAuth token refresh that takes 3 s followed by a
+2 s Vornik answer gets the "can't reach" text (the refresh is inside the bound); a static key is
+sent as the bearer token; a key offered `recall` but not `remember`, a broker key, and a key with
+both tools whose `whoami` names another project each register no memory API and raise exactly
+one repair issue; a `whoami` that fails leaves the entry retrying setup.
+
 **Against Vornik** (written before the Vornik changes of §9 it checks, and seen to fail
 against today's daemon, as the rule requires; not mutation-tested, because the code it checks is
 Vornik's):
 
-8. **Keys and memory, both ways:** the `ha-memory` key's `tools/list` has no task tool and the
+8. **Keys and memory, both ways:** the `ha-memory` key's `tools/list` has no task tool (it checks
+   least privilege: the hand-minted key's case runs at V1 and S10 records it green; the OAuth
+   memory key's case is on the "when #1112 ships" list, red until then) and the
    `ha-work` key's has no memory tool; a canary note in the operator's companion project only is
    not returned by `recall` with the `ha-memory` key; every hit for a broad query comes from
    `household`; `household` has no workflows; a `remember` with the `ha-memory` key and
@@ -827,6 +963,7 @@ CI does not run any of these against the real house (`tests/fixtures/synthetic.p
 | job results | Vornik's task store; spoken in the job's room or sent to the adults' phones. A failed run's phone notification carries Vornik's scrubbed error class, never the raw error |
 | artifact download links | a short-lived URL, to the phones only, never spoken; it expires as Vornik sets it |
 | the job list | the integration's store on the HA host |
+| a Vornik error's text from the memory API | the integration's log on the HA host, kept as HA keeps its logs; never returned to the model or spoken (§4.4) |
 
 No privacy between household members (operator, 2026-10-28). Nothing from Vornik's other projects
 reaches the household keys.
@@ -835,14 +972,16 @@ reaches the household keys.
 
 | id | question | why it matters | how |
 |---|---|---|---|
-| S1 | HA's MCP client completes OAuth against Vornik: discovery, a hand-registered public client, the HA redirect, PKCE, refresh; and **whether the token request with a placeholder secret is accepted or refused** (recorded either way) | layer 1 rests on it | one MCP entry, memory key, on the HA instance; Vornik's audit shows the token |
+| S1 | **done 2026-12-14:** HA's MCP client signed in to `household` with a hand-registered public client and a placeholder secret, which the token endpoint accepted; the entry loaded. Asked: HA's MCP client completes OAuth against Vornik: discovery, a hand-registered public client, the HA redirect, PKCE, refresh; and **whether the token request with a placeholder secret is accepted or refused** (recorded either way) | layer 1 rests on it | one MCP entry, memory key, on the HA instance; Vornik's audit shows the token (historical: memory left MCP at rev 24; S1 proved the OAuth sign-in, which the work key uses) |
 | S2 | HA accepts **two** MCP entries for the **same** URL, one per key | the two-key layout of §8 | add the second entry |
-| S7 | HA lets a person switch off single tools of an MCP server (for example `memory_correct`) | decision 6 in §14 without a Vornik change | the MCP entry's options |
 | S3 | the conversation's device reaches a script exposed to Assist, so `lara_schedule_job` knows the area | §5.3 `area` | a test script that echoes its context |
 | S8 | a broker `delegate` stores the caller's `task_type`. The code passes it through (vornik-enterprise `internal/api/companion_broker.go:286`); not yet seen on a real run | §7 reconciliation by `run_ref` | delegate a read-only workflow with a `task_type`, then read the task |
 | S5 | the model picks the memory tools at the right moments and not for device control | G4 | 30 scripted sentences through `ha_manage_pipeline process` with intents excluded: a local intent answers before the model is called (§4.3), so including intents would measure the wrong path. Device sentences only in the synthetic house |
 | S9 | `status` and `result` on a failed or cancelled broker task return its state and a scrubbed error class, not an error of their own. If not: the notice says only "The <label> didn't finish", with no detail, and §11 drops the error-class line | §7 "didn't finish" notice, §11 | delegate a workflow that fails, then read it both ways |
-| S6 | the §4.3 interval (`stt-end` to `tts-start` in the pipeline run) for a recall answer, and for a turn that calls no tool, before and after the tool sets are added | §4.3 | n ≥ 20 each |
+| S10 | the companion endpoint accepts a hand-minted memory-only key over plain HTTP at Vornik's LAN address; record the key's scopes, the `tools/list` it is offered, and the `project_id` `whoami` returns (the mint binds the key to `household`, which the gate of §4.4 checks) | the static path of §4.4 | one `tools/list` with the bearer key from the HA host; V0, beside S1 |
+| S6 | the §4.3 interval (`conversation.process` timed inside HA, procedure in §4.3 and §4.4) for a turn that calls no tool, before and after each tool set is selected (the memory API at V1, the work MCP entry at V2), and for a recall answer | §4.3 | n ≥ 20 each; **baseline and the MCP-entry run done 2026-12-14** (§4.3, §4.4) |
+
+S4 was withdrawn at rev 3 and S7 struck at rev 27.
 
 Settled while writing this design, so not a spike: `list` does not return `task_type` today (read
 in `companion_mcp.go`, 2026-12-13); §9 item 6.
@@ -851,40 +990,49 @@ in `companion_mcp.go`, 2026-12-13); §9 item 6.
 
 | phase | what | done when |
 |---|---|---|
-| V0 | spike S1, S2, S6 (before) | both MCP entries connected, or the fallback chosen; baseline latency recorded |
-| V1 | S7 (for decision 6); memory, with the `ttl_days` prompt rule and the weekly expiry check of §4.2 (#1109 later removes both): `household` project, `ha-memory` key, the tool set on Lara, the persona's memory section; S5, S6; test 8 | canary remembered and recalled on the satellite, with a 10-year expiry in `memory_list`; memory-answer latency recorded; test 8 green |
+| V0 | spike S1 (done), S10, S2, S6 baseline (done) | S1 recorded (done); S2 recorded; the work key's MCP entry connected for V2 (memory is the integration's API, §4.4), or S2's fallback chosen; baseline latency recorded (done) |
+| V1 | memory through the integration (§4.4): its first slice in `grinco/ha-vornik` (an entry signed in with a static LAN key or OAuth, the registration gate, the two-tool API and its prompt, its tests first), HACS install, the API on Lara; S5, S6; test 8 | canary remembered and recalled on the satellite, with a 10-year expiry in `memory_list`; the §4.3 budget met against the recorded baseline; memory-answer latency recorded; test 8 green except the #1112 case |
 | V2 | results in the turn: `household-broker` with the three recipes, `ha-work` key, its tool set on Lara; test 8 for the work key | test 8 green; the latency budget of §4.3 met; "what did the digest say" answered from a real run; a binary artifact goes to the phone |
 | V3 | integration `vornik` in mode P (§7; mode L follows #1110 and a confirmed S8), its tests 1 to 5 first, S8; HACS install | S8 recorded either way; tests 1 to 5 green and mutation-proven; a job created by a developer action runs, is pushed and is delivered once |
 | V4 | schedules in the house: the three scripts, exposure, the integration's options; S3; tests 6 and 7 first | a one-off and a weekday job created by voice, run and announced; a night result held and released once |
 
-V1 and V2 need no code and can ship before Vornik's integration exists. No phase waits for a
-Vornik change: #1109, #1110 and #1111 are upgrades, each applied when it ships (drop the prompt
-rule and the weekly check; turn on the looks; swap the redirect list for the preset).
+V2 needs no code. V1 needs the integration's first slice in `grinco/ha-vornik`: the OAuth
+entry and the two-tool memory API of §4.4, built in V1. V3 extends the same integration with the
+job store, timer, task map and webhook. No phase waits for a Vornik change: #1109 to #1112 are upgrades, each applied when
+it ships (turn on the looks; swap the redirect list for the preset; measure the MCP route for
+memory against §4.4's API).
 
 **If S2 fails** (one MCP entry per URL), results by voice in the turn wait for V3. V1 ships
-unchanged, because the memory key is on the ordinary project `household`. The work key cannot
+unchanged: since rev 24 its memory path is the integration's own LLM API (static LAN key or OAuth,
+§4.4), not an MCP entry,
+so S2 affects only V2. The memory key is not involved: the integration holds it (§4.4). The work key cannot
 share that entry: a key on a broker project gets no memory tools, and an ordinary key cannot run
 broker workflows (§1.2). V2 is then not built, and V3 adds a fourth script, `lara_read_result`,
 over the integration's `vornik.result`. Decision 8 in §14 records this.
 
 ## 14. Decisions for the operator
 
-1. The two-key layout (§8), or one key if S2 fails.
+1. The two-key layout (§8), or one key if S2 fails. Each key is on one project. The memory key
+   is memory-only in tools today (minted by hand, §4.4); the work key, and a memory key taken
+   through OAuth, are wide in tools until #1112 ships (§8).
 2. The broker key's monthly budget (proposed 20 USD) and the first three workflows (§9.5).
 3. Job caps: 10 active, 3 recurring.
 4. Whether the youngest child's future assistant gets layer 1 at all. Proposed: no Vornik tool
    sets on it, as the voice design's family tier had.
 5. Where long results go: both adults' phones (proposed), or the phone of whoever's satellite
    asked, which needs a per-room phone map.
-6. Forgetting by voice (§8): keep it with the residual risk stated (proposed, as the house has
-   no privacy between its members), or remove it. Removing it needs either HA to switch off one
-   MCP tool (S7) or a Vornik key flag that grants `remember` without `memory_correct`.
+6. Forgetting by voice (§8): **settled by rev 24**: not offered in V1. A third tool costs prompt
+   time on every turn and forgetting is rare (§4.2), so the integration's API has no forget
+   tool. S7 is no longer needed for it.
 7. The bounds of §5: 30 days ahead, 90 days for a recurring job, 12 runs a day, a 3 h catalog
    cache.
 8. If S2 fails: accept that results by voice wait for V3 (proposed), or put both keys' work
    behind the integration from the start and skip layer 1 for work entirely.
-9. Decided (operator, 2026-12-14): start with today's Vornik. V1 ships with the `ttl_days`
-   prompt rule and the weekly check; V3 ships with push adoption. #1109 to #1111 are upgrades.
+9. Decided (operator, 2026-12-14): start with today's Vornik. V3 ships with push adoption.
+   #1109 to #1112 are upgrades. (Rev 24: V1 ships through the integration's memory API, so the
+   `ttl_days` prompt rule and the weekly check are gone.)
+10. Decided (operator, 2026-12-14): the integration is built in `grinco/ha-vornik` and carries
+   the two-tool memory API (§4.4).
 
 ## Changes in rev 2 (2026-12-13, after review round 1, RED)
 
@@ -1182,3 +1330,129 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   catch a late push; test 4 ties the two together.
 - Minors: §7's push paragraph says adoption moves the entry to `running` in the same write;
   §5.2's lead-in gives one antecedent per clause.
+
+## Changes in rev 24 (2026-12-14, after V1's first measurement)
+
+- The MCP entry on Lara raised the time per turn by 0.8 s at p90 (budget 0.3 s) and was taken
+  off. Memory moves into the integration as a two-tool LLM API (§4.4); the integration is built
+  in `grinco/ha-vornik` (operator, 2026-12-14). §3, §4.1, §4.2, §9, §10, §13 follow.
+- The model no longer passes `ttl_days`; the integration sends 3650 in code. The prompt rule
+  and the weekly expiry check are dropped.
+- Correction: OAuth keys are never memory-only (§4.1). Filed as #1112, optional.
+- Forget by voice is dropped from V1.
+- §4.3 records how V1 measures and the baseline (median 1.31 s, p90 1.72 s).
+
+## Changes in rev 25 (2026-12-14, after the review of rev 24, RED: two blocker, five major)
+
+- B1: V0's exit is the OAuth path proven (S1, done) and the work key's entry; V1 builds the
+  integration's first slice (§13). S1 and S6's baseline are recorded as done.
+- B2: §8 and decision 1 say both OAuth keys are wide in tools until #1112, and what bounds them.
+  (Superseded by rev 28: the hand-minted memory key is memory-only; this applies to OAuth keys.)
+- M1: the memory key is one offered both `recall` and `remember`; any other key registers no API
+  and raises one repair issue (§4.4, tests).
+- M2: §4.4's arguments have bounds in a table, the 4 s is the whole round trip without retry,
+  truncation is defined; the tests straddle each bound.
+- M3: §4.3's budget names the instrument actually used, and S6 matches it.
+- M4, not a defect: the 0.8 s was measured on the same no-tool questions; §4.4 now says so, and
+  the recall answer is recorded separately.
+- M5: the rollback deselects APIs; uninstalling the integration is not a latency rollback.
+- Minors: §3 heading, decision 6's reason, §4.2 on the operator's own notes, test 8 moved to a
+  "when #1112 ships" list, the S2 paragraph.
+
+## Changes in rev 26 (2026-12-14, after the review of rev 25, RED: two blocker, four major)
+
+- B1: V0's exit no longer names a memory MCP entry.
+- B2: test 7 reads the memory API's id from the agent's stored options and checks it names a
+  loaded `vornik` entry.
+- M1: `date` is an ISO calendar date only; anything unparseable is out of range (note kept, no
+  `event_time`), with tests.
+- M2: truncation counts newlines and the "…"; the first-line 600/601 and 599-plus-second cases
+  are tested.
+- M3: the memory instructions are the API's own prompt, so they exist only while the API does.
+- M4: §8's arguments row names §4.4's bounds.
+- Minors: schema size to be counted at V1; error text logging in §11; rollback per phase; S6
+  cites the procedure.
+
+## Changes in rev 27 (2026-12-14, after the review of rev 26, YELLOW: two major; and the operator's note on static keys)
+
+- M-1: the memory instructions live only in the API's prompt; §9 and §13 no longer assign a
+  memory section to the persona prompt.
+- M-2: one config entry per key, V1 creates one; the registration gate also checks the key's
+  project through `whoami`, so a memory-capable key on the wrong project registers nothing.
+- Operator, 2026-12-14: the entry may hold a static companion key on Vornik's LAN address
+  (recommended): memory-only today, and 56 ms faster per Vornik call than the tunnel. OAuth
+  stays as the other way. §8 records the key crossing the LAN unencrypted.
+- Minors: the OAuth token refresh is inside the 4 s bound, with a test; §8 "voice notes"; S7
+  struck from §12; §4.4 points at §4.3's rollback.
+
+## Changes in rev 28 (2026-12-14, after the review of rev 27, YELLOW: one major)
+
+- Major: §4.1 and §8 say the memory key is minted by hand as memory-only (`--no-delegate`); the
+  wide-tools statement applies only if the OAuth path is taken.
+- Minors: §8 names the firewall rule and the detection hooks for the LAN key; §9 item 3 gives
+  the order (static key first); S10 spikes the static path; one way per entry.
+- Not taken: refusing a key that is offered more than the memory tools. The gate checks what Lara
+  needs; the narrowness is the mint's, and an OAuth key (the other way) is wide by Vornik's
+  design until #1112. The integration logs the tools it was offered at setup.
+
+## Changes in rev 29 (2026-12-14, after the review of rev 28, YELLOW: one major)
+
+- Major: §14 decision 1 matches §8: the hand-minted memory key is memory-only today; the work
+  key and an OAuth memory key are wide until #1112.
+- Minors: §8 revocation separates the memory API (fails on the next call) from the MCP entry's
+  30-minute tool-list refresh; §3's diagram names the LAN key.
+
+## Changes in rev 30 (2026-12-14, after the review of rev 29, YELLOW: two major)
+
+- Majors: §9 item 3 and §13's S2 paragraph no longer assume OAuth for the memory key; the work
+  key is minted at OAuth sign-in, the memory key by hand (§4.4).
+- Minors: §4.1 drops the stale prompt-cost clause; §10 test 7 says "MCP entry", not "MCP
+  entry's API"; §10 test 8's rationale is least privilege only.
+
+## Changes in rev 31 (2026-12-14, after the review of rev 30, YELLOW: one major, in the change notes)
+
+- Rev 25's note B2 is marked superseded by rev 28. S1 is marked historical for memory; §4.4's
+  OAuth way cites §9 item 2.
+
+## Changes in rev 32 (2026-12-14, after the review of rev 31, YELLOW: one major)
+
+- Major: the Summary's layer 1 describes memory as the integration's API on a hand-minted LAN
+  key and work as the MCP entry on OAuth, and says why memory left the MCP client.
+- Minors: §10 test 8 separates the hand-minted case (runs at V1) from the OAuth case (#1112);
+  §12 notes the withdrawn S4 and struck S7; §10 test 4's adoption-by-look case is
+  marked mode L. Not taken: the date (the document uses local time,
+  Europe/Prague, where it is 2026-12-14).
+
+## Changes in rev 33 (2026-12-14, after the review of rev 32, YELLOW: two major, both in the Summary)
+
+- Majors: the Summary lists #1112 and says V1 waits for nothing; layer 2 says the schedule lives
+  in the integration's store and the calendar is a read-only view (§5.2).
+- Minors: the memory-API test block is test 9; §3's diagram names both sign-in ways. The rev 32
+  sweep of §1 and §3 found no MCP-entry or OAuth-only memory description.
+
+## Changes in rev 34 (2026-12-14, after the review of rev 33, YELLOW: one major, in the Summary)
+
+- Major: the Summary's layer 1 names both ways the memory entry signs in, and that the
+  unencrypted LAN is accepted only on the static-key way (§8).
+- Minors: §1.3 counts four filed changes (#1112 added); the Summary says the work key is held by
+  HA's MCP entry until V3.
+
+## Changes in rev 35 (2026-12-14, after the review of rev 34, YELLOW: one major)
+
+- Major: the Summary says the work key signs in with OAuth only, and why (HA's MCP client takes
+  no static key).
+- Minors: §13's S2 paragraph says the memory key is unaffected; §5.2 row 6 resolves when the
+  ladder ends, as the prose below it says.
+
+## Changes in rev 36 (2026-12-14, after the review of rev 35, YELLOW: one major)
+
+- Major, refuted by the code and closed by writing it down: a broker-project key **is** offered
+  `catalog`; §1.2 now lists `brokerProjectTools` from `companion_broker.go:42`.
+- Minors: §5.4 step 3 counts runs started (task-map entries), not `delegate` calls; S10 records
+  `whoami`'s `project_id`.
+
+## Changes in rev 37 (2026-12-14, after the review of rev 36, YELLOW: one major, wording)
+
+- Major: §5.4 step 3 says in the same sentence that refusals write no entry and never count.
+- Minor: §13's S2 paragraph says the integration holds the memory key. Not taken: §4.4's
+  hypothesis wording (the quoted sentence is not in the document).
