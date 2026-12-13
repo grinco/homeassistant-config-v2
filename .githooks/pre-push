@@ -7,5 +7,14 @@ cd "$(git rev-parse --show-toplevel)"
 
 python3 tests/leakcheck.py --commits
 python3 tests/esphome_secrets.py
-docker run --rm -v "$PWD":/repo:ro ghcr.io/gitleaks/gitleaks:v8.24.3 \
-  git /repo -c /repo/.gitleaks.toml --no-banner --redact -v
+
+# In a linked worktree, .git is a file naming the main repository's git dir by
+# its absolute path. Mount the worktree and that common dir at their own host
+# paths, so the path in that file resolves inside the container too. In the main
+# checkout the common dir sits inside the tree and the second mount is a no-op.
+top=$PWD
+common=$(cd "$(git rev-parse --git-common-dir)" && pwd)
+docker run --rm -v "$top":"$top":ro -v "$common":"$common":ro \
+  -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+  ghcr.io/gitleaks/gitleaks:v8.24.3 \
+  git "$top" -c "$top/.gitleaks.toml" --no-banner --redact -v
