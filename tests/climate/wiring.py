@@ -1096,7 +1096,7 @@ def hot_water_shock_hold():
     return []
 
 
-TRIM_KEYS = ("room", "conn", "trim_day", "trim_night", "trim_steps")
+TRIM_KEYS = ("room", "conn", "demand", "trim_day", "trim_night", "trim_steps")
 
 
 def radiator_trim(zones=None, rooms=None, exists=None):
@@ -1124,7 +1124,7 @@ def radiator_trim(zones=None, rooms=None, exists=None):
                 out.append("radiator zone %s: trimmed but has no %s" % (z.get("name"), k))
         if z.get("trim_day") and z.get("trim_day") == z.get("trim_night"):
             out.append("radiator zone %s: day and night share one trim" % z.get("name"))
-    for k in ("trim_day", "trim_night", "trim_steps"):
+    for k in ("demand", "trim_day", "trim_night", "trim_steps"):
         vals = [z.get(k) for z in trimmed if z.get(k)]
         out += ["%s %s is used by more than one zone" % (k, v) for v in sorted({v for v in vals if vals.count(v) > 1})]
     ids = sorted({z.get(k) for z in trimmed for k in TRIM_KEYS if z.get(k)})
@@ -1146,7 +1146,7 @@ def radiator_trim(zones=None, rooms=None, exists=None):
 
 def radiator_trim_selftest():
     """Must catch a missing key, a shared trim, a missing entity and an AC room out of step."""
-    z = {"name": "R", "room": "sensor.r", "conn": "binary_sensor.c", "trim_day": "input_number.d",
+    z = {"name": "R", "room": "sensor.r", "conn": "binary_sensor.c", "demand": "sensor.h", "trim_day": "input_number.d",
          "trim_night": "input_number.n", "trim_steps": "input_text.s"}
     room = {"name": "R", "trim_day": "input_number.d", "trim_night": "input_number.n", "trim_steps": "input_text.s"}
     ok = set(z.values()) - {"R"}
@@ -1155,6 +1155,8 @@ def radiator_trim_selftest():
         out.append("flags a clean zone")
     if not radiator_trim([dict(z, conn="")], [room], ok):
         out.append("does not catch a trimmed zone without its connectivity")
+    if not radiator_trim([dict(z, demand="")], [room], ok):
+        out.append("does not catch a trimmed zone without its valve demand (v6.13)")
     if not radiator_trim([z, dict(z, name="Q")], [room], ok):
         out.append("does not catch two zones sharing a trim")
     if not radiator_trim([dict(z, trim_night="input_number.d")], [dict(room, trim_night="input_number.d")], ok):
@@ -2101,7 +2103,7 @@ def main():
         print("  RADIATOR TRIM   %s" % p)
     if rt:
         return 1
-    print("  every trimmed zone has its own room sensor, connectivity, day and night trims and step log; the config check reads the same")
+    print("  every trimmed zone has its own room sensor, connectivity, valve demand, day and night trims and step log; the config check reads the same")
 
     tl = ["self-test: " + w for w in trim_log_before_step_selftest()] or trim_log_before_step()
     for p in tl:
