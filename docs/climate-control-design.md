@@ -3329,9 +3329,9 @@ once the settle ends, and reads as a hand on the valve (a 2 h hold). This behave
 Tests: `radiator: settle …` in `tests/climate/cases.py`; the mutations in `mutate.py`; `wiring.py`
 fails if HA's own command writes the hold helper again.
 
-## v6.12 (proposal) — trim the valve's target from the room, not its offset (2026-12-12)
+## v6.12 — trim the valve's target from the room, not its offset (2026-12-12, deployed 2026-12-13)
 
-**Status: design only, for the operator's review. Nothing here is deployed.**
+**Status: approved by the operator 2026-12-12, deployed 2026-12-13. The as-built notes are at the end of this section.**
 
 ### Why the offsets cannot work
 
@@ -3439,3 +3439,83 @@ back by Tado is not a person; a trim step is sent while settling; the configurat
 `rad_target + trim`; a zone's ceiling stops its steps but not target changes; a frozen trim resumes stepping once the
 hold, window or stale reading clears; a 13th step in a day is refused for that zone only;
 no downward step while the room reads below night target − 2 °C (straddled).
+
+### As built (2026-12-13)
+
+**Zones.** Five zones are trimmed, each from its own 0.1 °C thermometer read directly (`r.room`), never
+from the resolved room sensor, whose lower tiers fall back to the valve itself (a trim chasing its own
+valve would be circular) or to the AC (whole degrees): living room and office (Meter Pro CO₂), bedroom
+(its new Meter CO₂), both kids' rooms (their outdoor-rated meters). The office is a managed radiator zone
+too, so it is trimmed like the others. Kitchen, shower and the three new zones have no room thermometer
+and are not trimmed. `wiring.py` (RADIATOR TRIM) requires every zone with an AC room of the same name to
+be trimmed, every trim input to exist and be its own, and the configuration check to read the same trims.
+
+**Radiator automation (1790300000001).** Per zone, read from state: `room_t`, `room_age` (from the
+sensor's `last_reported`, so a steady reading is not stale), `z_online` (the valve's connectivity),
+`trim_now` and `trim_age` (the day or night trim, by the automation's own `night`), and `trim_n` (today's
+steps, from `input_text.climate_rad_trim_steps_<room>` written as `YYYY-MM-DD n`: a date in the value, so
+the count is right after a restart and clears at midnight with no midnight trigger). Decided from those:
+`trimmable` (a room sensor, a trim, not Away, a numeric target), `trim_dir` (+0.5, −0.5 or 0), `trim_new`
+(clamped to ±3) and `want` = `rad_target + trim_new`, clamped to 5–25 °C. A step is written after the
+command, so a command that fails is retried with the same step. A 10-minute tick was added; the
+automation commands nothing when the zone already matches, so the tick costs no cloud calls.
+
+Two rules were added in implementation, both freezing a step:
+
+- **The last command must have landed** (`z_code == last_cmd`). A step on a value Tado has not taken
+  yet would stack on it; the next tick after Tado reports steps instead.
+- **No 0.5 °C rounding of the sum.** `rad_target` already goes out at 0.1 °C and the trim is a multiple
+  of 0.5, so the sum stays representable; rounding would have changed the untrimmed commands too.
+
+A trim helper's `last_changed` is reset by a restart, so the first step after a restart waits 30 minutes.
+
+**Configuration check (1789725511503).** `trv_above` compares each valve with the target plus that
+room's current trim, and the message names the trim. `trim_order_bad` reports a day target more than
+2.5 °C below the night target; `trim_stuck` reports a zone at its daily ceiling. Each is a list, so the
+cases test it directly. The Climate view's own copy of the valve-above-target check adds the trim too.
+
+**Bedroom reference.** `sensor.climate_temp_bedroom` now prefers the Meter CO₂ (0.1 °C), then the
+VINDSTYRKA (whole degrees), the cold valve and the AC as before. The AC loop and the trim read the same
+room.
+
+**New zones (2026-12-13).** Corridor, bathroom (upstairs) and closet joined the radiator list with their
+own enable, day, night, command and hold helpers and the Away floor `climate_away_min`, **disabled**:
+they stay on Tado's schedule until the operator sets their targets and turns them on, and while Away
+they hold the pet floor like every zone. Their offsets are watched by the drift sensor (records at 0).
+Their valve readings are kept off the room pages and out of the bathroom's Magic Areas average, which
+already has a room sensor.
+
+**Readings for the valve-only rooms (2026-12-13).** Ten rooms measure temperature and humidity;
+the mould view showed eight. The closet and kitchen, whose only probe is their Tado valve, got
+resolved `Climate temp/humidity <room>` sensors (valve, else nothing) and Mould Indicator helpers;
+the shower got a mould template like the bathroom's (same Magic Areas reason), from its air sensor.
+The valve readings are measured at the valve, so those two mould figures are indicative. **The
+corridor valve was rejected as a fallback for the corridor purifier:** it read 23.2 °C against the
+purifier's 19.6 °C, and a warm reading lowers the mould figure, so the fallback would fail toward
+"safe"; a blank reading is dropped by the aggregates instead. All tested in `cases.py`.
+
+**Dashboards.** One name for the per-room switch everywhere: **HA control** (on: HA sets the valve,
+and the AC where there is one, from the room's targets; off: the valve runs its Tado schedule).
+"Auto" said nothing about what it switched. Home's Comfort lists every managed room: AC rooms as
+target + Filter/Night AC rows (HA control in that slot when a room is handed back), radiator-only
+rooms two to a line, where a room on its Tado schedule says so in its name and the icon switches it.
+Climate — advanced lists holds for every zone and any non-zero trim, has the daily ceiling, and
+day/night targets for the shower and the three new zones. The Climate view's mould grid has all ten
+rooms, and the graphs use the same short room names as Home.
+
+**Offsets.** With the trim live, the remaining valve offsets (kid 1 −2.0, living room −0.5) went back
+to 0 with their records, as the design says. An offset of −x makes the valve regulate as if its target
+were x higher, so both of that zone's trims were seeded at +x (kid 1 +2.0, living room +0.5): nothing
+changed for the valve at the switch-over, and the trim refines from there instead of re-learning 2 °C
+from 0 over three hours.
+
+**Companion review (2026-12-13), nothing blocking; four fixed.** (1) The step log is now written
+*before* the trim: the two writes are separate actions, and trim-first under-counts the daily ceiling
+on a partial run (log-first refuses one step instead); `wiring.py` `trim_log_before_step` pins the
+order. (2) `radiator_trim`'s untrimmed-zone check sees only the AC rooms in the config check's
+`rooms`: a new AC room goes there too (stated in the docstring). (3) The drift sensor still exists;
+the export's curated title list never named it, so a re-export had dropped it from
+`resolved-sensors.json`. It is listed now, with the new closet, kitchen and shower sensors. (4) The
+5 °C clamp on the sent value and the mirrored "one step short of −3" now have cases, and the clamp a
+mutation.
+

@@ -161,7 +161,7 @@
    "options": {
     "device_class": "temperature",
     "name": "Climate temp bedroom",
-    "state": "{% set ac = states('input_number.climate_ac_sensor_offset') | float(-2) %}{% set tv = states('input_number.climate_trv_sensor_offset') | float(0) %}{% set tv_eff = tv if (tv | abs) <= 3 else 0 %}{% set v = states('sensor.bedroom_air_quality_sensor_temperature') | float(-999) %}{% set live = is_state('binary_sensor.bedroom_trv_bedroom_trv_connectivity','on') %}{% set cold = (states('sensor.bedroom_trv_bedroom_trv_heating') | float(100)) == 0 %}{% set tado = state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius') | float(0) %}{% set p = (states('sensor.bedroom_trv_bedroom_trv_temperature') | float(-999) - tado) if (live and cold) else -999 %}{% set f = states('sensor.bedroom_ac_temperature') | float(-999) %}{% if v > -900 %}{{ v | round(2) }}{% elif p > -900 %}{{ (p + tv_eff) | round(2) }}{% elif f > -900 %}{{ (f + ac) | round(2) }}{% endif %}",
+    "state": "{% set ac = states('input_number.climate_ac_sensor_offset') | float(-2) %}{% set tv = states('input_number.climate_trv_sensor_offset') | float(0) %}{% set tv_eff = tv if (tv | abs) <= 3 else 0 %}{% set m = states('sensor.bedroom_meter_co2_temperature') | float(-999) %}{% set v = states('sensor.bedroom_air_quality_sensor_temperature') | float(-999) %}{% set live = is_state('binary_sensor.bedroom_trv_bedroom_trv_connectivity','on') %}{% set cold = (states('sensor.bedroom_trv_bedroom_trv_heating') | float(100)) == 0 %}{% set tado = state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius') | float(0) %}{% set p = (states('sensor.bedroom_trv_bedroom_trv_temperature') | float(-999) - tado) if (live and cold) else -999 %}{% set f = states('sensor.bedroom_ac_temperature') | float(-999) %}{% if m > -900 %}{{ m | round(2) }}{% elif v > -900 %}{{ v | round(2) }}{% elif p > -900 %}{{ (p + tv_eff) | round(2) }}{% elif f > -900 %}{{ (f + ac) | round(2) }}{% endif %}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "°C"
@@ -1183,6 +1183,97 @@
   },
   {
    "domain": "template",
+   "title": "Climate valve offset drift",
+   "options": {
+    "name": "Climate valve offset drift",
+    "state": "{% set z = [('Bedroom', state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius'), states('input_number.climate_valve_offset_bedroom')), ('Kids room 1', state_attr('climate.kid1_room_trv_kid1_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid1')), ('Kids room 2', state_attr('climate.kid2_room_trv_kid2_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid2')), ('Living room', state_attr('climate.livingroom_thermostat_livingroom_thermostat','offset_celsius'), states('input_number.climate_valve_offset_living_room')), ('Kitchen', state_attr('climate.kitchen_kitchen','offset_celsius'), states('input_number.climate_valve_offset_kitchen')), ('Office', state_attr('climate.office_office','offset_celsius'), states('input_number.climate_valve_offset_office')), ('Shower', state_attr('climate.shower_shower','offset_celsius'), states('input_number.climate_valve_offset_shower')), ('Corridor', state_attr('climate.corridor_corridor','offset_celsius'), states('input_number.climate_valve_offset_corridor')), ('Bathroom', state_attr('climate.bathroom_bathroom','offset_celsius'), states('input_number.climate_valve_offset_bathroom')), ('Closet', state_attr('climate.closet_closet','offset_celsius'), states('input_number.climate_valve_offset_closet'))] %}{% set ns = namespace(out=[]) %}{% for n, a, e in z %}{% if a is number and is_number(e) and ((a - e | float) | abs) >= 0.05 %}{% set ns.out = ns.out + [n ~ ': valve ' ~ (a | round(1)) ~ ', set ' ~ (e | float | round(1))] %}{% endif %}{% endfor %}{{ ns.out | join('; ') if ns.out else 'ok' }}",
+    "template_type": "sensor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate temp closet",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate temp closet",
+    "state": "{% set v = states('sensor.closet_closet_temperature') | float(-999) %}{% if v > -900 %}{{ v | round(2) }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity closet",
+   "options": {
+    "device_class": "humidity",
+    "name": "Climate humidity closet",
+    "state": "{% set v = states('sensor.closet_closet_humidity') | float(-1) %}{% if v >= 0 %}{{ v | round(1) }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate temp kitchen",
+   "options": {
+    "device_class": "temperature",
+    "name": "Climate temp kitchen",
+    "state": "{% set v = states('sensor.kitchen_kitchen_temperature') | float(-999) %}{% if v > -900 %}{{ v | round(2) }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "°C"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate humidity kitchen",
+   "options": {
+    "device_class": "humidity",
+    "name": "Climate humidity kitchen",
+    "state": "{% set v = states('sensor.kitchen_kitchen_humidity') | float(-1) %}{% if v >= 0 %}{{ v | round(1) }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   }
+  },
+  {
+   "domain": "mold_indicator",
+   "title": "Climate mould closet",
+   "options": {
+    "calibration_factor": 1.43,
+    "indoor_humidity_sensor": "sensor.climate_humidity_closet",
+    "indoor_temp_sensor": "sensor.climate_temp_closet",
+    "name": "Climate mould closet",
+    "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
+   }
+  },
+  {
+   "domain": "mold_indicator",
+   "title": "Climate mould kitchen",
+   "options": {
+    "calibration_factor": 1.43,
+    "indoor_humidity_sensor": "sensor.climate_humidity_kitchen",
+    "indoor_temp_sensor": "sensor.climate_temp_kitchen",
+    "name": "Climate mould kitchen",
+    "outdoor_temp_sensor": "sensor.climate_temp_outdoor"
+   }
+  },
+  {
+   "domain": "template",
+   "title": "Climate mould shower",
+   "options": {
+    "device_class": "humidity",
+    "name": "Climate mould shower",
+    "state": "{% set f = 1.43 %}{% set ti = states('sensor.shower_climate_temperature') %}{% set hi = states('sensor.shower_climate_humidity') %}{% set ot = states('sensor.climate_temp_outdoor') %}{% if not (is_number(ti) and is_number(hi) and is_number(ot)) %}{{ none }}{% else %}{% set ti, hi, ot = ti | float, hi | float, ot | float %}{% set pv = 6.112 * e ** (17.67 * ti / (ti + 243.5)) * hi / 100 %}{% set tc = ot + (ti - ot) / f %}{% set ps = 6.112 * e ** (17.67 * tc / (tc + 243.5)) %}{{ [100 * pv / ps, 100] | min | round(0) | int }}{% endif %}",
+    "state_class": "measurement",
+    "template_type": "sensor",
+    "unit_of_measurement": "%"
+   }
+  },
+  {
+   "domain": "template",
    "title": "Climate absolute humidity living room",
    "options": {
     "additional_options": {
@@ -1623,15 +1714,6 @@
    "options": {
     "name": "Climate humidity line kid2",
     "state": "{% set room = 'kid2' %}{% from 'humidity.jinja' import humidity_need, humidity_chip %}{{ humidity_chip(humidity_need(states('sensor.climate_humidity_' ~ room), states('sensor.climate_mould_' ~ room)), states('sensor.climate_airing_effect_' ~ room), states('sensor.climate_airing_minutes_' ~ room), states('sensor.climate_humidity_verdict_' ~ room), states('sensor.climate_temp_outdoor')) }}",
-    "template_type": "sensor"
-   }
-  },
-  {
-   "domain": "template",
-   "title": "Climate valve offset drift",
-   "options": {
-    "name": "Climate valve offset drift",
-    "state": "{% set z = [('Bedroom', state_attr('climate.bedroom_trv_bedroom_trv','offset_celsius'), states('input_number.climate_valve_offset_bedroom')), ('Kids room 1', state_attr('climate.kid1_room_trv_kid1_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid1')), ('Kids room 2', state_attr('climate.kid2_room_trv_kid2_room_trv','offset_celsius'), states('input_number.climate_valve_offset_kid2')), ('Living room', state_attr('climate.livingroom_thermostat_livingroom_thermostat','offset_celsius'), states('input_number.climate_valve_offset_living_room')), ('Kitchen', state_attr('climate.kitchen_kitchen','offset_celsius'), states('input_number.climate_valve_offset_kitchen')), ('Office', state_attr('climate.office_office','offset_celsius'), states('input_number.climate_valve_offset_office')), ('Shower', state_attr('climate.shower_shower','offset_celsius'), states('input_number.climate_valve_offset_shower'))] %}{% set ns = namespace(out=[]) %}{% for n, a, e in z %}{% if a is number and is_number(e) and ((a - e | float) | abs) >= 0.05 %}{% set ns.out = ns.out + [n ~ ': valve ' ~ (a | round(1)) ~ ', set ' ~ (e | float | round(1))] %}{% endif %}{% endfor %}{{ ns.out | join('; ') if ns.out else 'ok' }}",
     "template_type": "sensor"
    }
   }

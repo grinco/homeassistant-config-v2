@@ -373,7 +373,7 @@ ENTITY_RE = re.compile(
     r"update|remote|lock|image|event|zone|sun)\.[a-z0-9_]+")
 
 # Service names and Jinja/JS concatenation stems the regex cannot tell from ids.
-ENTITY_ALLOW = {"button.press", "light.turn_off", "light.turn_on", "sun.sun"}
+ENTITY_ALLOW = {"button.press", "input_boolean.toggle", "light.turn_off", "light.turn_on", "sun.sun"}
 
 # Domains a room page is expected to account for. `update`, `button`, `select`,
 # `number` and `event` are deliberately absent: they are device plumbing, not

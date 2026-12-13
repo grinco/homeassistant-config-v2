@@ -57,8 +57,23 @@
      }
     },
     {
+     "type": "tile",
+     "entity": "input_number.climate_rad_trim_max_per_day",
+     "name": "Valve trim steps a day",
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ],
+     "features_position": "bottom",
+     "grid_options": {
+      "columns": 6
+     }
+    },
+    {
      "type": "markdown",
-     "content": "{% set z = [('Living room','living_room'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% set ns = namespace(l=[]) %}{% for n, k in z %}{% set h = state_attr('input_datetime.climate_rad_hold_' ~ k, 'timestamp') | float(0) %}{% if h > now().timestamp() + 1800 %}{% set ns.l = ns.l + ['**' ~ n ~ '** set by hand until ' ~ (h | timestamp_custom('%H:%M'))] %}{% endif %}{% endfor %}{{ ns.l | join('  \\n') if ns.l else 'Every radiator follows its room target.' }}\n\n<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nWith **Radiators follow room targets** on, each radiator valve is set from its room's day or night target; off, the Tado schedules run. A radiator changed by hand keeps its setting until the time shown.\n\n</details>",
+     "content": "{% set night = is_state('binary_sensor.lighting_night','on') %}{% set z = [('Living room','living_room'),('Kitchen','kitchen'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2'),('Shower','shower'),('Corridor','corridor'),('Bathroom','bathroom'),('Closet','closet')] %}{% set ns = namespace(l=[]) %}{% for n, k in z %}{% set h = state_attr('input_datetime.climate_rad_hold_' ~ k, 'timestamp') | float(0) %}{% if h > now().timestamp() + 1800 %}{% set ns.l = ns.l + ['**' ~ n ~ '** set by hand until ' ~ (h | timestamp_custom('%H:%M'))] %}{% endif %}{% endfor %}{% for n, k in [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% set t = states('input_number.climate_rad_trim_' ~ ('night_' if night else 'day_') ~ k) | float(0) %}{% if t != 0 %}{% set ns.l = ns.l + ['**' ~ n ~ '** valve trimmed ' ~ ('%+.1f' | format(t)) ~ ' C'] %}{% endif %}{% endfor %}{{ ns.l | join('  \\n') if ns.l else 'Every radiator follows its room target.' }}\n\n<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\nWith **Radiators follow room targets** on, each radiator valve is set from its room's day or night target; off, the Tado schedules run. A radiator changed by hand keeps its setting until the time shown.\n\n</details>",
      "visibility": [
       {
        "condition": "state",
@@ -360,7 +375,7 @@
       {
        "type": "entity",
        "entity": "input_boolean.climate_room_living_room",
-       "name": "Auto",
+       "name": "HA control",
        "show_state": true,
        "show_icon": true,
        "color": "green",
@@ -369,7 +384,8 @@
        ],
        "tap_action": {
         "action": "toggle"
-       }
+       },
+       "icon": "mdi:home-thermometer-outline"
       },
       {
        "type": "entity",
@@ -454,7 +470,7 @@
       {
        "type": "entity",
        "entity": "input_boolean.climate_room_office",
-       "name": "Auto",
+       "name": "HA control",
        "show_state": true,
        "show_icon": true,
        "color": "green",
@@ -463,7 +479,8 @@
        ],
        "tap_action": {
         "action": "toggle"
-       }
+       },
+       "icon": "mdi:home-thermometer-outline"
       },
       {
        "type": "entity",
@@ -548,7 +565,7 @@
       {
        "type": "entity",
        "entity": "input_boolean.climate_room_bedroom",
-       "name": "Auto",
+       "name": "HA control",
        "show_state": true,
        "show_icon": true,
        "color": "green",
@@ -557,7 +574,8 @@
        ],
        "tap_action": {
         "action": "toggle"
-       }
+       },
+       "icon": "mdi:home-thermometer-outline"
       },
       {
        "type": "entity",
@@ -642,7 +660,7 @@
       {
        "type": "entity",
        "entity": "input_boolean.climate_room_kid1",
-       "name": "Auto",
+       "name": "HA control",
        "show_state": true,
        "show_icon": true,
        "color": "green",
@@ -651,7 +669,8 @@
        ],
        "tap_action": {
         "action": "toggle"
-       }
+       },
+       "icon": "mdi:home-thermometer-outline"
       },
       {
        "type": "entity",
@@ -736,7 +755,7 @@
       {
        "type": "entity",
        "entity": "input_boolean.climate_room_kid2",
-       "name": "Auto",
+       "name": "HA control",
        "show_state": true,
        "show_icon": true,
        "color": "green",
@@ -745,7 +764,8 @@
        ],
        "tap_action": {
         "action": "toggle"
-       }
+       },
+       "icon": "mdi:home-thermometer-outline"
       },
       {
        "type": "entity",
@@ -809,6 +829,218 @@
     {
      "type": "tile",
      "entity": "input_number.climate_target_night_kid2",
+     "name": "Night",
+     "color": "indigo",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "heading": "Shower",
+     "heading_style": "subtitle",
+     "icon": "mdi:shower",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_room_shower",
+       "name": "HA control",
+       "show_state": true,
+       "show_icon": true,
+       "color": "green",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       },
+       "icon": "mdi:home-thermometer-outline"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_day_shower",
+     "name": "Day",
+     "color": "amber",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_night_shower",
+     "name": "Night",
+     "color": "indigo",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "heading": "Corridor",
+     "heading_style": "subtitle",
+     "icon": "mdi:door",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_room_corridor",
+       "name": "HA control",
+       "show_state": true,
+       "show_icon": true,
+       "color": "green",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       },
+       "icon": "mdi:home-thermometer-outline"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_day_corridor",
+     "name": "Day",
+     "color": "amber",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_night_corridor",
+     "name": "Night",
+     "color": "indigo",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "heading": "Bathroom",
+     "heading_style": "subtitle",
+     "icon": "mdi:bathtub-outline",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_room_bathroom",
+       "name": "HA control",
+       "show_state": true,
+       "show_icon": true,
+       "color": "green",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       },
+       "icon": "mdi:home-thermometer-outline"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_day_bathroom",
+     "name": "Day",
+     "color": "amber",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_night_bathroom",
+     "name": "Night",
+     "color": "indigo",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "heading": "Closet",
+     "heading_style": "subtitle",
+     "icon": "mdi:wardrobe-outline",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "input_boolean.climate_room_closet",
+       "name": "HA control",
+       "show_state": true,
+       "show_icon": true,
+       "color": "green",
+       "state_content": [
+        "name"
+       ],
+       "tap_action": {
+        "action": "toggle"
+       },
+       "icon": "mdi:home-thermometer-outline"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_day_closet",
+     "name": "Day",
+     "color": "amber",
+     "grid_options": {
+      "columns": 6
+     },
+     "features": [
+      {
+       "type": "numeric-input",
+       "style": "buttons"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "input_number.climate_target_night_closet",
      "name": "Night",
      "color": "indigo",
      "grid_options": {

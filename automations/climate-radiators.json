@@ -1,7 +1,7 @@
 {
  "id": "1790300000001",
  "alias": "Climate — radiators",
- "description": "2026-12-04 (operator): AWAY FLOOR - away heats each zone to sensor.climate_away_floor_<room>, the pet floor raised like the frost night target until the coldest wall stays below 80 % RH (never above the day target), so an empty house does not condense on its walls; an unknown floor falls back to climate_away_min. v6 (2026-10-11, operator). Home Assistant sets each Tado heating zone from the room's day/night targets (night = the alarm, see House - night mode). Heating season: the target; away: the pet floor (climate_away_min); shoulder/cool season: off; a disabled room or the comfort master off: back to Tado's own schedule ('auto'); an unknown season: nothing. Tado's free cloud tier allows ~100 calls a day, so a zone is commanded ONLY when it differs from what it should be. A zone changed by hand (dial or app) is noticed against input_number.climate_rad_cmd_<room> (last commanded: temperature, -1 off, -2 schedule, 0 never) and held for climate_manual_hold_hours; after HA's own command a 30-minute settle hold stops Tado's slow polling looking like a person. Radiators outnumber ACs: this list is ZONES, not AC rooms - a zone not listed here stays on Tado's schedule and is reported. Tests: tests/climate/cases.py (radiator:). While a zone's own window sensor is on, Tado's open-window protection owns it: HA neither judges nor commands it (review 2026-10-11), and re-checks when the window closes. 2026-11-24: the night target is sensor.climate_night_target_<room>: the operator night, raised in frost until the coldest wall stays below 80 % RH (docs/heating-energy-rating.md, frost setback). 2026-11-24: while input_boolean.climate_arrival_preheat is on (someone heading home after a long Away) the Away floor gives way. 2026-12-12 (operator): the 30-min settle after HA's own command is no longer written into the room's hold helper, which had also blocked HA's own night edge (kid 1 zone stayed at the day target after 21:00). Settle is derived from when HA last wrote the command helper (not a write restored at boot): while settling HA does not judge the zone, but it sends a NEW target that differs from its last command. The hold helper is the person's hold only.",
+ "description": "2026-12-04 (operator): AWAY FLOOR - away heats each zone to sensor.climate_away_floor_<room>, the pet floor raised like the frost night target until the coldest wall stays below 80 % RH (never above the day target), so an empty house does not condense on its walls; an unknown floor falls back to climate_away_min. v6 (2026-10-11, operator). Home Assistant sets each Tado heating zone from the room's day/night targets (night = the alarm, see House - night mode). Heating season: the target; away: the pet floor (climate_away_min); shoulder/cool season: off; a disabled room or the comfort master off: back to Tado's own schedule ('auto'); an unknown season: nothing. Tado's free cloud tier allows ~100 calls a day, so a zone is commanded ONLY when it differs from what it should be. A zone changed by hand (dial or app) is noticed against input_number.climate_rad_cmd_<room> (last commanded: temperature, -1 off, -2 schedule, 0 never) and held for climate_manual_hold_hours; after HA's own command a 30-minute settle hold stops Tado's slow polling looking like a person. Radiators outnumber ACs: this list is ZONES, not AC rooms - a zone not listed here stays on Tado's schedule and is reported. Tests: tests/climate/cases.py (radiator:). While a zone's own window sensor is on, Tado's open-window protection owns it: HA neither judges nor commands it (review 2026-10-11), and re-checks when the window closes. 2026-11-24: the night target is sensor.climate_night_target_<room>: the operator night, raised in frost until the coldest wall stays below 80 % RH (docs/heating-energy-rating.md, frost setback). 2026-11-24: while input_boolean.climate_arrival_preheat is on (someone heading home after a long Away) the Away floor gives way. 2026-12-11 (operator): new valves. Kitchen (open space with the living room, one valve) follows the living room: same switch, targets and Away floor, its own cmd/hold. Office has a radiator now. Shower has its own day/night helpers (input_number.climate_target_day_shower / _night_shower, no frost-raised night sensor) and holds the house pet floor (climate_away_min) while Away. The living room zone gained a valve driven by the thermostat; nothing to add for it. 2026-12-12 (operator): the 30-min settle after HA's own command is no longer written into the room's hold helper, which had also blocked HA's own night edge (kid 1 zone stayed at the day target after 21:00). Settle is derived from when HA last wrote the command helper (not a write restored at boot): while settling HA does not judge the zone, but it sends a NEW target that differs from its last command. The hold helper is the person's hold only. 2026-12-13 (v6.12, operator): TRIM - the valve regulates on its own sensor; HA sends rad_target + trim, and steps the trim 0.5 C (at most once per 30 min, only outside +-0.5 of the target on the zone's own 0.1 C room sensor r.room) until the ROOM reads the target. Separate day and night trims (input_number.climate_rad_trim_day/night_<room>, -3..3), none while Away; frozen by a hold, a window, an offline or non-heating valve, a room reading missing or older than 60 min, a command not yet landed, or the zone's daily ceiling (input_number.climate_rad_trim_max_per_day, steps logged in input_text.climate_rad_trim_steps_<room> as date + count, so midnight clears it). No downward step while the room reads below night target - 2. Corridor, bathroom and closet zones added (2026-12-13), disabled = Tado's schedule until given targets.",
  "triggers": [
   {
    "trigger": "state",
@@ -26,7 +26,23 @@
     "sensor.climate_away_floor_living_room",
     "sensor.climate_away_floor_bedroom",
     "sensor.climate_away_floor_kid1",
-    "sensor.climate_away_floor_kid2"
+    "sensor.climate_away_floor_kid2",
+    "input_boolean.climate_room_office",
+    "input_number.climate_target_day_office",
+    "sensor.climate_night_target_office",
+    "sensor.climate_away_floor_office",
+    "input_boolean.climate_room_shower",
+    "input_number.climate_target_day_shower",
+    "input_number.climate_target_night_shower",
+    "input_boolean.climate_room_corridor",
+    "input_number.climate_target_day_corridor",
+    "input_number.climate_target_night_corridor",
+    "input_boolean.climate_room_bathroom",
+    "input_number.climate_target_day_bathroom",
+    "input_number.climate_target_night_bathroom",
+    "input_boolean.climate_room_closet",
+    "input_number.climate_target_day_closet",
+    "input_number.climate_target_night_closet"
    ]
   },
   {
@@ -41,7 +57,13 @@
     "climate.livingroom_thermostat_livingroom_thermostat",
     "climate.bedroom_trv_bedroom_trv",
     "climate.kid1_room_trv_kid1_room_trv",
-    "climate.kid2_room_trv_kid2_room_trv"
+    "climate.kid2_room_trv_kid2_room_trv",
+    "climate.kitchen_kitchen",
+    "climate.office_office",
+    "climate.shower_shower",
+    "climate.corridor_corridor",
+    "climate.bathroom_bathroom",
+    "climate.closet_closet"
    ],
    "attribute": "temperature"
   },
@@ -51,12 +73,22 @@
     "climate.livingroom_thermostat_livingroom_thermostat",
     "climate.bedroom_trv_bedroom_trv",
     "climate.kid1_room_trv_kid1_room_trv",
-    "climate.kid2_room_trv_kid2_room_trv"
+    "climate.kid2_room_trv_kid2_room_trv",
+    "climate.kitchen_kitchen",
+    "climate.office_office",
+    "climate.shower_shower",
+    "climate.corridor_corridor",
+    "climate.bathroom_bathroom",
+    "climate.closet_closet"
    ]
   },
   {
    "trigger": "time_pattern",
    "hours": "/3"
+  },
+  {
+   "trigger": "time_pattern",
+   "minutes": "/10"
   },
   {
    "trigger": "homeassistant",
@@ -68,7 +100,13 @@
     "binary_sensor.livingroom_thermostat_livingroom_thermostat_window",
     "binary_sensor.bedroom_trv_bedroom_trv_window",
     "binary_sensor.kid1_room_trv_kid1_room_trv_window",
-    "binary_sensor.kid2_room_trv_kid2_room_trv_window"
+    "binary_sensor.kid2_room_trv_kid2_room_trv_window",
+    "binary_sensor.kitchen_kitchen_window",
+    "binary_sensor.office_office_window",
+    "binary_sensor.shower_shower_window",
+    "binary_sensor.corridor_corridor_window",
+    "binary_sensor.bathroom_bathroom_window",
+    "binary_sensor.closet_closet_window"
    ],
    "to": "off"
   }
@@ -93,7 +131,12 @@
       "cmd": "input_number.climate_rad_cmd_living_room",
       "hold": "input_datetime.climate_rad_hold_living_room",
       "window": "binary_sensor.livingroom_thermostat_livingroom_thermostat_window",
-      "away_floor": "sensor.climate_away_floor_living_room"
+      "away_floor": "sensor.climate_away_floor_living_room",
+      "room": "sensor.meter_pro_co2_b5be_temperature",
+      "conn": "binary_sensor.livingroom_thermostat_livingroom_thermostat_connectivity",
+      "trim_day": "input_number.climate_rad_trim_day_living_room",
+      "trim_night": "input_number.climate_rad_trim_night_living_room",
+      "trim_steps": "input_text.climate_rad_trim_steps_living_room"
      },
      {
       "name": "Bedroom",
@@ -104,7 +147,12 @@
       "cmd": "input_number.climate_rad_cmd_bedroom",
       "hold": "input_datetime.climate_rad_hold_bedroom",
       "window": "binary_sensor.bedroom_trv_bedroom_trv_window",
-      "away_floor": "sensor.climate_away_floor_bedroom"
+      "away_floor": "sensor.climate_away_floor_bedroom",
+      "room": "sensor.bedroom_meter_co2_temperature",
+      "conn": "binary_sensor.bedroom_trv_bedroom_trv_connectivity",
+      "trim_day": "input_number.climate_rad_trim_day_bedroom",
+      "trim_night": "input_number.climate_rad_trim_night_bedroom",
+      "trim_steps": "input_text.climate_rad_trim_steps_bedroom"
      },
      {
       "name": "Kids room 1",
@@ -115,7 +163,12 @@
       "cmd": "input_number.climate_rad_cmd_kid1",
       "hold": "input_datetime.climate_rad_hold_kid1",
       "window": "binary_sensor.kid1_room_trv_kid1_room_trv_window",
-      "away_floor": "sensor.climate_away_floor_kid1"
+      "away_floor": "sensor.climate_away_floor_kid1",
+      "room": "sensor.indoor_outdoor_meter_228b_temperature",
+      "conn": "binary_sensor.kid1_room_trv_kid1_room_trv_connectivity",
+      "trim_day": "input_number.climate_rad_trim_day_kid1",
+      "trim_night": "input_number.climate_rad_trim_night_kid1",
+      "trim_steps": "input_text.climate_rad_trim_steps_kid1"
      },
      {
       "name": "Kids room 2",
@@ -126,9 +179,86 @@
       "cmd": "input_number.climate_rad_cmd_kid2",
       "hold": "input_datetime.climate_rad_hold_kid2",
       "window": "binary_sensor.kid2_room_trv_kid2_room_trv_window",
-      "away_floor": "sensor.climate_away_floor_kid2"
+      "away_floor": "sensor.climate_away_floor_kid2",
+      "room": "sensor.indoor_outdoor_meter_5291_temperature",
+      "conn": "binary_sensor.kid2_room_trv_kid2_room_trv_connectivity",
+      "trim_day": "input_number.climate_rad_trim_day_kid2",
+      "trim_night": "input_number.climate_rad_trim_night_kid2",
+      "trim_steps": "input_text.climate_rad_trim_steps_kid2"
+     },
+     {
+      "name": "Kitchen",
+      "zone": "climate.kitchen_kitchen",
+      "enable": "input_boolean.climate_room_living_room",
+      "day_t": "input_number.climate_target_day_living_room",
+      "night_t": "sensor.climate_night_target_living_room",
+      "cmd": "input_number.climate_rad_cmd_kitchen",
+      "hold": "input_datetime.climate_rad_hold_kitchen",
+      "window": "binary_sensor.kitchen_kitchen_window",
+      "away_floor": "sensor.climate_away_floor_living_room"
+     },
+     {
+      "name": "Office",
+      "zone": "climate.office_office",
+      "enable": "input_boolean.climate_room_office",
+      "day_t": "input_number.climate_target_day_office",
+      "night_t": "sensor.climate_night_target_office",
+      "cmd": "input_number.climate_rad_cmd_office",
+      "hold": "input_datetime.climate_rad_hold_office",
+      "window": "binary_sensor.office_office_window",
+      "away_floor": "sensor.climate_away_floor_office",
+      "room": "sensor.meter_pro_co2_5fe9_temperature",
+      "conn": "binary_sensor.office_office_connectivity",
+      "trim_day": "input_number.climate_rad_trim_day_office",
+      "trim_night": "input_number.climate_rad_trim_night_office",
+      "trim_steps": "input_text.climate_rad_trim_steps_office"
+     },
+     {
+      "name": "Shower",
+      "zone": "climate.shower_shower",
+      "enable": "input_boolean.climate_room_shower",
+      "day_t": "input_number.climate_target_day_shower",
+      "night_t": "input_number.climate_target_night_shower",
+      "cmd": "input_number.climate_rad_cmd_shower",
+      "hold": "input_datetime.climate_rad_hold_shower",
+      "window": "binary_sensor.shower_shower_window",
+      "away_floor": "input_number.climate_away_min"
+     },
+     {
+      "name": "Corridor",
+      "zone": "climate.corridor_corridor",
+      "enable": "input_boolean.climate_room_corridor",
+      "day_t": "input_number.climate_target_day_corridor",
+      "night_t": "input_number.climate_target_night_corridor",
+      "cmd": "input_number.climate_rad_cmd_corridor",
+      "hold": "input_datetime.climate_rad_hold_corridor",
+      "window": "binary_sensor.corridor_corridor_window",
+      "away_floor": "input_number.climate_away_min"
+     },
+     {
+      "name": "Bathroom",
+      "zone": "climate.bathroom_bathroom",
+      "enable": "input_boolean.climate_room_bathroom",
+      "day_t": "input_number.climate_target_day_bathroom",
+      "night_t": "input_number.climate_target_night_bathroom",
+      "cmd": "input_number.climate_rad_cmd_bathroom",
+      "hold": "input_datetime.climate_rad_hold_bathroom",
+      "window": "binary_sensor.bathroom_bathroom_window",
+      "away_floor": "input_number.climate_away_min"
+     },
+     {
+      "name": "Closet",
+      "zone": "climate.closet_closet",
+      "enable": "input_boolean.climate_room_closet",
+      "day_t": "input_number.climate_target_day_closet",
+      "night_t": "input_number.climate_target_night_closet",
+      "cmd": "input_number.climate_rad_cmd_closet",
+      "hold": "input_datetime.climate_rad_hold_closet",
+      "window": "binary_sensor.closet_closet_window",
+      "away_floor": "input_number.climate_away_min"
      }
-    ]
+    ],
+    "trim_max": "{{ states('input_number.climate_rad_trim_max_per_day') | float(12) }}"
    }
   },
   {
@@ -184,7 +314,13 @@
        "z_window": "{{ is_state(r.window, 'on') }}",
        "away_t": "{{ states(r.away_floor) | float(away_min) }}",
        "cmd_age": "{% set c = states[r.cmd] %}{{ ((now().timestamp() - c.last_changed.timestamp()) | round(0)) if c is not none else 99999 }}",
-       "cmd_boot": "{% set c = states[r.cmd] %}{{ ((c.last_changed.timestamp() - (state_attr('input_datetime.climate_ha_started', 'timestamp') | float(0))) | round(0)) if c is not none else 0 }}"
+       "cmd_boot": "{% set c = states[r.cmd] %}{{ ((c.last_changed.timestamp() - (state_attr('input_datetime.climate_ha_started', 'timestamp') | float(0))) | round(0)) if c is not none else 0 }}",
+       "room_t": "{{ (states(r.room) | float(-999)) if r.room is defined else -999 }}",
+       "room_age": "{% set s = states[r.room] if r.room is defined else none %}{{ ((now().timestamp() - s.last_reported.timestamp()) | round(0)) if s is not none else 99999 }}",
+       "z_online": "{{ r.conn is defined and is_state(r.conn, 'on') }}",
+       "trim_now": "{{ (states(r.trim_night if night else r.trim_day) | float(0)) if r.trim_day is defined else 0 }}",
+       "trim_age": "{% set s = states[r.trim_night if night else r.trim_day] if r.trim_day is defined else none %}{{ ((now().timestamp() - s.last_changed.timestamp()) | round(0)) if s is not none else 99999 }}",
+       "trim_n": "{% set p = (states(r.trim_steps) if r.trim_steps is defined else '').split(' ') %}{{ (p[1] | int(0)) if p | count == 2 and p[0] == now().strftime('%Y-%m-%d') else 0 }}"
       }
      },
      {
@@ -195,8 +331,20 @@
      },
      {
       "variables": {
-       "want": "{{ rad_target }}",
-       "z_code": "{{ -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) }}"
+       "z_code": "{{ -1.0 if z_state == 'off' else (-2.0 if z_state == 'auto' else (z_target | float(0) | round(1))) }}",
+       "trimmable": "{{ r.room is defined and r.trim_day is defined and not away and rad_target not in ['none', 'auto', 'off'] }}"
+      }
+     },
+     {
+      "variables": {
+       "trim_dir": "{% set rt = rad_target | float(-999) %}{% set t = room_t | float(-999) %}{% set tn = trim_now | float(0) %}{% set e = (t - rt) | round(2) %}{% if not trimmable or hold_active or z_window or not z_online or z_state != 'heat' or t < -900 or room_age | float(99999) >= 3600 or trim_age | float(0) < 1800 or trim_n | int(0) >= trim_max | int(12) or z_code | float(0) != last_cmd | float(0) %}0{% elif e < -0.5 and tn < 3 %}0.5{% elif e > 0.5 and tn > -3 and t >= night_t | float(0) - 2 %}-0.5{% else %}0{% endif %}"
+      }
+     },
+     {
+      "variables": {
+       "trim_new": "{{ ([[trim_now | float(0) + trim_dir | float(0), 3] | min, -3] | max) if trimmable else 0 }}",
+       "want": "{% if trimmable %}{{ ([[rad_target | float(0) + trim_new | float(0), 25] | min, 5] | max) | round(1) }}{% else %}{{ rad_target }}{% endif %}",
+       "trim_log": "{{ now().strftime('%Y-%m-%d') }} {{ trim_n | int(0) + 1 }}"
       }
      },
      {
@@ -311,6 +459,34 @@
         },
         "data": {
          "value": "{{ want_code }}"
+        }
+       }
+      ]
+     },
+     {
+      "if": [
+       {
+        "condition": "template",
+        "value_template": "{{ trim_dir | float(0) != 0 }}"
+       }
+      ],
+      "then": [
+       {
+        "action": "input_text.set_value",
+        "target": {
+         "entity_id": "{{ r.trim_steps }}"
+        },
+        "data": {
+         "value": "{{ trim_log }}"
+        }
+       },
+       {
+        "action": "input_number.set_value",
+        "target": {
+         "entity_id": "{{ r.trim_night if night else r.trim_day }}"
+        },
+        "data": {
+         "value": "{{ trim_new }}"
         }
        }
       ]

@@ -337,7 +337,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -1393,7 +1394,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -2448,7 +2450,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -3505,7 +3508,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -4561,7 +4565,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -5617,7 +5622,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -6673,7 +6679,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -7729,7 +7736,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -8785,7 +8793,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -9841,7 +9850,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -10897,7 +10907,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -11953,7 +11964,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -13009,7 +13021,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -14065,7 +14078,8 @@
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Auto"
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline"
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
