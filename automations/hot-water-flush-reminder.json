@@ -1,7 +1,7 @@
 {
  "id": "hot_water_flush_reminder",
  "alias": "Hot water: flush pipes reminder",
- "description": "Tado legionella cycle runs Saturday and Sunday 15:00-17:00 at 65 C (Tado app schedule since 2026-10-21). The reminder is at 20:00 on Saturday and 21:00 on Sunday on purpose (operator 2026-12-11): evenings are when someone is home to run the taps. Skipped while the hot water is off. 2026-12-13: merged from the separate Saturday and Sunday automations (same action, different day and time).",
+ "description": "Tado legionella cycle at 65 C: Saturday 17:00-20:00, Sunday 18:00-21:00 (Tado app; confirmed from the setpoint history 2026-12-13). Reminds at 20:00 Saturday and 21:00 Sunday, as each cycle ends: evenings, when someone is home (operator 2026-12-11). Skipped while the hot water is off. Merged 2026-12-13 from separate Saturday and Sunday automations; the action was identical.",
  "triggers": [
   {
    "trigger": "time",

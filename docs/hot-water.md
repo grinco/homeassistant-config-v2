@@ -55,7 +55,7 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | 08:30–18:30 | 45 °C | the boiler fires only when the tank falls below about 40 °C, which keeps the taps warm for small draws |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
-| **Saturday and Sunday, 15:00–17:00** | **65 °C** | the hot cycle, below |
+| **Saturday 17:00–20:00, Sunday 18:00–21:00** | **65 °C** | the hot cycle, below (times corrected 2026-12-13 from the water heater's setpoint history; earlier text said 15:00–17:00) |
 
 **Why it is cheaper.** A tank loses heat in proportion to how much hotter it is than the room
 around it. The old schedule kept it at 55 °C through the night and the working day, when it is
@@ -96,8 +96,8 @@ The rules followed, after the German DVGW W551 guidance:
 2. **Flush the pipes right after.** Run every hot tap and shower on full hot for 2–3 minutes,
    so that 60 °C+ water passes through the pipes and fittings. Legionella lives there too, not
    only in the tank.
-   A push reminds Vadim at 20:00 on Saturday and 21:00 on Sunday, skipped while the hot water is
-   off (`automations/hot-water-flush-reminder.json`; one automation since 2026-12-13, merged from
+   A push reminds Vadim at 20:00 on Saturday and 21:00 on Sunday, as each cycle ends, skipped while
+   the hot water is off (`automations/hot-water-flush-reminder.json`; one automation since 2026-12-13, merged from
    a Saturday and a Sunday copy).
 3. **Run rarely used taps weekly**, and descale the shower heads every few months: the biofilm
    in limescale shelters bacteria from heat.
@@ -117,8 +117,8 @@ so the evening setpoint costs almost nothing extra.
 - Whether the boiler's own thermal disinfection runs at all with Tado driving the hot water. The
   Tado cycle was added so that the answer does not matter.
 - Whether the bath tap has a thermostatic mixer.
-- To verify a cycle ran, look for 65 between 15:00 and 17:00 in the water heater's setpoint
-  history on a weekend.
+- To verify a cycle ran, look for 65 from 17:00 to 20:00 on Saturday or 18:00 to 21:00 on Sunday in
+  the water heater's setpoint history.
 - Not acted on: the shower room's humidity never falls below about 73–87 %, even hours after a
   shower. That is a mould risk, and the fix is ventilation, not hot water.
 
@@ -136,7 +136,7 @@ Operator: the tank kept itself hot for an empty flat. `automations/house-hot-wat
   **two hours** at 65 °C (`heat`), the weekend cycle's temperature, then returns to `auto` (2026-11-26:
   was one hour, which from a tank cold for two days is mostly reheating; `tests/climate/wiring.py` now
   fails if the hold after the hot step is under 2 h). Shorter pauses
-  go straight back; the weekly 15-17 h cycle on Saturday and Sunday still runs from the Tado schedule.
+  go straight back; the weekend cycle (Saturday 17-20 h, Sunday 18-21 h) still runs from the Tado schedule.
 
 Cases cover the pause, the restore and the 48 h choice (13, straddling 6 h, 15 km and 48 h). Not
 covered: Tado accepting `off` / `heat` / `auto` through the cloud (first real Away will show it in

@@ -316,8 +316,8 @@ the integration out. Run it after changing the schedule in the app. Reasoning: `
 
 ## `hot-water-flush-reminder.json`
 
-After the twice-weekly 65 °C legionella cycle, a push to run every hot tap: Saturday 20:00 and
-Sunday 21:00, evenings on purpose (someone is home), skipped while the hot water is off. One
+After the twice-weekly 65 °C legionella cycle (Saturday 17-20 h, Sunday 18-21 h), a push to run
+every hot tap as each cycle ends: Saturday 20:00 and Sunday 21:00, skipped while the hot water is off. One
 automation with two time triggers, each paired with its weekday in an `or` condition; merged
 from a Saturday and a Sunday copy on 2026-12-13. Reasoning: `docs/hot-water.md`.
 
