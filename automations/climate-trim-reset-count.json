@@ -1,0 +1,54 @@
+{
+ "id": "1797100000001",
+ "alias": "Climate — a person's trim change restarts the day's step count",
+ "description": "v6.14 (2026-12-13). When a PERSON changes a radiator trim helper (day or night), that zone's daily step count (input_text.climate_rad_trim_steps_<room>) restarts at today's 0, so a hand reset of a wound-up trim also lifts the daily ceiling and its 'something is fighting it' alert. The radiator automation's own steps carry no user and never clear the count. Restores after a restart (from unknown/unavailable) do not count. Design: docs/climate-control-design.md v6.14. Tests: tests/climate/cases.py 'trim reset:'.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "input_number.climate_rad_trim_day_living_room",
+    "input_number.climate_rad_trim_night_living_room",
+    "input_number.climate_rad_trim_day_office",
+    "input_number.climate_rad_trim_night_office",
+    "input_number.climate_rad_trim_day_bedroom",
+    "input_number.climate_rad_trim_night_bedroom",
+    "input_number.climate_rad_trim_day_kid1",
+    "input_number.climate_rad_trim_night_kid1",
+    "input_number.climate_rad_trim_day_kid2",
+    "input_number.climate_rad_trim_night_kid2"
+   ],
+   "not_from": [
+    "unknown",
+    "unavailable"
+   ],
+   "not_to": [
+    "unknown",
+    "unavailable"
+   ]
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "variables": {
+    "reset": "{% set was = trigger.from_state.state | default('unknown') %}{% set now_v = trigger.to_state.state | default('unknown') %}{{ was | is_number and now_v | is_number and (was | float) != (now_v | float) and trigger.to_state.context.user_id is not none }}",
+    "log": "{{ trigger.entity_id | regex_replace('^input_number\\\\.climate_rad_trim_(day|night)_', 'input_text.climate_rad_trim_steps_') }}",
+    "cleared": "{{ now().strftime('%Y-%m-%d') }} 0"
+   }
+  },
+  {
+   "condition": "template",
+   "value_template": "{{ reset and states(log) not in ['unknown', 'unavailable'] }}"
+  },
+  {
+   "action": "input_text.set_value",
+   "target": {
+    "entity_id": "{{ log }}"
+   },
+   "data": {
+    "value": "{{ cleared }}"
+   }
+  }
+ ],
+ "mode": "queued"
+}

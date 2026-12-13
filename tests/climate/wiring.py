@@ -1217,6 +1217,60 @@ def trim_log_before_step_selftest():
     return out
 
 
+TRIM_RESET_ID = "1797100000001"
+
+
+def trim_reset_covers(zones=None, auto=None):
+    """v6.14: a person's change to ANY trim helper restarts that zone's daily step count.
+
+    Automation 1797100000001 triggers on the trim helpers and derives the step log from the helper's
+    id (input_number.climate_rad_trim_{day,night}_<room> -> input_text.climate_rad_trim_steps_<room>).
+    A trimmed zone missing from its triggers keeps a stale ceiling after a hand reset (the 13.12 false
+    alert); a zone whose log does not follow the naming gets the wrong log cleared. Returns problems.
+    """
+    if zones is None:
+        import yaml
+        autos = yaml.safe_load(io.open(harness.AUTOMATIONS, encoding="utf-8"))
+        by_id = {str(a.get("id")): a for a in autos}
+        zones = by_id[RADIATORS_ID]["actions"][0]["variables"]["zones"]
+        auto = by_id.get(TRIM_RESET_ID)
+    if auto is None:
+        return ["trim reset automation %s not found" % TRIM_RESET_ID]
+    trig = set()
+    for t in auto.get("triggers") or []:
+        e = t.get("entity_id")
+        trig |= set([e] if isinstance(e, str) else e or [])
+    out = []
+    want = set()
+    for z in zones:
+        if not z.get("trim_steps"):
+            continue
+        room = z["trim_steps"].split("input_text.climate_rad_trim_steps_", 1)[-1]
+        for k, pre in (("trim_day", "input_number.climate_rad_trim_day_"), ("trim_night", "input_number.climate_rad_trim_night_")):
+            want.add(z.get(k))
+            if z.get(k) != pre + room:
+                out.append("zone %s: %s %r does not name the same room as its log %r" % (z.get("name"), k, z.get(k), z["trim_steps"]))
+    out += ["zone trim %s does not trigger the trim reset" % e for e in sorted(want - trig)]
+    out += ["the trim reset triggers on %s, which no trimmed zone uses" % e for e in sorted(trig - want)]
+    return out
+
+
+def trim_reset_covers_selftest():
+    z = {"name": "R", "trim_day": "input_number.climate_rad_trim_day_r",
+         "trim_night": "input_number.climate_rad_trim_night_r", "trim_steps": "input_text.climate_rad_trim_steps_r"}
+    a = {"triggers": [{"entity_id": [z["trim_day"], z["trim_night"]]}]}
+    out = []
+    if trim_reset_covers([z], a):
+        out.append("flags a covered zone")
+    if not trim_reset_covers([z], {"triggers": [{"entity_id": [z["trim_day"]]}]}):
+        out.append("does not catch a night trim missing from the triggers")
+    if not trim_reset_covers([dict(z, trim_steps="input_text.climate_rad_trim_steps_q")], a):
+        out.append("does not catch a log named after another room")
+    if not trim_reset_covers([z], None):
+        out.append("does not catch a missing automation")
+    return out
+
+
 def radiator_hold_is_a_persons():
     """Only a hand on the valve writes the radiator hold helper.
 
@@ -2111,6 +2165,13 @@ def main():
     if tl:
         return 1
     print("  the step log is written before the trim, so a partial run over-counts the ceiling")
+
+    tr = ["self-test: " + w for w in trim_reset_covers_selftest()] or trim_reset_covers()
+    for p in tr:
+        print("  TRIM RESET      %s" % p)
+    if tr:
+        return 1
+    print("  every trim helper restarts its own zone's step count when a person changes it")
 
     hw_problems = hot_water_shock_hold()
     for p in hw_problems:
