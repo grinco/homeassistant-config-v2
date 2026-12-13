@@ -5213,3 +5213,14 @@ A(cube("from colour, flip180 goes to warm white", "next_k", "2700", {_CM: "'rgb'
 A(cube("warm white flips to neutral", "next_k", "4000", {_CM: "'color_temp'", _CK: "2700"}))
 A(cube("neutral flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "4000"}))
 A(cube("cool flips back to warm", "next_k", "2700", {_CM: "'color_temp'", _CK: "6000"}))
+# Review 2026-12-13 (PR #137): a colour mode with no hue reported, and the white-cycle thresholds straddled.
+A(cube("a colour mode with no hue reported starts at red", "next_hue", "0", {_CM: "'rgb'", _HS: "none"},
+       finding=_CUBE + "; review I5"))
+A(cube("4999 K counts as neutral and flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "4999"},
+       finding=_CUBE + "; review I6"))
+A(cube("5000 K counts as cool and flips to warm", "next_k", "2700", {_CM: "'color_temp'", _CK: "5000"},
+       finding=_CUBE + "; review I6"))
+A(cube("3299 K counts as warm and flips to neutral", "next_k", "4000", {_CM: "'color_temp'", _CK: "3299"},
+       finding=_CUBE + "; review I6"))
+A(cube("3300 K counts as neutral and flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "3300"},
+       finding=_CUBE + "; review I6"))

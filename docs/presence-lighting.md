@@ -789,12 +789,19 @@ blueprint to maintain. The blueprint's helper device was removed.
 | tap (double knock) | bright neutral white (4000 K, 100 %) |
 
 Shake, fall and wake-up do nothing, so a knocked or dropped cube changes nothing. `mode: queued`
-(max 10, silent) applies a quick run of rotations in order without dropping any.
+(max 10, silent) applies a quick run of rotations in order; an 11th waiting run is dropped
+silently, and a fast spin can lag behind the hand while the queue drains. The cube sends one
+message per gesture, not per detent, so ten waiting runs means ten separate twists.
 
 **Alongside the desk automation.** "Office: desk lamps follow their desk" still switches the
-lamp on when the FP2 sees someone at the desk and off 5 minutes after they leave. It acts only on
-the zone's edges, so a lamp switched off with the cube while seated stays off until the next
-arrival.
+lamp on when the FP2 sees someone at the desk and off 5 minutes after they leave. Its triggers are
+the zone's `to: on` and `to: off` (5 min) edges only, so a lamp switched off with the cube while
+seated stays off until the next arrival. This follows from its trigger list; no test covers the
+pair. A missing or unavailable lamp does not stop the cube: `state_attr` and `is_state` on a
+missing entity render `None`/`False` (checked in strict mode), so flip 90 still toggles.
 
-Tests: 13 cases in `tests/climate/cases.py` ("desk cube:"), 4 mutations. The cube's own payloads
+Tests cover the three calculations (`step`, `next_hue`, `next_k`), not which branch a gesture
+takes; the branches are single equality tests on the action name.
+
+Tests: 18 cases in `tests/climate/cases.py` ("desk cube:"), 4 mutations. The cube's own payloads
 and the lamp's response are verified by hand.
