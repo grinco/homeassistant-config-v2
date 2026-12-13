@@ -69,6 +69,7 @@ AUTO_OUT = os.path.join(REPO, "automations")
 # track the instance, and a snapshot nobody refreshes is worse than none.
 AUTOS = {
     "1792400000020": "room-shortcut-settle.json",
+    "hot_water_flush_reminder": "hot-water-flush-reminder.json",
     "1789725511503": "climate-maintain-per-room-targets.json",
     "1789802676002": "climate-stamp-ha-start.json",
     "1789947000001": "purifier-after-cat-toilet.json",
