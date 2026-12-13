@@ -33,7 +33,8 @@
      "sensor.drier_socket_energy",
      "sensor.kid1_desk_socket_energy",
      "sensor.bedroom_dual_switch_energy",
-     "sensor.media_corner_energy"
+     "sensor.media_corner_energy",
+     "sensor.xmas_lights_energy"
     ]
    }
   },
