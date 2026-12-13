@@ -3618,13 +3618,19 @@ the log keeps them in step with no second copy of the rule.
   and the zone stays frozen until midnight, the same as before v6.14. Nothing gets worse.
 - *An automation's change counts as a person's*: the count restarts, so the ceiling can be passed
   that day. Only the radiator automation writes these helpers, and its context has no user (checked
-  live: the 21:00 steps show a parent context and no user). The only remaining risk would be
-  another automation writing a trim while running under a user's context, and none does.
+  live: the 21:00 steps show a parent context and no user). The remaining risk is another
+  automation writing a trim under a user's context; no automation other than 1790300000001 writes
+  these helpers.
+- *A hand reset racing a step* (the two automations run independently): if the reset lands
+  between the radiator automation's log write and its trim write, the step it was taking is not
+  counted. The ceiling is soft by at most one step per hand reset. Accepted.
+- *Restart*: the trigger excludes `unknown`/`unavailable` on both sides (`wiring.py` checks it), and
+  the expression's numeric test is the second guard.
 
 **Operational.** The two step logs were set to `2026-12-13 0` by hand at about 21:55.
 
 Tests: 8 cases (person, own step, restore, same value, day and night log names, the cleared value,
 and the configuration check on a restarted count), 5 mutations, all behavioural catches, and the
 `trim_reset_covers` wiring check with its self-test. The end-to-end path (a dashboard slider change
-reaching the automation with a user) is not covered by a test. It is verified the first time a trim
-is changed by hand.
+reaching the automation with a user) is not covered by a test. It is verified on the first hand trim change after
+2026-12-13 (on the re-validation list).

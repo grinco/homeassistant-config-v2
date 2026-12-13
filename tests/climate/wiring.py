@@ -1237,15 +1237,24 @@ def trim_reset_covers(zones=None, auto=None):
     if auto is None:
         return ["trim reset automation %s not found" % TRIM_RESET_ID]
     trig = set()
+    out = []
     for t in auto.get("triggers") or []:
         e = t.get("entity_id")
         trig |= set([e] if isinstance(e, str) else e or [])
-    out = []
+        # The restore after a restart must not fire it (review 2026-12-13 C2): the trigger is the
+        # first guard, the expression's is_number the second.
+        for k in ("not_from", "not_to"):
+            if not {"unknown", "unavailable"} <= set(t.get(k) or []):
+                out.append("the trim reset trigger's %s does not exclude unknown and unavailable" % k)
     want = set()
     for z in zones:
         if not z.get("trim_steps"):
             continue
-        room = z["trim_steps"].split("input_text.climate_rad_trim_steps_", 1)[-1]
+        if not z["trim_steps"].startswith("input_text.climate_rad_trim_steps_"):
+            out.append("zone %s: step log %r does not follow input_text.climate_rad_trim_steps_<room>"
+                       % (z.get("name"), z["trim_steps"]))
+            continue
+        room = z["trim_steps"][len("input_text.climate_rad_trim_steps_"):]
         for k, pre in (("trim_day", "input_number.climate_rad_trim_day_"), ("trim_night", "input_number.climate_rad_trim_night_")):
             want.add(z.get(k))
             if z.get(k) != pre + room:
@@ -1258,11 +1267,16 @@ def trim_reset_covers(zones=None, auto=None):
 def trim_reset_covers_selftest():
     z = {"name": "R", "trim_day": "input_number.climate_rad_trim_day_r",
          "trim_night": "input_number.climate_rad_trim_night_r", "trim_steps": "input_text.climate_rad_trim_steps_r"}
-    a = {"triggers": [{"entity_id": [z["trim_day"], z["trim_night"]]}]}
+    g = {"not_from": ["unknown", "unavailable"], "not_to": ["unknown", "unavailable"]}
+    a = {"triggers": [dict(g, entity_id=[z["trim_day"], z["trim_night"]])]}
     out = []
     if trim_reset_covers([z], a):
         out.append("flags a covered zone")
-    if not trim_reset_covers([z], {"triggers": [{"entity_id": [z["trim_day"]]}]}):
+    if not trim_reset_covers([z], {"triggers": [{"entity_id": [z["trim_day"], z["trim_night"]]}]}):
+        out.append("does not catch a trigger that fires on a restore")
+    if not trim_reset_covers([dict(z, trim_steps="input_text.r")], a):
+        out.append("does not catch a log outside the naming")
+    if not trim_reset_covers([z], {"triggers": [dict(g, entity_id=[z["trim_day"]])]}):
         out.append("does not catch a night trim missing from the triggers")
     if not trim_reset_covers([dict(z, trim_steps="input_text.climate_rad_trim_steps_q")], a):
         out.append("does not catch a log named after another room")
