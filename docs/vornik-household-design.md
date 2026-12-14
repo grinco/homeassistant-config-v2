@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 38 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 39 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -322,13 +322,18 @@ A third tool, `correct`, refutes **one note that came up on the same satellite i
 minutes**, and can store the right fact in its place.
 
 - **Arguments:** `which` (required, 1 to 200 characters: the wrong note in the speaker's words);
-  `right` (optional, 1 to 500, the same bounds as `remember`'s note) and `date` (optional, the
+  `right` (optional, 1 to 500, the same bounds as `remember`'s note; its description says to pass
+  it only if the speaker said the correct fact, rev 39) and `date` (optional, the
   same rule as `remember`'s).
 - **What it can reach.** The integration keeps a list of recent notes for each `device_id`. HA
   passes no conversation id to a tool, so typed chat without a device shares one list. The list
   holds every `recall` hit returned to Lara (Vornik's `chunk_id` and text) and every note
   `remember` stored **and Vornik admitted** (its text). Each entry expires 10 minutes after it is added to the list; the list holds
-  at most 10 entries, newest first, and is kept in memory only. An older note is reached by asking about it first ("what
+  at most 10 entries, newest first, and is kept in memory only. **The same text is one entry
+  (rev 39):** when a note is added again, by `recall` or `remember`, the older entry with that text
+  (compared ignoring surrounding spaces) leaves the list and the new one goes first. The new entry
+  keeps its own chunk id if it has one (so when both have one, the new id wins), and otherwise
+  takes the older entry's (which may be none). An older note is reached by asking about it first ("what
   do you know about the bins?"), which puts its hits on the list.
 - **Choosing the note.** With one entry on the list it is that one. With more, each entry's score
   is the number of distinct words that appear both in its text and in `which`, a word being a run
@@ -364,7 +369,12 @@ minutes**, and can store the right fact in its place.
   they run out after the refutation succeeded, Lara says "I forgot the old note, but I couldn't
   note the new one."; before it, "I can't reach my memory right now."
 - **Sentences:** "Done, I've forgotten that." / "Done, I've replaced it. The new note is
-  unverified." The entry refuted leaves the list; other entries with the same text stay.
+  unverified." The entry refuted leaves the list.
+- **Log (rev 39):** every way `correct` ends is logged, with ids only, never a note's text. At
+  INFO: an unclear choice (with the number of entries), a written note not found in
+  `recent_memory`, the chunk id with Vornik's `refuted_count` (0 is logged too, then "not found by
+  Vornik"), and, when `right` was given, "replacement noted" or "not noted". A Vornik call that
+  fails or runs out of time is logged as a warning, as for the other tools.
 - **Prompt:** "You cannot forget notes." becomes "If told a note is wrong or to forget it, use
   correct." and the rest is shortened, so the prompt stays under 60 words. The prompt cost is
   measured again with the third tool, against the same 300 ms budget.
@@ -998,6 +1008,9 @@ one repair issue; a `whoami` that fails leaves the entry retrying setup.
    sharing no word with it still reaches it; `right` is stored with `ttl_days` 3650 only after the refutation succeeded; a
    failed refutation writes nothing; a written note that no `recent_memory` entry matches (neither equal nor, for a cut snippet, a
    prefix) changes nothing; an eleventh entry pushes out the oldest; a corrected entry cannot be corrected twice;
+   a note remembered and then recalled is one entry, refuted by the recall's id, with no tie; a
+   note recalled and then remembered again is one entry that keeps the recall's id and needs no
+   `recent_memory` lookup (rev 39); each outcome's INFO line carries the chunk id and no note text;
    `which` of 200 characters is accepted and 201 refused, and `right` follows `remember`'s bounds;
    a Vornik call taking 4.1 s inside `correct` gets the "can't reach" text, and three calls of
    3 s each stop at 8 s with the half-done sentence, and three of 2.6 s (7.8 s) complete; a `remember` answered with nothing admitted returns "I couldn't keep that
@@ -1547,3 +1560,13 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   (YELLOW): the 8 s cover `correct` alone; entry expiry, the tie wording, §8's tool count and
   decision 6's device wording are made exact.
 - §4.2, §8, decision 6 and test 9 follow.
+
+## Changes in rev 39 (2026-12-14, the first smoke test through Lara)
+
+- §4.5: a note written and then recalled sat on the list twice and tied with itself; the same
+  text is now one entry. On "forget that", Lara most likely passed a `right` nobody said and it
+  was stored; `right`'s description now says to pass it only if the speaker said the correct
+  fact. Each outcome is logged at INFO with ids only, so a claimed "removed" can be checked.
+- Review round 1 (YELLOW): which id a merged entry keeps is stated for every case; every exit of
+  `correct` is logged, the replacement's outcome included; test 9 names the merge cases. Round 2
+  GREEN; the both-ids case is stated.
