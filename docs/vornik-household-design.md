@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 45 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 46 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -134,6 +134,8 @@ per-person memory or permissions (no speaker identity); Vornik's dev and work me
 household (§4.1).
 
 ## 3. Architecture
+
+**Rev 46:** the work half below (the "Vornik work" MCP entry and its broker key) is superseded by §15.2; memory stands.
 
 In the turn (layer 1):
 
@@ -478,6 +480,8 @@ serve memory without the integration; the choice is then made by measuring both.
 
 ## 5. Schedules by voice (G2), layer 2
 
+**Rev 46:** superseded by §15.3. Vornik's schedules own the cadence; §7's delivery is kept and reused by §15.2.
+
 ### 5.1 Why HA keeps the clock
 
 | | HA: the integration's job store and timer (chosen) | Vornik broker `schedule` |
@@ -655,6 +659,8 @@ a person could not already ask Lara to do right now.
 
 ## 6. Results by voice (G3), layer 1 and layer 2
 
+**Rev 46:** superseded by §15.2 (results of work started in the turn) and §15.3 (scheduled results).
+
 **In the turn (layer 1, broker key):**
 
 - "What did this morning's digest say?" → `list` (recent tasks of the broker project) → `result`
@@ -709,7 +715,8 @@ which covers the per-day bound, the 24 hours of reconciliation and any late push
 entry changes nothing about any job. Starting a run:
 
 1. Add the occurrence to the job's `fired`, and write a **pending** entry `{run_ref, job_id,
-   occurrence, label, workflow, area, deliver, started, task_id, state, push_token}` with no task
+   occurrence, label, workflow, area, deliver, started, task_id, state, push_token}` (rev 46 adds
+   `waiting_since`, set on entering `waiting`; the 72 h re-notice counts from it) with no task
    id yet and `state` = `pending`. `run_ref` is 128 random bits and `push_token` 256 random
    bits, both set only by the integration, per run.
 2. Call Vornik's `delegate` **once**, with `notify` set to the webhook URL and the run's own
@@ -736,11 +743,18 @@ entry changes nothing about any job. Starting a run:
 | `running` or `held` | `delivered` | the announce or notify call has returned, for a result or for a "didn't finish" notice alike; `retry_at` is cleared |
 | `running` or `held` | (same state, `attempts` + 1, `retry_at` set) | an attempt of the delivery ladder failed, with attempts left; see "When a delivery fails" |
 | `running` or `held` | `undelivered` | the last attempt of the ladder failed; one HA repair issue is raised |
+| `running` | `waiting` | rev 46, §15.2: a `status` read (or, after #1114, a push `input-required`) reports the task awaiting input or approval; the phones are told once "The <label> is waiting for you in Vornik" |
+| `waiting` | `running` | a `status` read reports it running again, or a push for it arrives |
+| `waiting` | `delivered`, `held` or (same state, `attempts` + 1, `retry_at` set) | it ended while waiting: handled exactly as an end seen from `running` (night hold, ladder) |
+| `waiting` | (same state) | 72 h in `waiting`: the phones are told once more |
+| `waiting` | `undelivered` | as from `running` |
+| `waiting` | (dropped) | the entry is 30 days old |
 | any | (dropped) | the entry is 30 days old |
 
 **A task that does not end.** An entry still `running` when `now − started` exceeds 6 h, with no
 end seen by push or by `status`, is given up at the first tick at or after `started` + 6 h,
-however late that tick is: the integration calls `cancel` for the task and delivers "The
+however late that tick is. A `waiting` entry is exempt (rev 46, §15.2 delta 4): its clock is
+the household's, not the task's. For a `running` entry the integration calls `cancel` for the task and delivers "The
 <label> didn't finish in time" through the ladder below, like any cancelled task. The `cancel` call is best effort: if it fails, the notice is delivered
 anyway, and a late push for the task is dropped because the entry is no longer `running`. The 6 h check
 runs on the same timer as the looks and at start-up, so a hung workflow cannot hold an entry, or
@@ -753,7 +767,9 @@ start, never pushes and is still running at 24 h is not tracked further and is n
 because the integration never learnt its id. The household was told at 6 h that the run could
 not be confirmed, and its result, if one comes, is still reachable in the turn through layer 1.
 Mode L removes this case. **Final** means no further transition and no further look. The final states are `delivered`,
-`undelivered`, `ambiguous`, and `not_started` once 24 h have passed since `started`. Looks run until 24 h after `started` and no further: a
+`undelivered`, `ambiguous`, and `not_started` once 24 h have passed since `started`. `waiting`
+(rev 46) is not final: it is exempt from the 6 h give-up, its own bound is the 72 h re-notice, and
+it ends at the 30-day drop like any entry. Looks run until 24 h after `started` and no further: a
 `not_started` entry younger than that is still looked at, and a look that finds the task moves it
 to `running`; at 24 h it becomes final and is never looked at again. An `ambiguous` entry records only that the phones were told; the possible
 second task is deliberately not tracked further.
@@ -825,8 +841,9 @@ left to wait for its push (mode P), every open entry
 is checked with `status`, and every held result is re-armed (below).
 
 **Pushes.** The webhook accepts a push only if its bearer token is the `push_token` of an entry
-that is not final; that token names the entry. Every other push, a push for a `delivered`
-entry included, is dropped and logged. A push for a `pending` or `unconfirmed` entry writes
+that is not final; that token names the entry. Every other push (one whose token names no open entry, a push for a
+`delivered` entry included) is dropped and logged. A push for a `waiting` entry (rev 46) moves it to `running`, and it is then
+handled as an end seen from `running`. A push for a `pending` or `unconfirmed` entry writes
 the push's `task_id` into it and moves it to `running` in the same store write (adoption, which
 also covers a push that beats step 3). A push whose
 `task_id` differs from the one the entry already holds is dropped and logged.
@@ -835,7 +852,7 @@ started over MCP in the turn pass no `notify` and never push at all. A restart d
 start-up check reads every open entry with `status` anyway.
 
 The dedup key is the `task_id`, and the record is the entry's `state`, which lives in the task map
-and so outlives the job. A delivery is attempted only from `running` or `held`, whichever path
+and so outlives the job. A delivery is attempted only from `running`, `held` or `waiting` (rev 46), whichever path
 triggers it (a push, a late adoption, the start-up check, a hold release), and the entry is set to
 `delivered` after the announce or notify call returns. A push for an entry already `delivered` is
 dropped. A crash between the two repeats that one announcement at the next start-up, which
@@ -846,7 +863,7 @@ acts on the state it reads with `result`, not on the state in the push.
   ready", and the content goes to the phone.
 - `failed`, `canceled`: "The <label> didn't finish." The detail goes to the phone notification
   only.
-- **Where:** the job's `area` satellite, if the area has one and its state is not
+- **Where:** the job's `area` satellite (rev 46: the entry's `area`, §15.2 delta 1), if the area has one and its state is not
   `unavailable`. Otherwise, and always for `deliver: phone`, the phone.
 - **When:** never while the house is in night mode: the alarm panel in `armed_night` (the house's
   night mode, see `docs/climate-control-design.md`, "Night"; the entity is named in the
@@ -883,11 +900,13 @@ acts on the state it reads with `result`, not on the state in the push.
 
 ## 8. Permissions and safety
 
+**Rev 46:** the work rows below are superseded: the `ha-work` broker key and HA's MCP entry by §15.2, the job caps and the job calendar (§5's job store) by §15.3. The memory rows stand.
+
 | control | what it bounds |
 |---|---|
-| two keys, each on one project | `ha-memory`: `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke`. **Tools:** the static memory key minted by hand is memory-only (§4.1, §4.4, next row); an OAuth-minted key is offered every tool its scopes allow, task tools included, and the narrowing for OAuth keys is #1112. Until then the bound is who holds them: the memory key only the integration, which calls the three memory tools of §4.5; the work key only HA's MCP entry, whose tool set V2 measures |
+| two keys, each on one project | **rev 46: the work half of this row is superseded by §15.2** (an ordinary key on `household-work`, held by the integration); the memory half stands. `ha-memory`: `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke`. **Tools:** the static memory key minted by hand is memory-only (§4.1, §4.4, next row); an OAuth-minted key is offered every tool its scopes allow, task tools included, and the narrowing for OAuth keys is #1112. Until then the bound is who holds them: the memory key only the integration, which calls the three memory tools of §4.5; the work key only HA's MCP entry, whose tool set V2 measures |
 | the static memory key on the LAN (§4.4, rev 27) | sent as a bearer token over plain HTTP between the HA host and Vornik on the house network; anyone who can read that traffic can read and write `household`'s memory. Bounded by the key being memory-only on one project, and revocable alone. **Accepted for the house network**; use HTTPS if Vornik offers it on the LAN, or OAuth through the tunnel. The gateway firewall admits Vornik's port on its VLAN only from the HA host. Detection: each call is recorded against the key (§11) and companion keys are rate-limited (`api.rate_limit.companion_key`); an unexpected call rate or pattern is the signal |
-| bound on voice-started work | the broker key's workflow list and budget (Vornik, on every call); in HA, the job caps, the 90-day end of a recurring job, the per-day run bound and the read-back, all held by the integration's two writing actions; the job calendar has no write path (§5.2 to §5.4). Work started over MCP in the turn is bounded by the key alone (§6) |
+| bound on voice-started work | **rev 46: superseded by §15.2** (workflow list and budget, rate limit, the integration's refusal of unlisted and writing workflows, device list, per-day start bound); the text after this note is rev 45's: the broker key's workflow list and budget (Vornik, on every call); in HA, the job caps, the 90-day end of a recurring job, the per-day run bound and the read-back, all held by the integration's two writing actions; the job calendar has no write path (§5.2 to §5.4). Work started over MCP in the turn is bounded by the key alone (§6) |
 | read-only workflows only, to start | the broker key lists no workflow that `proposes` a write. A later write workflow (for example "add to the shopping list") is still approved on the phone, per Vornik's broker write actions. **Never by voice** |
 | no HA token in Vornik | Vornik reaches HA only through the integration's webhook. A push only prompts the integration to read a task it started itself; a push for any other task is dropped (§7) |
 | webhook secrets | the webhook id is 256 random bits per config entry, and each run has its own 256-bit push token. The webhook is `local_only` while Vornik is on the LAN; Vornik's project lists only the HA host's address in `companion_push.allowed_cidrs` |
@@ -1167,6 +1186,8 @@ in `companion_mcp.go`, 2026-12-13); §9 item 6.
 
 ## 13. Phases
 
+**Rev 46:** V1 is stage 1 (built). V2 to V4 are replaced by stages 2 and 3 of §15.
+
 | phase | what | done when |
 |---|---|---|
 | V0 | spike S1 (done), S10, S2, S6 baseline (done) | S1 recorded (done); S2 recorded; the work key's MCP entry connected for V2 (memory is the integration's API, §4.4), or S2's fallback chosen; baseline latency recorded (done) |
@@ -1213,6 +1234,247 @@ over the integration's `vornik.result`. Decision 8 in §14 records this.
    `ttl_days` prompt rule and the weekly check are gone.)
 10. Decided (operator, 2026-12-14): the integration is built in `grinco/ha-vornik` and carries
    the two-tool memory API (§4.4).
+
+## 15. Three stages, three integrations (rev 46)
+
+**This section supersedes the work half of the design** (layer 1's "Vornik work" MCP entry in §3
+and §6, the broker key of §8 and §9 item 3, phases V2 to V4 of §13) and reframes §5's job
+store. Memory (§4) stands. The operator's direction, 2026-12-14: Lara should do work with
+Vornik, not only remember: research on the household's behalf, custom workflows, "which of my
+emails wait for me", "which invoices are unpaid". Vornik has no predefined tasks; its predefined,
+recurring work is **autonomy and scheduled workflows**. The design therefore follows Vornik's own
+three kinds of key, one stage each, and each stage is a setting: not every household wants an
+assistant that can start paid work, or one that can build more of it.
+
+| stage | what Lara can do | Vornik surface | key | who approves |
+|---|---|---|---|---|
+| 1 Memory (built, 0.2.x) | recall, remember, correct notes | companion memory tools | memory-only key on `household` | nobody: notes are unverified by design (§4) |
+| 2 Delegate (this revision) | hand any request to the workflows the key lists, hear the result | companion MCP: `catalog`, `delegate` with `notify`, `status`, `result`, `list`, artifacts | an ordinary companion key on a work project, with a workflow list and a budget | the key's list and budget, set by the operator in Vornik; no approval per task |
+| 3 Build (outline) | propose new workflows, schedules, connections and projects; receive their scheduled results | the agent-admin verbs on the companion MCP (`define_workflow` with `schedule`, `add_api`, `add_mcp_server`, `request_credential`, `set_budget`, `install_recipe`) | an agent-admin key | every widening change on the paired phone, by Vornik (§15.3) |
+
+Facts below are read from Vornik 2026.12.3 (`origin/main` 239c18f30, 2026-12-13): its public docs
+and, where the docs are silent, its code. Each stage is a level of the integration's options, set
+by the operator; the default is stage 1. A stage needs the one before it.
+
+### 15.1 Stage 1: memory, what remains
+
+Built and measured (§4, revs 24 to 45). Two items remain for stage 1:
+
+- **Recall before answering, by the integration (proposed, operator to decide).** On 2026-12-14
+  the local model answered one question in ten about the household without calling `recall`
+  ("no notes about pets" when a pets note exists), with both prompts asking it to look first
+  (§4.3, rev 45). Wording reduces the rate; it cannot reach zero, because the choice is the
+  model's every turn. Home Assistant hands the integration the spoken text with each turn's
+  context, so the integration can run one `recall` on that text before the model answers and put
+  the hits in the API prompt. Cost: one Vornik call on each turn that reaches Lara (local intents
+  never do), measured by §4.3's method before it ships; the 300 ms budget applies. Privacy: every
+  utterance that reaches Lara becomes a recall query on the LAN, where today only the ones the
+  model chooses do; queries are not stored as notes. The `recall` tool stays for follow-ups.
+- **#1109** (a per-key default expiry) remains an upgrade, as before.
+
+### 15.2 Stage 2: delegate work, and hear the result
+
+**The route: the integration, not HA's MCP entry.** Rev 24 measured HA's MCP client at 0.8 s
+p90 added to every turn with Vornik's fifteen companion tools (§4.3). Work tools have not been
+measured; the stage is gated on measuring them, because neither the memory API's result nor HA's
+MCP client's is known to carry over.
+The integration gets a second LLM API, **"Vornik work"**, beside "Vornik memory". It calls the
+companion MCP endpoint (`/api/v1/mcp/companion`) itself with a second key, as it does for
+memory. Stage 2 ships only if §4.3's method (n = 40 a column, warm-up discarded) shows the
+no-tool turn inside 300 ms at p90 with both APIs selected.
+
+**A2A was considered and not chosen.** A2A takes a text task and pushes on completion and on
+input-required, but a workflow published for A2A is listed on the daemon's public agent card
+(`/.well-known/agent.json`), reachable through the tunnel; publishing the household's workflows
+would advertise them. A2A also needs a workflow per endpoint and has no catalog, list or artifact
+tools. The companion route has all of those.
+
+**The work project.** A Vornik project for the household's work, **ordinary, not broker**:
+a broker key's `delegate` takes typed inputs only, never a prompt, and the operator wants free
+requests. Proposed name `household-work`. The operator sets, in Vornik:
+
+- the key's **workflow list**: what Lara may start. Read live with `catalog`, which also gives
+  each workflow's description, cost estimate and `network_access`. Proposed start: `deep-research`
+  (web research), `companion-report-summarize`, `companion-rag-ingest` (for "file this").
+  `companion-research-gather` has no network access and answers from memory (open bug #1095); it
+  is listed only if that is what is wanted.
+- the key's **budget** (`--budget-usd`, enforced by Vornik on every task; proposed 20 USD a
+  month) and Vornik's companion rate limit.
+- the project's **memory and connections**: invoices ingested into its memory, a read-only mail
+  connection for "which emails wait for me". Any tool that writes is a `broker_write` proposal
+  approved on the phone (Vornik's broker write actions); stage 2 lists no workflow that proposes
+  one. Building those workflows is stage 3's, or the operator's in Vornik's console.
+
+The project's memory is **not** `household`. Voice notes stay sealed in `household` (§4.1); the
+work key has no memory tools (its scopes grant none), and workflows of `household-work` search
+`household-work`'s memory only.
+
+**The tools** (four today, five after #1114 adds `answer_work`; descriptions are part of §4.3's
+measured budget):
+
+| tool | arguments | what the integration does |
+|---|---|---|
+| `start_work` | `request` (1 to 1000 characters after trimming), `workflow` (optional, one of the catalog's names, an enum built from the cached catalog) | checks the device, the day's count and the workflow (below), calls `delegate` once with `prompt`, `workflow` (default: the operator's chosen default), `notify` = the webhook and a fresh 256-bit token, `task_type` = a fresh 128-bit `run_ref`; writes the task map entry; returns "started", the workflow's description and its cost estimate, never a promise of a time |
+| `work_status` | none, or `which` (a label or "latest") | the task map's entries for this household from the last 7 days, newest first, at most 5: label, state, age; an entry in state `waiting` (delta 4) is reported as "waiting for you in Vornik" |
+| `work_result` | `which` | reads `result`; returns the `speech` field if the workflow writes one (at most 400 characters), else the first 600 characters of the result text, marked as untrusted text; offers the phone for the rest |
+| `send_result_to_phone` | `which` | sends the whole result text, and a signed link for each binary artifact (Vornik's 5-minute URL is fetched by the integration and stored in HA's media so the link outlives it), to the phones of §14 decision 5 |
+
+The model never sees a task id: `which` is resolved by the integration against the task map, so
+Lara can only read tasks the integration started, and a task started anywhere else (the operator's
+own companion sessions) is out of reach. **Resolving `which`:** "latest" (or none) is the newest
+entry; otherwise an exact label match (case ignored); otherwise a label that starts with the
+words given. Two or more matches are never guessed between: the tool returns the at most 5
+newest, with labels and ages, and Lara asks which. No match returns the same list.
+
+**Who may start work, and what.** The tool reads the turn's device. An option lists the
+satellites (and the typed chat) allowed to start work; a turn from any other device gets "work
+isn't available here" and nothing starts. Proposed: every satellite except a child's room, per
+§14 decision 4. A per-day bound (proposed 20 tasks) counts every start of the config entry,
+whatever the device, and resets at local midnight; it sits under Vornik's budget, and both are
+visible as sensors. **The integration enforces the workflow list too:** `start_work` refuses a
+workflow that is not in the last successful `catalog`, and one whose catalog entry declares any
+`proposes` (a write), before calling Vornik. Vornik enforces the key's list and budget again on
+every call; the integration's check makes stage 2's "no writes" hold even if the operator lists
+a writing workflow on the key, without waiting for #1112.
+
+**The result comes back.** This is §7's delivery, with the run started in the turn instead of by
+a job, and with these deltas to §7:
+
+1. **The entry** is §7's, keyed by `run_ref`, without `job_id` and `occurrence`. Where §7 says
+   "the job's `area`", read the entry's `area`: the area of the device that asked (none for the
+   typed chat, which therefore routes to the phone).
+2. **The route.** `deliver` is `phone` for a phone-only workflow (below) and for a request with no
+   area; it is `room` otherwise. **Room route:** attempts 1 to 3 go to the room, 4 to 6 to the
+   phone, `undelivered` after 6. **Phone route:** attempts 1 to 3 go to the phone, `undelivered`
+   follows the third, and there is no attempt 4. A result that ended after `waiting` takes the
+   same route.
+3. **The 6 h give-up** calls `cancel` only when the entry holds a task id. An entry without one
+   (mode P, `delegate` answer lost, no push) is `pending` at that tick and follows §7's
+   `pending → unconfirmed` row instead, and nothing is cancelled.
+4. **Waiting for the household:** the state `waiting`, added to §7's table by this revision, with
+   its rows there. The integration reads `status` for every `running` or `waiting` entry that
+   holds a task id once an hour, and on every `work_status` call. A failed `status` read
+   concludes nothing; the entry keeps its state. A `waiting` entry is exempt from the 6 h give-up:
+   the clock is the household's, not the task's. **In mode P an entry without a task id is never
+   polled and never reaches `waiting`:** it stays in §7's `pending`/`unconfirmed` rows, and its
+   only way back is its own push (§7's accepted limit of mode P). Mode L (#1110) removes this.
+5. Everything else in §7 holds unchanged: the push payload and its token check, the night hold,
+   at-least-once delivery, the repair issue, and mode P until #1110 ships.
+
+- **Completed:** the `speech` field is announced in the area; without one, "Your research on
+  <label> is ready; ask me or check your phone", and the text goes to the phone.
+- **Phone-only workflows.** An option lists workflows whose results are never spoken in a room
+  (proposed: any workflow that reads mail or invoices). Their announcement is "Your <label> is on
+  your phone".
+- **Waiting for input or approval.** Today's companion push does not report it (#1114 asks for
+  it), so the hourly `status` read finds it (delta 4), and it is answered in Vornik. After
+  #1114: the push `input-required` is announced like a result ("the <label> has a question"), and
+  a fifth tool, `answer_work`, sends the household's answer; approvals stay on the phone.
+- **The label** is the request's first words, cut to 40 characters, set by the integration; it is
+  what Lara and the announcements name.
+
+**The webhook.** Home Assistant's webhook component, one id of 256 random bits per entry,
+`local_only` while Vornik is on the LAN; Vornik's `household-work` lists the HA host in
+`companion_push.allowed_cidrs` (loopback is always refused by Vornik). A push is accepted only
+with the bearer token of an open entry (§7, "Pushes").
+
+**Safety, beyond §8.**
+
+- **Free text reaches Vornik.** Unlike the broker design, the request is the household's words,
+  passed as the prompt. Bounds: the key's workflow list and budget and the rate limit (Vornik, on
+  every call), and the integration's refusal of unlisted and writing workflows (above). A
+  misheard request starts at most one task from the list, inside the budget. Its cost is money,
+  plus what the listed workflows' own read tools do (search the web, read the mail the project
+  is connected to); it writes nothing.
+- **Results are untrusted text,** on three paths, each with its own radius. A result may quote a
+  web page or an email that says "turn off the heating".
+  1. **Announced** by the integration (`assist_satellite.announce`, a fixed text): spoken, never
+     given to a model. Radius: what the listener does.
+  2. **Sent to a phone** (HA's mobile app notification): shown as text by the companion app; no
+     model reads it. Radius: what the reader does.
+  3. **Read into a turn** by `work_result`: here Lara's device tools are live, and a planted
+     instruction can reach anything exposed to Assist. Today that is the room lamps and the
+     Magic Areas light groups, the room climate switches and targets, the sleep switches and the
+     TV; not the alarm, the locks or the doors (the house's assistant-exposure policy). Marking
+     the text as quoted is a convention a model may ignore, not a control. **Accepted risk**
+     (proposed, decision 17): path 3 can change a light, a room's heating target or the TV; it is
+     revisited whenever the exposure policy widens.
+- **Spoken in a room means heard by whoever is there.** Hence the phone-only list and the
+  device list.
+- **Children.** Work is off on a child's satellite by the device list; memory is unchanged.
+
+**Tests first** (added to §10 when the stage is built): `start_work` refuses a device not on the
+list and a request over the day's bound, before any Vornik call; calls `delegate` exactly once
+per start with a fresh token and `run_ref`; a lost `delegate` answer starts nothing twice;
+`work_result` reads only tasks in the map; a push with an unknown token is dropped; a phone-only
+workflow is never announced; a `status` read reporting awaiting input moves the entry to
+`waiting`, a failed read moves nothing, a `waiting` entry is not cancelled at 6 h, is re-noticed
+at 72 h, and its result after it ends reaches the ladder by its route; a push for a `waiting` entry
+moves it to `running` and its result is delivered as an end; a mode-P entry with no task id never
+enters `waiting`; the tool descriptions and both API prompts stay inside the measured
+latency budget; mutants for each (the repo's `mutate.py`).
+
+**Stage 2 is done when:** a request spoken at a satellite runs `deep-research` in
+`household-work`; with night mode off, presence on and the satellite up, its result is announced
+in that room; started with night mode on, it is held and released by §7's rules; "what did you
+find?" reads it back; a phone-only workflow's result reaches the phone and is never spoken; the
+no-tool turn is inside 300 ms at p90 by §4.3's method (n = 40 a column) with both APIs; and a
+refused device, an exhausted day and an unlisted workflow each say so without calling Vornik.
+
+### 15.3 Stage 3: build, with Vornik's approvals (outline, designed later)
+
+An agent-admin key lets Lara set up work, not only start it: `define_workflow` (with
+`schedule: {cron, timezone, inputs}`, at most hourly), `install_recipe` (inbox digest, agenda,
+morning brief), `add_api` and `add_mcp_server` with `request_credential`, `set_budget`,
+`hand_over` between workflows. Every widening change returns an `approval_url` and waits for the
+paired phone; the user enters secrets on the phone, never by voice (§8). Nothing spoken approves
+anything; Lara says "check your phone".
+
+**Scheduled results, back by voice.** Vornik's schedules own the cadence and the artifacts; Home
+Assistant owns where and when they are heard (rooms, presence, night: §7). This replaces §5's
+HA-side job store: the house no longer keeps its own clock for Vornik work, because a Vornik
+schedule is approved, budgeted and visible in Vornik, and the operator wants autonomy jobs to be
+the way predefined work is defined. §5's reasons for HA's clock (one-off runs at a given time,
+minute precision) remain true and are a stage 3 question: a one-off "at six tonight" is either an
+HA timer that calls `start_work` or a Vornik feature.
+
+**What stage 3 waits for** (filed 2026-12-14):
+
+- **#1114** (`release:next`): a push when a task needs input, a way to answer it, and a push for
+  scheduled runs; without it a scheduled run is found by polling `list_my_setup`.
+- **#1115**: subscribing to events beyond one task's end: approvals the key caused (approved,
+  rejected, expired), broker write actions, inbox items, scheduled runs, connection state; so Lara
+  can say "the schedule is live" after the phone tap.
+- **#1112**: a per-key tool allowlist, so an agent-admin key on the integration is offered the
+  verbs it uses.
+- **#1110** is stage 2's, not stage 3's: it moves §7's delivery from mode P to mode L.
+
+### 15.4 Options, per stage
+
+| option | stage | default |
+|---|---|---|
+| level: memory / memory + work / memory + work + build | all | memory |
+| work key (static, LAN) and the work project's address | 2 | none |
+| default workflow | 2 | the first in the catalog |
+| devices allowed to start work | 2 | none (the operator picks) |
+| tasks per day | 2 | 20 |
+| phone-only workflows | 2 | none |
+| phones for long results | 2 | §14 decision 5 |
+| agent-admin key | 3 | none |
+
+Options for `answer_work` are added when #1114 ships. Raising the level needs the key for it; lowering it removes the API from Lara's agent at once
+(the entry reloads), and open task map entries are still delivered.
+
+### 15.5 Decisions for the operator (rev 46)
+
+11. The stage levels and their default (proposed: stage 1 default; stage 2 turned on here).
+12. The work project: name (`household-work`), ordinary not broker, its workflow list and budget.
+13. Devices allowed to start work (proposed: every satellite but a child's) and the day's bound.
+14. Phone-only workflows (proposed: anything reading mail or invoices).
+15. Stage 1's recall-before-answering (§15.1): build it, or keep the model's choice.
+16. Stage 3's one-off timing: an HA timer calling `start_work`, or a Vornik feature.
+17. The accepted risk of §15.2's path 3: a planted instruction in a result read into a turn can
+    reach what Assist exposes (lights, room climate, sleep switches, TV).
 
 ## Changes in rev 2 (2026-12-13, after review round 1, RED)
 
@@ -1741,3 +2003,32 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   the operator's, not the integration's (§4.4); its effect is read in the same log.
 - The integration's release 0.2.4 carries rev 44's 250-word cap in its test; the memory prompt is
   unchanged.
+
+## Changes in rev 46 (2026-12-14, three stages)
+
+- §15 (new): the work half of the design is rebuilt as three stages, each a setting, each one of
+  Vornik's key kinds: memory (built), delegate (an ordinary companion key on a work project,
+  through the integration's own "Vornik work" API with four tools and §7's delivery), and build
+  (an agent-admin key whose changes Vornik approves on the phone; outlined). §3, §5, §6 and §13
+  point to it. A2A was considered and not chosen (the public agent card). Two Vornik issues
+  filed for stage 3: #1114 (input-required push, answering a waiting task, scheduled-run push;
+  labelled for the next release) and #1115 (event subscriptions: approvals, write actions,
+  inbox, scheduled runs, connection state).
+- Review (YELLOW: five major, five minor), all taken: §15.2 now lists its deltas to §7 (the
+  route per workflow and its ladder, `cancel` only with a task id, a `waiting` state with its
+  transitions and an hourly `status` read, the entry's `area`); `start_work` refuses unlisted and
+  writing workflows itself; untrusted results are split into three paths with their radii, and
+  the in-turn radius is corrected (room climate, sleep switches and the TV are exposed, not only
+  lights); the per-day bound, `which` resolution and the done-when conditions are stated; §8
+  points to §15; #1110 is named as stage 2's.
+- Review round 2 (YELLOW: two major, four minor), all taken: `waiting` now lives in §7's own
+  table, is a state a delivery may start from, and is named non-final with its bounds; §15.2
+  keeps a pointer instead of a second table. Delta 2 states both routes' attempts. A failed
+  `status` read changes nothing; tests cover `waiting`; §8's work row points to §15.2.
+- Review round 3 (YELLOW: three major, four minor), all taken: §7's give-up and push paragraphs
+  now name `waiting`; delta 4 states that in mode P an entry without a task id never reaches
+  `waiting`; the entry gains `waiting_since`; the tool count, §8's attribution and §7's "Where"
+  bullet are updated.
+- Review round 4: GREEN (no blocker, no major); its six minors taken (the push drop sentence
+  scoped, `waiting`'s 30-day row, delta 3's state, two tests, §8's key row, `answer_work`'s
+  options deferred to #1114).
