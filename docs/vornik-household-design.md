@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 46 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 47; stage 2 built in ha-vornik 0.3.0 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -1454,18 +1454,27 @@ HA timer that calls `start_work` or a Vornik feature.
 | option | stage | default |
 |---|---|---|
 | level: memory / memory + work / memory + work + build | all | memory |
-| work key (static, LAN) and the work project's address | 2 | none |
-| default workflow | 2 | the first in the catalog |
-| devices allowed to start work | 2 | none (the operator picks) |
+| work key (static, LAN) and the work project's address | 2 | none (rev 47: a second config entry) |
+| Lara may start work (rev 47: stage 2's switch, on the work key's entry) | 2 | off |
+| workflows Lara may start (rev 47) | 2 | none listed: every workflow the catalog offers that writes nothing |
+| default workflow | 2 | the only usable workflow, if there is one; otherwise Lara asks |
+| devices allowed to start work | 2 | rev 47: none listed, which allows every device and the typed chat |
 | tasks per day | 2 | 20 |
 | phone-only workflows | 2 | none |
-| phones for long results | 2 | §14 decision 5 |
+| phones for long results | 2 | §14 decision 5; at least one when work is on |
+| night mode entity (rev 47) | 2 | none (never night) |
 | agent-admin key | 3 | none |
 
 Options for `answer_work` are added when #1114 ships. Raising the level needs the key for it; lowering it removes the API from Lara's agent at once
 (the entry reloads), and open task map entries are still delivered.
 
-### 15.5 Decisions for the operator (rev 46)
+### 15.5 Decisions for the operator (rev 46; answered in rev 47)
+
+Rev 47 (operator, 2026-12-14): 11 as proposed. 12: the work project is the existing
+`household-broker`, and the integration supports ordinary and broker keys alike. 13: a device
+option in the integration, empty for now, which allows every device. The workflows are an option
+too, default all. 15: recall before answering is Vornik's to do, not Home Assistant's. 17:
+accepted. 14 and 16 stay open.
 
 11. The stage levels and their default (proposed: stage 1 default; stage 2 turned on here).
 12. The work project: name (`household-work`), ordinary not broker, its workflow list and budget.
@@ -2032,3 +2041,74 @@ after any evaluation from 09:00, and the 7-day boundary sound.
 - Review round 4: GREEN (no blocker, no major); its six minors taken (the push drop sentence
   scoped, `waiting`'s 30-day row, delta 3's state, two tests, §8's key row, `answer_work`'s
   options deferred to #1114).
+
+## Changes in rev 47 (2026-12-14, the operator's answers; stage 2 built)
+
+**Decisions** (§15.5): the default level is stage 1 and this house runs stage 2. The work
+project is `household-broker`, which already exists, not a new `household-work`. The device
+list and the workflow list are options of the integration; both default to empty, which means
+all. Recall before answering moves to Vornik: §15.1's first item is withdrawn from this design,
+and Home Assistant does nothing for it. §15.2's path 3 risk is accepted.
+
+**Broker or ordinary, both supported.** The integration reads `broker` from `catalog`. On an
+ordinary key it passes the request as `prompt`. On a broker key it passes typed `inputs`: the
+request fills the schema's one required field when that field is a string, or its one field
+when nothing is required, and a schema with no fields takes no inputs. Any other schema cannot
+be filled from a sentence: the workflow is refused by voice ("it needs details I can't fill in")
+and stays reachable in Vornik. A workflow that declares `proposes` is still refused and is not
+offered in the options, whatever the workflow list says.
+
+**As built, ha-vornik 0.3.0.**
+- **Stage 2's switch.** Stage 2 is the option "Lara may start work" on a work key's entry,
+  which is a second config entry beside the memory key's. A key with `delegate`, `status`,
+  `result` and `catalog` and no `recall` is a work key. It raises no repair issue, and it
+  registers "Vornik work" only when the switch is on.
+- **The four tools of §15.2**, with an API prompt of 46 words.
+- **Delivery is §7 in mode P,** with the rev 46 deltas:
+  - the hourly `status` read;
+  - `waiting`;
+  - the 6 h give-up with `cancel`;
+  - `unconfirmed` at 6 h;
+  - the ladder;
+  - one repair issue for an undelivered result;
+  - the night hold. It is re-evaluated on the minute timer and on every change of the night
+    entity and of a held entry's satellite and presence sensor. The presence sensor is the
+    area's Magic Areas `binary_sensor.*_area_state`.
+- **Where a result is spoken.** The room satellite is the asking device's `assist_satellite`
+  entity. A device without an area, and the typed chat, route to the phone.
+- **The webhook's id** is kept in the integration's store, not in the entry, so writing it
+  never reloads the entry.
+- **Phone-only results are never announced.** §15.2's "Your <label> is on your phone" is
+  dropped, because the label would tell the room what was asked.
+
+**Not built yet:**
+- links for binary artifacts in `send_result_to_phone`, which sends the text only;
+- `start_conversation` for `expects_reply`;
+- sensors for the day's count and the budget;
+- the cost estimate in `start_work`'s answer;
+- mode L (#1110);
+- `answer_work` (#1114).
+
+The latency gate of §15.2 (n = 40 a column, both APIs) is measured on the live house before
+the work API is added to Lara's agent.
+
+**Code review** (two rounds; round 1 RED, round 2 one major). Taken:
+
+- **A held result with a retry armed belongs to the ladder.** A change in the house no longer
+  re-attempts it.
+- **The 6 h give-up clock restarts when a wait ends.** The household's wait does not count
+  against the task. A workflow that waits more than once is therefore cancelled 6 h after its
+  last wait, bounded by the 30-day drop; this revision accepts that.
+- **One read or delivery per entry at a time.** An entry skipped because it is busy is picked
+  up by the minute timer or the hourly read.
+- **Error boundaries** on the webhook, on the timer, and on each entry inside the timer.
+- **Transitions are saved before the phones are told.**
+- **A 72 h re-notice is marked only once a phone has taken it.** Phones that are down are tried
+  again each minute.
+
+Not taken, because §7 rules them:
+
+- **A failed result read counts as a failed attempt** (§7, "When a delivery fails").
+- **Night mode is read again inside the hold decision.** Night turning on in between holds the
+  result, which is the safe side.
+
