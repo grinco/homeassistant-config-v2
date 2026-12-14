@@ -147,7 +147,7 @@ if (!customElements.get("echo-now-playing")) {
         <div class="time"></div><div class="title"></div><div class="artist"></div><div class="album"></div>
       </div></div>`;
       this._img = root.querySelector(".cover");
-      // a loaded cover is never fetched again while its id stays the same (no reset of _tries needed)
+      // no _tries reset here: the picId !== this._pic guard in set hass blocks a refetch while the id is unchanged
       this._img.addEventListener("load", () => this._img.classList.add("shown"));
       this._img.addEventListener("error", () => {
         this._img.classList.remove("shown");
