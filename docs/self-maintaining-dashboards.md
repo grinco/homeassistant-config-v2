@@ -313,10 +313,13 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     a listener registered at load would not survive a frontend reload. A tick is a few
     property reads, cheap enough to run all day. While the ring shows it stops WallPanel's
     screensaver and keeps resetting its idle timer, for at most 30 s per episode. An episode
-    starts when the ring comes on after at least 1 s off, so a satellite stuck in one state,
-    or flickering between states, cannot keep the screen lit all night. After that the ring
-    stays, and the screensaver returns after WallPanel's own 45 s idle time. A
-    conversation longer than 75 s can therefore end on the screensaver. The hold uses
+    starts when the ring comes on after at least 1 s off. A satellite stuck in one state, or
+    flickering with gaps under 1 s, therefore holds for 30 s at most. After that the ring
+    stays, and the screensaver returns after WallPanel's own idle time (`idle_time`, 45 s
+    here). A single episode longer than 75 s can end on the screensaver. **Known limit:** a
+    satellite that drops out for 1 s or more and comes straight back into a ring state,
+    over and over, starts a new episode each time and keeps the screen lit. Nothing seen so
+    far does that, and the cost is a lit screen. If it happens, cap the total hold per hour. The hold uses
     WallPanel internals (`wallpanel-view`'s `idleSince`, `screensaverRunning()`,
     `stopScreensaver()`, read against v4.69.1). If an update removes them, the ring still
     draws, the hold stops, and the WebView console logs one `echo-ring:` warning (the first
@@ -327,13 +330,14 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     no ring. Nothing checks this (`lint.py` does not read wall-screen dashboards). A key
     matches its exact dashboard path and the views under it, not a longer name.
     The render checks the drawing, not the wiring. `?echo_ring=listening|processing|responding`
-    forces the state (any other value is ignored). The parameter works on every `/echo-*`
-    page, not only in renders: while it is in the URL the ring and the hold stay on. So
+    forces the state (any other value is ignored). While it is in the URL, on any `/echo-*`
+    page and not only in renders, the ring stays on and the hold lasts 30 s, as for a stuck
+    satellite. So
     `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 960 --height 480`
     passes when a cyan band frames all four edges and the cards are drawn as in the plain
     render. The plain render has no band. Adding `&wp_idle_time=1&wp_fade_in_time=0.1` to the
     listening render checks the hold: it fails if the frame is black. The state wiring and
-    the animations cannot be checked in a render; they need the Echo itself. Say the wake word: the band should breathe while you
+    the animations need the Echo itself, and the episode timing is reasoned, not tested. Say the wake word: the band should breathe while you
     speak, sweep while the request is processed, hold steady during the answer, and fade
     when the satellite returns to `idle` in the recorder.
 
