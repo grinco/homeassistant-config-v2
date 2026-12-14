@@ -107,15 +107,16 @@ if (!window.__echoRingLoaded) {
 // 3. Now playing (screensaver card): the cover, the time, then title, artist and album in
 //    fading greys. Used by WallPanel on /echo-* screens while the screen's player is playing:
 //    { type: custom:echo-now-playing, entity: media_player.… }. Shows only the time otherwise.
-//    A new cover fades in once it has loaded. A failed load hides the cover, logs one warning
-//    and is retried with the next (re-tokened) URL, never the same URL twice in a row.
+//    A new cover fades in once it has loaded. Failure handling: see docs/self-maintaining-dashboards.md.
 //    Test hook: ?echo_np shows the playing layout with whatever track the player last had.
 if (!customElements.get("echo-now-playing")) {
   class EchoNowPlaying extends HTMLElement {
     setConfig(config) {
       if (!config.entity) throw new Error("echo-now-playing needs an entity");
+      const changed = this._entity !== undefined && this._entity !== config.entity;
       this._entity = config.entity;
       this._preview = new URLSearchParams(location.search).has("echo_np");
+      if (changed) { this._pic = this._failed = this._loading = ""; this._tries = 0; this._img.classList.remove("shown"); this._img.removeAttribute("src"); }
       if (this.shadowRoot) return;
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>
@@ -139,13 +140,16 @@ if (!customElements.get("echo-now-playing")) {
         <div class="time"></div><div class="title"></div><div class="artist"></div><div class="album"></div>
       </div></div>`;
       this._img = root.querySelector(".cover");
-      this._img.addEventListener("load", () => this._img.classList.add("shown"));
+      this._img.addEventListener("load", () => { this._img.classList.add("shown"); this._tries = 0; });
       this._img.addEventListener("error", () => {
         this._img.classList.remove("shown");
-        // compare the attribute value we assigned: img.src is the absolute form, the attribute is not
-        if (this._failed !== this._loading) console.warn("echo-now-playing: cover failed to load, will retry", this._entity);
-        this._failed = this._loading;
-        this._pic = ""; // the next state push reloads, with a fresh token if there is one
+        // at most MAX_TRIES loads per cover (keyed on the stable id, not the re-tokened URL), one warning
+        const MAX_TRIES = 3;
+        this._tries = (this._triesFor === this._pic ? this._tries : 0) + 1;
+        this._triesFor = this._pic;
+        if (this._tries === 1) console.warn("echo-now-playing: cover failed to load", this._entity, this._loading);
+        this._failed = this._loading; // the attribute value we assigned (img.src would be the absolute form)
+        if (this._tries < MAX_TRIES) this._pic = ""; // the next state push retries with a fresh token
       });
     }
     connectedCallback() { this._timer = setInterval(() => this._time(), 1000); this._time(); }
@@ -175,7 +179,8 @@ if (!customElements.get("echo-now-playing")) {
       if (!this.shadowRoot) return;
       const st = hass.states[this._entity];
       const a = (st && st.attributes) || {};
-      // load through HA's proxy (its token rotates), but key changes on the stable picture id
+      // load through HA's proxy (its token rotates), but key changes on the stable picture id;
+      // media_content_id is the fallback key: stable per track under Music Assistant (library://track/N)
       const pic = a.entity_picture_local || a.entity_picture || "";
       const picId = a.entity_picture || a.media_content_id || pic;
       // ?echo_np previews the playing layout with the last track (render.py)
