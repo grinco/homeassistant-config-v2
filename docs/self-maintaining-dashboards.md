@@ -299,16 +299,27 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     the path starts with `/echo-`, and removes it everywhere else. The check re-runs on each
     navigation. Every dashboard not named `echo-…` keeps its header. The module is the one
     `data:` URI entry under Settings → Dashboards → Resources; remove it there. Its whole
-    source, to rebuild it:
+    source, to rebuild it, is `lovelace-dashboards/echo-wall-screen.js`; it also draws the
+    voice ring below.
 
-    ```js
-    const apply = () => location.pathname.startsWith("/echo-")
-      ? document.documentElement.style.setProperty("--kiosk-header-height", "0px")
-      : document.documentElement.style.removeProperty("--kiosk-header-height");
-    apply();
-    window.addEventListener("location-changed", apply);
-    window.addEventListener("popstate", apply);
-    ```
+  - **Voice ring** (2026-12-14). VACA shows nothing while the Echo listens: stock Alexa's
+    blue edge light is gone, and the page gave no sign it had heard the wake word. The same
+    module draws a cyan ring round the screen edge from the Echo's `assist_satellite` state:
+    breathing while `listening`, sweeping while `processing`, steady while `responding`
+    (which also covers announcements), and nothing when `idle` or unavailable. The states
+    were checked in the recorder first: each request runs listening → processing →
+    responding → idle over 4–8 s. The module polls the frontend's own `hass.states` every
+    150 ms, so it needs no subscription of its own. While the ring shows it stops WallPanel's
+    screensaver and holds its idle timer, so the answer is not spoken over a black screen.
+    The Echo's backlight is VACA's job (`screen_on_with_wake_word`, on).
+    The satellite comes from a path → entity map (`SATELLITES`) in the module: **a new
+    `echo-…` screen needs its line there**, or it gets the padding fix and no ring.
+    Render each state with `?echo_ring=listening|processing|responding`, e.g.
+    `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 960 --height 480`;
+    it passes when a cyan band frames the page and the cards are untouched. Without the
+    parameter, the idle page has no band. Adding `&wp_idle_time=1&wp_fade_in_time=0.1` to
+    the listening render checks the screensaver hold: the page stays up, not black. The
+    animations themselves only show on the device.
 
   - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
     else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
