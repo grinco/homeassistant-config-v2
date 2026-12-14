@@ -309,25 +309,31 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     (which also covers announcements), and nothing when `idle` or unavailable. The states
     were checked in the recorder first: each request runs listening → processing →
     responding → idle over 4–8 s. The module reads the frontend's own `hass.states` every
-    150 ms rather than opening a subscription: that object survives a WebSocket reconnect,
-    and a listener registered at load would not survive a frontend reload. While the ring
-    shows it stops WallPanel's screensaver and keeps resetting its idle timer, for at most
-    30 s per activation, so a satellite stuck in one state cannot keep the screen lit all
-    night. After that the ring stays but the screensaver may return. The hold uses
+    150 ms rather than opening a subscription. `hass.states` survives a WebSocket reconnect;
+    a listener registered at load would not survive a frontend reload. A tick is a few
+    property reads, cheap enough to run all day. While the ring shows it stops WallPanel's
+    screensaver and keeps resetting its idle timer, for at most 30 s per episode. An episode
+    starts when the ring comes on after at least 1 s off, so a satellite stuck in one state,
+    or flickering between states, cannot keep the screen lit all night. After that the ring
+    stays, and the screensaver returns after WallPanel's own 45 s idle time. A
+    conversation longer than 75 s can therefore end on the screensaver. The hold uses
     WallPanel internals (`wallpanel-view`'s `idleSince`, `screensaverRunning()`,
     `stopScreensaver()`, read against v4.69.1). If an update removes them, the ring still
-    draws, the hold stops, and the WebView console logs one `echo-ring:` warning.
+    draws, the hold stops, and the WebView console logs one `echo-ring:` warning (the first
+    time the ring shows after the page has been up 10 s).
     The VACA companion app turns the Echo's backlight on (`screen_on_with_wake_word`, on).
     The satellite comes from a path → entity map (`SATELLITES`) in the module. **A new
     `echo-…` screen needs its line there.** Without it, the screen gets the padding fix and
-    no ring. A key matches its exact dashboard path and the views under it, not a longer name.
+    no ring. Nothing checks this (`lint.py` does not read wall-screen dashboards). A key
+    matches its exact dashboard path and the views under it, not a longer name.
     The render checks the drawing, not the wiring. `?echo_ring=listening|processing|responding`
-    forces the state (any other value is ignored), so
+    forces the state (any other value is ignored). The parameter works on every `/echo-*`
+    page, not only in renders: while it is in the URL the ring and the hold stay on. So
     `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 960 --height 480`
     passes when a cyan band frames all four edges and the cards are drawn as in the plain
     render. The plain render has no band. Adding `&wp_idle_time=1&wp_fade_in_time=0.1` to the
     listening render checks the hold: it fails if the frame is black. The state wiring and
-    the animations are device-only. Say the wake word: the band should breathe while you
+    the animations cannot be checked in a render; they need the Echo itself. Say the wake word: the band should breathe while you
     speak, sweep while the request is processed, hold steady during the answer, and fade
     when the satellite returns to `idle` in the recorder.
 

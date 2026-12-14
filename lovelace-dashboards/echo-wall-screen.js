@@ -5,7 +5,7 @@
 // 2. Voice ring: a border ring around the screen while the Echo's assist satellite is
 //    listening (pulsing), processing (sweeping) or responding (steady), as stock Alexa does.
 //    While the ring shows, WallPanel's screensaver is stopped and its idle timer held, for at
-//    most HOLD_MS per activation, so a satellite stuck in one state cannot keep the screen lit.
+//    most HOLD_MS per episode, so a satellite stuck in one state cannot keep the screen lit.
 //    WallPanel internals used (read against v4.69.1): wallpanel-view's idleSince,
 //    screensaverRunning(), stopScreensaver(fadeSeconds). Missing ones log one console warning.
 //    Test hook: ?echo_ring=listening|processing|responding forces a state (render.py).
@@ -84,13 +84,18 @@ if (!window.__echoRingLoaded) {
     if (wp.screensaverRunning()) wp.stopScreensaver(0.3);
   };
 
-  let shown = null, activeSince = 0;
+  // An episode starts when the ring comes on after at least REARM_MS off, so a satellite
+  // flickering between states cannot restart the HOLD_MS window forever.
+  const REARM_MS = 1000;
+  let shown = null, activeSince = 0, offSince = 0;
   const tick = () => {
+    const now = Date.now();
     const state = onEcho() ? currentState() : null;
     const active = RING_STATES.includes(state) ? state : null;
-    if (active && !shown) activeSince = Date.now();
-    if (active && Date.now() - activeSince < HOLD_MS) holdScreensaver();
+    if (active && !shown && now - offSince >= REARM_MS) activeSince = now;
+    if (active && now - activeSince < HOLD_MS) holdScreensaver();
     if (active === shown) return;
+    if (!active) offSince = now;
     shown = active;
     if (!ring.isConnected) { document.head.appendChild(style); document.body.appendChild(ring); }
     ring.className = active ? `on ${active}` : "";
