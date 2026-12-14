@@ -52,7 +52,7 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | time | setting | why |
 |---|---|---|
 | 06:30–08:30 | 50 °C | one reheat for the light morning use |
-| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
+| 08:30–18:30 | 50 °C | the taps stay warm for small draws (the boiler fires when the tank falls about 5 °C below the setting); raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
 | **Wednesday and Sunday 18:30–21:00** | **65 °C** | the hot cycle, below (moved 2026-12-14 from Saturday 17–20 / Sunday 18–21) |
@@ -123,9 +123,9 @@ sensor at the bottom of the tank would settle it.
 **No thermostatic mixer (confirmed 2026-12-14).** Every tap delivers tank temperature. The
 everyday blocks stay at or below 55 °C (50 °C in the day, 55 °C in the evening), so the extra
 protection against legionella comes from the hot cycle, not from a hotter tank. The cost is the
-two hot evenings: 65 °C scalds a child in about a second, the 18:30–21:00 cycle overlaps the
-19:45–21:30 showers and the baths at about 20:20, and a tank that reached 65 °C cools slowly, so
-the first draws next morning can still be near 60 °C. On Wednesday and Sunday an adult runs the
+two hot evenings. 65 °C scalds a child in about a second. The 18:30–21:00 cycle overlaps the
+19:45–21:30 showers and the baths at about 20:20. A tank that reached 65 °C cools slowly, so the
+first draws next morning can still be near 60 °C. On Wednesday and Sunday an adult runs the
 children's water (cold first, then hot, checked by hand). The 18:30 push says so before the first
 shower, and the 20:45 flush push says to get the children out of the bath before running the taps.
 The 65 °C hold after a long Away pause (below) pushes the same warning.
@@ -158,8 +158,10 @@ Operator: the tank kept itself hot for an empty flat. `automations/house-hot-wat
   was one hour, which from a tank cold for two days is mostly reheating; `tests/climate/wiring.py` now
   fails if the hold after the hot step is under 2 h). Shorter pauses
   go straight back; the Wednesday and Sunday hot cycle (18:30–21:00) still runs from the Tado schedule.
-- **Scald warning.** The 65 °C hold pushes a warning with the time it ends (no thermostatic
-  mixer, 2026-12-14). `tests/climate/wiring.py` fails if the hot step sends no push.
+- **Scald warning.** The 65 °C hold pushes a warning with the time it ends, read from
+  `input_datetime.house_hot_water_hot_until` (no thermostatic mixer, 2026-12-14).
+  `tests/climate/wiring.py` fails if no push follows the hot step in its own branch, or if the
+  push does not read the end time from that stamp.
 
 Cases cover the pause, the restore and the 48 h choice (13, straddling 6 h, 15 km and 48 h). Not
 covered: Tado accepting `off` / `heat` / `auto` through the cloud (first real Away will show it in

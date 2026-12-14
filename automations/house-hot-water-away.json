@@ -165,7 +165,7 @@
          "continue_on_error": true,
          "data": {
           "title": "Hot water at 65 °C: scald risk",
-          "message": "The tank was off for over two days, so it runs at 65 °C until {{ (now().timestamp() + 7200) | timestamp_custom('%H:%M') }} to kill legionella, and stays hot for hours after. No mixer: an adult runs the kids' water. Cold first, then hot, check by hand.",
+          "message": "The tank was off for over two days, so it runs at 65 °C until {{ state_attr('input_datetime.house_hot_water_hot_until', 'timestamp') | timestamp_custom('%H:%M') }} to kill legionella, and stays hot for hours after. No mixer: an adult runs the kids' water. Cold first, then hot, check by hand.",
           "data": {
            "tag": "hot_water_shock"
           }
