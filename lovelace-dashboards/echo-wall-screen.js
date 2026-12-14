@@ -37,12 +37,13 @@ if (!window.__echoRingLoaded) {
     /* above WallPanel's screensaver (z-index 1000, inside home-assistant's shadow root) */
     #echo-ring{position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .25s ease}
     #echo-ring.on{opacity:1}
-    #echo-ring .band{position:absolute;inset:0;padding:9px;box-sizing:border-box;background:${COLOUR};
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-      mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-    #echo-ring .glow{position:absolute;inset:0;box-shadow:inset 0 0 28px 10px ${COLOUR}99}
+    #echo-ring .band,#echo-ring .glow{position:absolute;inset:4px;border-radius:22px;box-sizing:border-box}
+    #echo-ring .band{border:4px solid transparent;background:linear-gradient(${COLOUR},${COLOUR}) border-box;
+      -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+      mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)}
+    #echo-ring .glow{box-shadow:inset 0 0 18px 2px ${COLOUR}80,0 0 6px ${COLOUR}66}
     #echo-ring.listening .band,#echo-ring.listening .glow{animation:echo-breathe 1.2s ease-in-out infinite alternate}
-    #echo-ring.processing .band{background:conic-gradient(from var(--echo-ring-a),${COLOUR}33,${COLOUR} 20%,${COLOUR}33 45%,${COLOUR} 70%,${COLOUR}33);
+    #echo-ring.processing .band{background:conic-gradient(from var(--echo-ring-a),${COLOUR}33,${COLOUR} 20%,${COLOUR}33 45%,${COLOUR} 70%,${COLOUR}33) border-box;
       animation:echo-spin 1.1s linear infinite}
     #echo-ring.processing .glow{opacity:.55}
     #echo-ring.responding .glow{opacity:.7}
