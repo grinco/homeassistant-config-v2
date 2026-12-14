@@ -299,16 +299,47 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     the path starts with `/echo-`, and removes it everywhere else. The check re-runs on each
     navigation. Every dashboard not named `echo-…` keeps its header. The module is the one
     `data:` URI entry under Settings → Dashboards → Resources; remove it there. Its whole
-    source, to rebuild it:
+    source, to rebuild it, is `lovelace-dashboards/echo-wall-screen.js`; it also draws the
+    voice ring below.
 
-    ```js
-    const apply = () => location.pathname.startsWith("/echo-")
-      ? document.documentElement.style.setProperty("--kiosk-header-height", "0px")
-      : document.documentElement.style.removeProperty("--kiosk-header-height");
-    apply();
-    window.addEventListener("location-changed", apply);
-    window.addEventListener("popstate", apply);
-    ```
+  - **Voice ring** (2026-12-14). VACA shows nothing while the Echo listens: stock Alexa's
+    blue edge light is gone, and the page gave no sign it had heard the wake word. The same
+    module draws a cyan ring round the screen edge from the Echo's `assist_satellite` state:
+    breathing while `listening`, sweeping while `processing`, steady while `responding`
+    (which also covers announcements), and nothing when `idle` or unavailable. The states
+    were checked in the recorder first: each request runs listening → processing →
+    responding → idle over 4–8 s. The module reads the frontend's own `hass.states` every
+    150 ms rather than opening a subscription. `hass.states` survives a WebSocket reconnect;
+    a listener registered at load would not survive a frontend reload. A tick is a few
+    property reads, cheap enough to run all day. While the ring shows it stops WallPanel's
+    screensaver and keeps resetting its idle timer, for at most 30 s per episode. An episode
+    starts when the ring comes on after at least 1 s off. A satellite stuck in one state, or
+    flickering with gaps under 1 s, therefore holds for 30 s at most. After that the ring
+    stays, and the screensaver returns after WallPanel's own idle time (`idle_time`, 45 s
+    here). A single episode longer than 75 s can end on the screensaver. **Known limit:** a
+    satellite that drops out for 1 s or more and comes straight back into a ring state,
+    over and over, starts a new episode each time and keeps the screen lit. Nothing seen so
+    far does that, and the cost is a lit screen. If it happens, cap the total hold per hour. The hold uses
+    WallPanel internals (`wallpanel-view`'s `idleSince`, `screensaverRunning()`,
+    `stopScreensaver()`, read against v4.69.1). If an update removes them, the ring still
+    draws, the hold stops, and the WebView console logs one `echo-ring:` warning (the first
+    time the ring shows after the page has been up 10 s).
+    The VACA companion app turns the Echo's backlight on (`screen_on_with_wake_word`, on).
+    The satellite comes from a path → entity map (`SATELLITES`) in the module. **A new
+    `echo-…` screen needs its line there.** Without it, the screen gets the padding fix and
+    no ring. Nothing checks this (`lint.py` does not read wall-screen dashboards). A key
+    matches its exact dashboard path and the views under it, not a longer name.
+    The render checks the drawing, not the wiring. `?echo_ring=listening|processing|responding`
+    forces the state (any other value is ignored). While it is in the URL, on any `/echo-*`
+    page and not only in renders, the ring stays on and the hold lasts 30 s, as for a stuck
+    satellite. So
+    `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 960 --height 480`
+    passes when a cyan band frames all four edges and the cards are drawn as in the plain
+    render. The plain render has no band. Adding `&wp_idle_time=1&wp_fade_in_time=0.1` to the
+    listening render checks the hold: it fails if the frame is black. The state wiring and
+    the animations need the Echo itself, and the episode timing is reasoned, not tested. Say the wake word: the band should breathe while you
+    speak, sweep while the request is processed, hold steady during the answer, and fade
+    when the satellite returns to `idle` in the recorder.
 
   - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
     else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
