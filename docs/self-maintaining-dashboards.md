@@ -255,10 +255,11 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
 - **Wall-screen dashboards** are separate dashboards, one per screen, not in the sidebar
   (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
   integration option `default_dashboard`; the device's Refresh button reloads it. A
-  sections view gets at most two 320 px columns at that width, so the page is two sections
-  of five rows each, which fits under the HA header without scrolling. The page is curated
-  by hand (clock, weather, music on that Echo, the room's lights, Day/Night targets,
-  temperature, CO₂), which is the exception to the generated rule: a screen has a fixed
+  sections view gets at most two 320 px columns at that width, so the page is a row of
+  reading pills (outside temperature, room temperature, humidity, CO₂) over two sections
+  of five rows: clock and music on that Echo on the left, the room's lights and Day/Night
+  targets on the right. That fits under the HA header without scrolling. The page is
+  curated by hand, which is the exception to the generated rule: a screen has a fixed
   size, and a generated list would push controls off it.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
