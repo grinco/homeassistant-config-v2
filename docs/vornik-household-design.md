@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 41 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 42 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -297,7 +297,7 @@ memory"**, with exactly two tools and a one-sentence description each:
 | `remember(note)` | 1 to 500 characters after trimming | "That's too long to note; say it shorter." |
 | `remember(date)` | optional; an ISO calendar date (`YYYY-MM-DD`, nothing else) from 1 year ago to 10 years ahead | the note is kept, without `event_time`, and the value is logged: an unparseable value ("next Friday", "2026-02-30", a date with a time) is treated as out of range, never as an error |
 
-- `recall` asks Vornik for 3 hits (`limit: 3`) and returns each with its age in words ("in
+- `recall` asks Vornik for 5 hits (`limit: 5`; 3 before rev 42) and returns each with its age in words ("in
   March", "3 days ago", from `event_time` when set, else `created_at`). The integration then
   truncates in hit order: whole hits are dropped from the end until the text, age lines
   and newlines included, is at most 600 characters; a first hit whose line is longer than that
@@ -410,7 +410,20 @@ minutes**, and can store the right fact in its place.
   Vornik"), and, when `right` was given, "replacement noted" or "not noted". A Vornik call that
   fails or runs out of time is logged as a warning, as for the other tools.
 - **Prompt:** "You cannot forget notes." becomes "If told a note is wrong or to forget it, use
-  correct." and the rest is shortened, so the prompt stays under 60 words. The prompt cost is
+  correct." and the rest is shortened, so the prompt stays at most 60 words. **Rev 42:** "If a note is
+  wrong, or to forget or merge notes, use correct. If recall lacks a fact, say you have no note,
+  not that you weren't told." (60 words in all, with "Give each note's age; it's unverified." and
+  "dated if about a day" shortened to fit). **Merging** needs no new tool and keeps one note per
+  call: for N notes it is N `correct` calls, the first with `right` set to the combined text (which
+  refutes that note and stores the combined one) and the others with no `right` (each refutes one
+  note); `correct`'s description says so. Each is its own tool call with its own bounds, so every
+  note merged must be on the list (one `recall` of up to 5 hits puts them there). Nothing is pushed
+  out during a merge: the recall adds at most 5 entries, the first call takes one off and adds
+  the combined note, and each later call takes one off, so the list never holds more than 6 of
+  its 10 entries from the merge (only 5 other notes coming up in between could push one out). A
+  merge is therefore at most 5 calls, each bounded at 8 s. If one call fails, the others stand, and its own sentence says what happened to
+  that note; a note that has expired or been pushed out of the list gets "I can only change a note that just came up. Ask
+  me about it first." The prompt cost is
   measured again with the third tool, against the same 300 ms budget: the third tool's cost is below
   what the method resolves (§4.3, rev 40).
 
@@ -1020,7 +1033,8 @@ that writes:
 a date 1 year ago and 10 years ahead are sent as `event_time`, one day beyond either is not and
 the note is still kept; "next Friday", "2026-02-30" and "2026-12-13T18:00" keep the note without
 `event_time` and return the "Noted" sentence; `query` of 200 characters is sent, 201 is refused with its sentence, and
-so is an empty one; `note` of 500 is sent, 501 refused; `recall` asks for 3 hits; three hits
+so is an empty one; `note` of 500 is sent, 501 refused; `recall` asks for 5 hits, and of six short hits the five first are returned (rev 42); five hits
+totalling 600 characters with their age lines are all returned (rev 42); three hits
 totalling 600 characters with their age lines are all returned, one more character drops the
 third whole; a first line of 600 is returned whole and one of 601 is cut to 600 with the "…"
 inside the 600; a first line of 599 with a second hit drops the second whole; the API's prompt
@@ -1625,3 +1639,22 @@ after any evaluation from 09:00, and the 7-day boundary sound.
 - Review (YELLOW): "confirms" became "consistent with", the p90 ratio is stated, the negative
   gap is called noise, and the memory-answer sample is described. Round 2 (YELLOW, its MAJOR read
   0.32 s as the mean; it is the median, 321 ms): each figure now names its column in milliseconds.
+
+## Changes in rev 42 (2026-12-14, a fact crowded out of recall)
+
+- Found in use: a household fact was spread over five short notes (one with every member's
+  birth year, four with one birthday each). Asked about one member's age, Lara recalled, got the
+  three best hits, all birthday notes, and missed the note with the years; she then told the
+  speaker they had never given the years. A request to merge the notes failed the same way.
+- §4.4: `recall` asks for 5 hits instead of 3, inside the same 600 characters, so short notes on
+  one subject reach the model together; long notes are still cut by the 600.
+- §4.5: the prompt says to report a fact recall lacks as "no note", not as something the
+  speaker did not say, and that `correct` also merges; merging is one `correct` call per note.
+- Verified by the integration's tests (five short hits all reach the model, the sixth does not;
+  the prompt carries the "no note" line and `correct`'s description the merge recipe, each
+  mutation-checked) and by asking the household question again through Lara after the release.
+- Review (YELLOW): the prompt line is a positive instruction; the merge's call count, its
+  partial failure and an expired note are stated. Round 2 (YELLOW): its MAJOR, a merge's own
+  replacement pushing out a note still to merge, cannot happen (at most 6 of 10 entries); the
+  arithmetic and the 5-call bound are stated, and the minors fixed.
+- Test 9 follows.
