@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 37 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 38 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -214,10 +214,9 @@ leaves Lara with neither. Its text is kept short, because it is in every prompt 
   ("on Friday" becomes that Friday), so recall by date works.
 - A remembered note is **unverified**, and Lara says so: "Noted. It's marked unverified." No
   confirm step exists in Vornik (#520 §16 A3). Lara must not say "confirm it in Vornik".
-- **Forget is not offered by voice in V1** (rev 24): a third tool costs prompt time on every
-  turn, and forgetting is rare. Lara says "I can't forget things myself; ask Vadim", and the
-  operator forgets the note with `memory_correct` from their own tools. Revisit if it is asked
-  for.
+- **Corrections by voice (rev 38, §4.5):** "no, I said Wednesday" or "forget that" right after
+  a note came up. The operator asked for it (2026-12-14): misheard notes are common, and
+  forgetting them by hand is impractical. Rev 24 had left it out.
 - Answers from memory name their age ("you told me in March").
 
 ### 4.3 What it costs in time
@@ -316,6 +315,63 @@ recorded separately against its own 5 s target. The two tools' schema and the AP
 counted in words at V1 and recorded here (estimate before then: about 120 words). If the integration's
 API also fails, V1 stops (rollback as in §4.3) and the cause is measured (a turn timed with an empty tool that has the
 same names) before anything else is tried.
+
+### 4.5 Corrections by voice (rev 38)
+
+A third tool, `correct`, refutes **one note that came up on the same satellite in the last 10
+minutes**, and can store the right fact in its place.
+
+- **Arguments:** `which` (required, 1 to 200 characters: the wrong note in the speaker's words);
+  `right` (optional, 1 to 500, the same bounds as `remember`'s note) and `date` (optional, the
+  same rule as `remember`'s).
+- **What it can reach.** The integration keeps a list of recent notes for each `device_id`. HA
+  passes no conversation id to a tool, so typed chat without a device shares one list. The list
+  holds every `recall` hit returned to Lara (Vornik's `chunk_id` and text) and every note
+  `remember` stored **and Vornik admitted** (its text). Each entry expires 10 minutes after it is added to the list; the list holds
+  at most 10 entries, newest first, and is kept in memory only. An older note is reached by asking about it first ("what
+  do you know about the bins?"), which puts its hits on the list.
+- **Choosing the note.** With one entry on the list it is that one. With more, each entry's score
+  is the number of distinct words that appear both in its text and in `which`, a word being a run
+  of 3 or more letters (digits and punctuation split words), compared whole and ignoring case. The
+  entry with the strictly highest score, at least 1, is chosen; equal top scores are a tie.
+  If no entry has a strictly highest score of at least 1 (a tie at the top, or no shared word),
+  nothing changes and Lara asks "Which one: a; b; c": the newest three entries, newest
+  first, each cut to 60 characters with the "…" inside the 60. **One note per call, never more.** With an empty
+  list: "I can only change a note that just came up. Ask me about it first."
+- **Finding a written note's id.** `remember` returns no chunk id (it returns an `artifact_id`
+  and an admission decision). For a note the integration wrote, it calls `recent_memory` (20
+  entries, newest first, which lists a note before its embedding is ready, unlike `recall`) and
+  takes the newest entry whose snippet is the note: equal, ignoring surrounding spaces, or, since
+  Vornik cuts a snippet at 240 bytes and adds "…", the note starts with the snippet's text before
+  the "…" (a broken last character dropped). Without such an entry nothing changes: "I couldn't
+  find that note to change." If the entry found is already refuted, Vornik flips nothing
+  (`refuted_count` 0) and Lara says the same sentence; nothing is written.
+- **The refutation:** `memory_correct` with `chunk_ids` set to that one id and `reason`
+  `forget_command`. Never the claim-search mode (`wrong_claim`), which refutes whatever matches
+  closely, and never the `correction` field, which Vornik stores as verified and protects from
+  later correction: a misheard correction would then stick. A refuted note is excluded from
+  `recall`, not deleted, so the operator can restore one. The integration relies on Vornik for
+  that exclusion and does not filter refuted ids itself.
+- **The replacement.** If `right` is given, it is stored as a normal `remember` after the
+  refutation succeeds: unverified, `ttl_days` 3650, and it joins the list like any admitted
+  note. If the refutation fails, nothing is written.
+  If the refutation succeeds but the new note fails: "I forgot the old note, but I couldn't note
+  the new one."
+- **Time:** each Vornik call is bounded at 4 s as in the bounds above, and the whole tool at 8 s.
+  There is no retry. The 8 s cover `correct` alone; a `recall` asked first, to put an older note
+  on the list, is its own tool call with its own 4 s bound (§4.4). The 8 s run from the tool call and cover, in order, `recent_memory` (only
+  for a note the integration wrote), `memory_correct` and, when `right` is given, `remember`. If
+  they run out after the refutation succeeded, Lara says "I forgot the old note, but I couldn't
+  note the new one."; before it, "I can't reach my memory right now."
+- **Sentences:** "Done, I've forgotten that." / "Done, I've replaced it. The new note is
+  unverified." The entry refuted leaves the list; other entries with the same text stay.
+- **Prompt:** "You cannot forget notes." becomes "If told a note is wrong or to forget it, use
+  correct." and the rest is shortened, so the prompt stays under 60 words. The prompt cost is
+  measured again with the third tool, against the same 300 ms budget.
+
+**`remember`'s admission (rev 38).** Vornik answers a note with a `decision` and counts of
+`admitted`, `quarantined` and `rejected`. A note with nothing admitted is not kept, so Lara says
+"I couldn't keep that note." and not "Noted". Before rev 38 she said "Noted" either way.
 
 **The MCP route is not dropped.** Once #1112 ships, a memory-only key offered two tools could
 serve memory without the integration; the choice is then made by measuring both.
@@ -729,7 +785,7 @@ acts on the state it reads with `result`, not on the state in the push.
 
 | control | what it bounds |
 |---|---|
-| two keys, each on one project | `ha-memory`: `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke`. **Tools:** the static memory key minted by hand is memory-only (§4.1, §4.4, next row); an OAuth-minted key is offered every tool its scopes allow, task tools included, and the narrowing for OAuth keys is #1112. Until then the bound is who holds them: the memory key only the integration, which calls two tools; the work key only HA's MCP entry, whose tool set V2 measures |
+| two keys, each on one project | `ha-memory`: `household` only. `ha-work`: listed workflows of `household-broker` only, with a budget (proposed: 20 USD a month). Either can be revoked alone with `vornikctl key revoke`. **Tools:** the static memory key minted by hand is memory-only (§4.1, §4.4, next row); an OAuth-minted key is offered every tool its scopes allow, task tools included, and the narrowing for OAuth keys is #1112. Until then the bound is who holds them: the memory key only the integration, which calls the three memory tools of §4.5; the work key only HA's MCP entry, whose tool set V2 measures |
 | the static memory key on the LAN (§4.4, rev 27) | sent as a bearer token over plain HTTP between the HA host and Vornik on the house network; anyone who can read that traffic can read and write `household`'s memory. Bounded by the key being memory-only on one project, and revocable alone. **Accepted for the house network**; use HTTPS if Vornik offers it on the LAN, or OAuth through the tunnel. The gateway firewall admits Vornik's port on its VLAN only from the HA host. Detection: each call is recorded against the key (§11) and companion keys are rate-limited (`api.rate_limit.companion_key`); an unexpected call rate or pattern is the signal |
 | bound on voice-started work | the broker key's workflow list and budget (Vornik, on every call); in HA, the job caps, the 90-day end of a recurring job, the per-day run bound and the read-back, all held by the integration's two writing actions; the job calendar has no write path (§5.2 to §5.4). Work started over MCP in the turn is bounded by the key alone (§6) |
 | read-only workflows only, to start | the broker key lists no workflow that `proposes` a write. A later write workflow (for example "add to the shopping list") is still approved on the phone, per Vornik's broker write actions. **Never by voice** |
@@ -739,7 +795,7 @@ acts on the state it reads with `result`, not on the state in the push.
 | memory poisoning | anyone can tell Lara something false. Notes are labelled unverified, Lara names their age, and listing and forgetting exist (Vornik's memory page, the phone export) |
 | notes expiring early | closed by rev 24 for voice notes: the integration is the only writer of voice notes into `household` and sends `ttl_days: 3650` on every `remember`, pinned by a test (§4.4, §10). A note filed into `household` by any other route (the operator's own tools) gets Vornik's 30-day default unless they pass a TTL |
 | a run that never pushes (until #1110) | a task whose `delegate` answer was lost and whose push never comes is reported `unconfirmed` at 6 h; its result can still be asked for in the turn. It goes away when #1110 ships |
-| forgetting by voice | **not offered since rev 24** (§4.2); the rest of this row applies only if it is brought back. **Residual risk, stated plainly:** `memory_correct` comes with `memory_write`, so the memory tool set offers it, and **nothing enforces which notes it may refute**. Anyone in any room can stop any note being recalled, an ingested document included. The prompt asks Lara to read a note back first and to forget only notes that came from voice (§4.2); that is an instruction, not a control. Recovery: tell Lara again, or re-ingest the document (re-ingesting the same path supersedes the refuted copy). Decision 6 in §14 records that rev 24 removed it |
+| forgetting by voice | **offered since rev 38, bounded (§4.5).** `correct` refutes one note per call, and only a note that came up on the same device in the last 10 minutes (typed chat without a device shares one list, so another chat window on the instance reaches the same notes); it never uses the claim search. Anyone at that satellite can refute such a note, an ingested document Lara just read back included. A refuted note is excluded from recall, not deleted: the operator restores it in Vornik. The replacement is unverified like any voice note, and is written only after the refutation succeeded; if it then fails, the old note is already gone and Lara says so (§4.5) |
 | revocation | a revoked key fails on its next call, at once. The memory API calls Vornik on every tool call, so a revoked memory key fails on the next `recall` or `remember`. For the work key's MCP entry, HA re-reads the tool list only every 30 minutes, so for up to that long Lara may still try a tool that now fails; she says it failed |
 
 ## 9. Changes outside this repository
@@ -930,6 +986,25 @@ text never appears in the tool's result; an OAuth token refresh that takes 3 s f
 sent as the bearer token; a key offered `recall` but not `remember`, a broker key, and a key with
 both tools whose `whoami` names another project each register no memory API and raise exactly
 one repair issue; a `whoami` that fails leaves the entry retrying setup.
+   **Corrections (§4.5, rev 38):** the API offers exactly `recall`, `remember` and `correct`; a
+   note remembered on a device and then corrected there is refuted by the id its own text recalls,
+   (found through `recent_memory`, the newest of two notes with the same text, and a note over 240
+   bytes through its cut snippet) with `reason` `forget_command` and never `wrong_claim` or
+   `correction`; a recall hit corrected
+   on the same device is refuted by its `chunk_id`; the same correction from another device, or
+   after 10 min 1 s, changes nothing, and one at 9 min 59 s works; two entries that share no word
+   with `which`, or tie, change nothing and return "Which one:" naming both, each at most 60
+   characters; the better-matching of two is the only one refuted; with one entry, a `which`
+   sharing no word with it still reaches it; `right` is stored with `ttl_days` 3650 only after the refutation succeeded; a
+   failed refutation writes nothing; a written note that no `recent_memory` entry matches (neither equal nor, for a cut snippet, a
+   prefix) changes nothing; an eleventh entry pushes out the oldest; a corrected entry cannot be corrected twice;
+   `which` of 200 characters is accepted and 201 refused, and `right` follows `remember`'s bounds;
+   a Vornik call taking 4.1 s inside `correct` gets the "can't reach" text, and three calls of
+   3 s each stop at 8 s with the half-done sentence, and three of 2.6 s (7.8 s) complete; a `remember` answered with nothing admitted returns "I couldn't keep that
+   note." and puts nothing on the list.
+
+**Against Vornik, for corrections (rev 38):** a note refuted with `chunk_ids` and
+`forget_command` is no longer returned by `recall` or `recent_memory`.
 
 **Against Vornik** (written before the Vornik changes of §9 it checks, and seen to fail
 against today's daemon, as the rule requires; not mutation-tested, because the code it checks is
@@ -1021,9 +1096,10 @@ over the integration's `vornik.result`. Decision 8 in §14 records this.
    sets on it, as the voice design's family tier had.
 5. Where long results go: both adults' phones (proposed), or the phone of whoever's satellite
    asked, which needs a per-room phone map.
-6. Forgetting by voice (§8): **settled by rev 24**: not offered in V1. A third tool costs prompt
-   time on every turn and forgetting is rare (§4.2), so the integration's API has no forget
-   tool. S7 is no longer needed for it.
+6. Forgetting by voice (§8): **corrections offered since rev 38** (operator, 2026-12-14),
+   bounded as §4.5 states: one note, from the same device (a deviceless typed chat shares one list, §8), in the last
+   10 minutes, refuted and
+   not deleted. Rev 24 had left it out.
 7. The bounds of §5: 30 days ahead, 90 days for a recurring job, 12 runs a day, a 3 h catalog
    cache.
 8. If S2 fails: accept that results by voice wait for V3 (proposed), or put both keys' work
@@ -1456,3 +1532,18 @@ after any evaluation from 09:00, and the 7-day boundary sound.
 - Major: §5.4 step 3 says in the same sentence that refusals write no entry and never count.
 - Minor: §13's S2 paragraph says the integration holds the memory key. Not taken: §4.4's
   hypothesis wording (the quoted sentence is not in the document).
+
+## Changes in rev 38 (2026-12-14, the operator asked for corrections by voice)
+
+- §4.5: a `correct` tool refutes one note that came up on the same satellite in the last 10
+  minutes, by its chunk id (`forget_command`), and can store the right fact as a normal
+  unverified note. It never uses the claim search or Vornik's verified `correction`.
+- `remember` reports a note Vornik did not admit instead of saying "Noted"; only admitted notes go
+  on the list.
+- Review (YELLOW): the selection score and the tie rule are defined exactly; the 8 s bound is
+  straddled; the reliance on Vornik's exclusion of refuted notes is stated and checked against
+  Vornik. Round 2 (YELLOW): test 9's lookup clause names `recent_memory`'s match rule; an
+  already-refuted match, the 8 s call sequence and the shared deviceless list are stated. Round 3
+  (YELLOW): the 8 s cover `correct` alone; entry expiry, the tie wording, §8's tool count and
+  decision 6's device wording are made exact.
+- §4.2, §8, decision 6 and test 9 follow.
