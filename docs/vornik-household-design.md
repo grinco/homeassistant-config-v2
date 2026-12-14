@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 40 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 41 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -254,6 +254,7 @@ their mean went from 1242 to 1828 ms.
 |---|---|---|---|
 | two tools (`recall`, `remember`), ha-vornik 0.1.x | 1242, 1194, 1605 ms | 1330, 1258, 1750 ms | +145 ms: passes |
 | three tools (with `correct`), ha-vornik 0.2.1 | 1828, 1548, 2946 ms | 1544, 1458, 2120 ms | none measurable: passes |
+| three tools, ha-vornik 0.2.1, local model (rev 41) | 410, 342, 651 ms | 371, 321, 593 ms | none measurable: passes |
 
 n = 40 per column (two passes of 20 questions). Each verdict compares the two columns of its own row, not the V0 baseline
 above, because of that drift; the V0 baseline stays the reference for a change of model. In the second session the run with the tool set came out faster, which no
@@ -261,6 +262,23 @@ prompt can cause: the variation between turns (single turns up to 6 s) is larger
 tool's cost, which is therefore below what this method resolves. Most of the time per turn is
 the model's inference and prompt processing, not the tools (operator's reading, 2026-12-14);
 moving Lara to a local model is being tried, and the budget is measured again on that model.
+
+**On the local model (rev 41).** The first two rows ran on Nemotron Super through OpenRouter (a
+hosted model, reached through the same Ollama entry). The operator then moved Lara's agent to a
+local model, `qwen4-35b-a3b-qengine`, and the third row was measured the same day by
+the same method. Against the V0 baseline (median 1.31 s, p90 1.72 s, Nemotron Super with
+device control only), the same no-tool questions now take 342 ms at the median and 651 ms at p90 with
+device control only, and 321 ms and 593 ms with "Vornik memory" selected (row 3): about four times faster at the median and three times at p90. This is
+the change of model the V0 baseline is kept for; it is consistent with the operator's reading that
+the time was the model's, though one session on another model does not isolate the cause. The
+tool set's cost is again below what the method resolves: as in the second session, the column
+with the tool set came out faster, which is noise, not a saving. The first turn after a change to the
+agent's settings took 1.5 s (in the device-control column), consistent with the changed prompt being
+processed afresh; it is kept in the numbers. **Memory answers** (a smaller sample, outside the
+no-tool method: one pass after the no-tool passes, nothing discarded): ten turns that call
+`recall` (six distinct questions, four of them asked twice) took a mean of 1.05 s, median 0.92 s and 1.66 s at p90. That is the agent's part of the
+5 s target for memory answers (speech start also includes speech recognition and the first audio,
+not measured here), and it leaves most of the 5 s for them; the model called `recall` on each and answered from its result.
 
 ### 4.4 Memory through the integration (rev 24)
 
@@ -1596,3 +1614,14 @@ after any evaluation from 09:00, and the 7-day boundary sound.
 - Review (YELLOW): the table is in exact milliseconds (+145 ms at p90, which the rounded seconds
   did not show), the verdicts are stated as within-session, and §4.5's pointer says the cost is
   below what the method resolves. Round 2 GREEN; the drift is sourced from the table's means.
+
+## Changes in rev 41 (2026-12-14, the local model)
+
+- §4.3 adds the local model's row: no-tool turns 321 ms median, 593 ms at p90 with "Vornik memory" selected
+  (about four times faster at the median and three times at p90 than the V0 baseline on Nemotron
+  Super through OpenRouter), the tool set's cost below what the method
+  resolves, and `recall` turns at 1.66 s p90 (the agent's part of the 5 s target only; speech recognition and
+  first audio are not measured).
+- Review (YELLOW): "confirms" became "consistent with", the p90 ratio is stated, the negative
+  gap is called noise, and the memory-answer sample is described. Round 2 (YELLOW, its MAJOR read
+  0.32 s as the mean; it is the median, 321 ms): each figure now names its column in milliseconds.
