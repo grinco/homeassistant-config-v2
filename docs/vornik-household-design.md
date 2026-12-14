@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 42 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 43 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -297,6 +297,15 @@ memory"**, with exactly two tools and a one-sentence description each:
 | `remember(note)` | 1 to 500 characters after trimming | "That's too long to note; say it shorter." |
 | `remember(date)` | optional; an ISO calendar date (`YYYY-MM-DD`, nothing else) from 1 year ago to 10 years ahead | the note is kept, without `event_time`, and the value is logged: an unparseable value ("next Friday", "2026-02-30", a date with a time) is treated as out of range, never as an error |
 
+- **`recall`'s description (rev 43)** names what it covers: "Look up what the household told
+  you: people, ages, birthdays, plans, arrangements, past events." Before, a question about the
+  household's members was answered from the names Home Assistant exposes, without a recall. It
+  sits in the tool's schema, not in the 60-word prompt. Each recall is logged at INFO with the
+  number of hits returned to the model after the 600-character cut (0 included), never the
+  query or a note's text. **The prompt (rev 43, operator)** now opens "Always use recall before
+  answering about the household, its people, past or arrangements; not for devices or general
+  knowledge.", and "If a note is wrong, or to forget or merge notes, use correct." becomes "To
+  fix, forget or merge notes, use correct." to stay at 60 words; §4.5's other sentences stand.
 - `recall` asks Vornik for 5 hits (`limit: 5`; 3 before rev 42) and returns each with its age in words ("in
   March", "3 days ago", from `event_time` when set, else `created_at`). The integration then
   truncates in hit order: whole hits are dropped from the end until the text, age lines
@@ -1658,3 +1667,18 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   replacement pushing out a note still to merge, cannot happen (at most 6 of 10 entries); the
   arithmetic and the 5-call bound are stated, and the minors fixed.
 - Test 9 follows.
+
+## Changes in rev 43 (2026-12-14, a question answered without a recall)
+
+- After rev 42, asked how old everyone in the household is, Lara twice answered from the names
+  Home Assistant exposes and did not call `recall`, so rev 42's "no note" line never applied.
+  §4.4: `recall`'s description now names people, ages, birthdays, plans, arrangements and past
+  events, and each recall logs its hit count at INFO, so whether a question reached the memory
+  can be read in the log. The operator asked that Lara always recall before answering about the
+  household; the prompt now says so, scoped to the household so that general questions do not
+  pay for a recall. Verified by the integration's tests and, after the release, through Lara:
+  the household question asked ten times must log a recall line each time (a turn without one
+  answered without the memory), and the 20 general questions of §4.3 must log none; any miss
+  reverts the description and the prompt sentence.
+- Review (YELLOW): the log's count is the hits after the cut; the pass rule and the no-recall
+  check are stated.
