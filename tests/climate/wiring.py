@@ -1096,6 +1096,96 @@ def hot_water_shock_hold():
     return []
 
 
+def _load_autos():
+    import io
+    import yaml
+    with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+        return {str(a.get("id")): a for a in yaml.safe_load(fh)}
+
+
+def hot_water_shock_warns(hw=None):
+    """The 65 C hold after a long pause must push a scald warning (PR #155 review, 2026-12-14).
+
+    The house has no thermostatic mixer: every tap delivers tank temperature, and the hold starts
+    as the family comes home. A notify step must follow the 65 C command in the same branch.
+    """
+    if hw is None:
+        hw = _load_autos().get(HOT_WATER_ID)
+        if hw is None:
+            return ["hot water automation %s not found" % HOT_WATER_ID]
+    steps = list(_walk(hw.get("actions") or hw.get("action") or []))
+    hot = [i for i, a in enumerate(steps) if a.get("action") == "water_heater.set_temperature"
+           and float((a.get("data") or {}).get("temperature", 0)) >= 60]
+    if not hot:
+        return ["no hot (>= 60 C) step found"]
+    if not any(str(a.get("action", "")).startswith("notify.mobile_app_") for a in steps[hot[0] + 1:]):
+        return ["the 65 C hold after a long pause sends no push: no mixer, so taps run at 65 C unannounced"]
+    return []
+
+
+FLUSH_ID = "hot_water_flush_reminder"
+FLUSH_DAYS = {"wed", "sun"}
+FLUSH_TIMES = {"18:30:00", "20:45:00"}  # scald warning as the 65 C cycle starts; flush near its end
+
+
+def flush_reminder(auto=None):
+    """Wed + Sun 65 C cycle (18:30-21:00, Tado): a warning at its start and the flush near its end.
+
+    PR #155 review: a push only at 20:45 came after the showers and the 20:20 bath had already
+    run on 65 C water. A wrong weekday or time silently loses a flush or a warning.
+    """
+    if auto is None:
+        auto = _load_autos().get(FLUSH_ID)
+        if auto is None:
+            return ["flush reminder %s not found" % FLUSH_ID]
+    trig = auto.get("triggers") or auto.get("trigger") or []
+    times = {str(t.get("at")) for t in trig if t.get("trigger") == "time"}
+    out = []
+    if times != FLUSH_TIMES:
+        out.append("flush reminder fires at %s, expected %s" % (sorted(times), sorted(FLUSH_TIMES)))
+    days = set()
+    for c in list(_walk(auto.get("conditions") or auto.get("condition") or [])):
+        if c.get("condition") == "time" and c.get("weekday"):
+            days |= set(c["weekday"] if isinstance(c["weekday"], list) else [c["weekday"]])
+    if days != FLUSH_DAYS:
+        out.append("flush reminder runs on %s, expected %s" % (sorted(days), sorted(FLUSH_DAYS)))
+    if "water_heater.hot_water_hot_water" not in json.dumps(auto.get("conditions") or []):
+        out.append("flush reminder is not skipped while the hot water is off")
+    notes = [a for a in _walk(auto.get("actions") or []) if str(a.get("action", "")).startswith("notify.mobile_app_")]
+    if len(notes) < 2:
+        out.append("flush reminder has %d push(es); the warning and the flush each need one" % len(notes))
+    return out
+
+
+def flush_reminder_selftest():
+    good = {"triggers": [{"trigger": "time", "at": "18:30:00", "id": "warn"},
+                         {"trigger": "time", "at": "20:45:00", "id": "flush"}],
+            "conditions": [{"condition": "time", "weekday": ["wed", "sun"]},
+                           {"condition": "not", "conditions": [{"condition": "state",
+                            "entity_id": "water_heater.hot_water_hot_water", "state": "off"}]}],
+            "actions": [{"choose": [{"sequence": [{"action": "notify.mobile_app_x"}]},
+                                    {"sequence": [{"action": "notify.mobile_app_x"}]}]}]}
+    out = []
+    if flush_reminder(good):
+        out.append("a correct reminder fails: %s" % flush_reminder(good))
+    bad = json.loads(json.dumps(good)); bad["triggers"] = bad["triggers"][1:]
+    if not flush_reminder(bad):
+        out.append("a reminder with no 18:30 warning passes")
+    bad = json.loads(json.dumps(good)); bad["conditions"][0]["weekday"] = ["sat", "sun"]
+    if not flush_reminder(bad):
+        out.append("a reminder on the old Saturday passes")
+    bad = json.loads(json.dumps(good)); bad["actions"] = [{"action": "notify.mobile_app_x"}]
+    if not flush_reminder(bad):
+        out.append("a reminder with one push passes")
+    hw = {"actions": [{"action": "water_heater.set_temperature", "data": {"temperature": 65}}]}
+    if not hot_water_shock_warns(hw):
+        out.append("a silent 65 C shock passes")
+    hw["actions"].append({"action": "notify.mobile_app_x"})
+    if hot_water_shock_warns(hw):
+        out.append("a shock with a push fails")
+    return out
+
+
 TRIM_KEYS = ("room", "conn", "demand", "trim_day", "trim_night", "trim_steps")
 
 
@@ -2193,6 +2283,14 @@ def main():
     if hw_problems:
         return 1
     print("  the hot-water shock after a long pause lasts long enough to disinfect")
+
+    scald = (["self-test: " + w for w in flush_reminder_selftest()]
+             or hot_water_shock_warns() + flush_reminder())
+    for p in scald:
+        print("  HOT WATER       %s" % p)
+    if scald:
+        return 1
+    print("  every 65 C hot-water event is announced (no mixer): the shock, and the Wed/Sun cycle at 18:30 and its flush at 20:45")
 
     refs, skipped = referenced()
     if not refs:

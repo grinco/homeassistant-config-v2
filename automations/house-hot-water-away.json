@@ -1,7 +1,7 @@
 {
  "id": "1792300000080",
  "alias": "House — hot water off while away",
- "description": "Operator 2026-11-24: after 6 h of Away the Tado hot water (only if it runs its schedule, 'auto') is switched off and input_boolean.house_hot_water_paused remembers that HA did it. Restored to 'auto' when the alarm leaves Away, the arrival pre-heat starts, or someone heads home within 15 km. Off for more than 48 h: two hours at 65 C first (reheat from cold plus an hour at 60 C or more; review 2026-11-26), then 'auto'. The end of that hold is a stamp (input_datetime.house_hot_water_hot_until with input_boolean.house_hot_water_hot_hold), checked at start and every 15 min, so a restart during it cannot leave the tank at 65 C (2026-11-26; it used to be a delay inside the run). A tank set by hand is never touched: a hold that ends on a tank no longer in 'heat' only clears its flag. Docs: docs/hot-water.md; tests: tests/climate/cases.py, wiring.py.",
+ "description": "Operator 2026-11-24: after 6 h of Away the Tado hot water (only if it runs its schedule, 'auto') is switched off and input_boolean.house_hot_water_paused remembers that HA did it. Restored to 'auto' when the alarm leaves Away, the arrival pre-heat starts, or someone heads home within 15 km. Off for more than 48 h: two hours at 65 C first (reheat from cold plus an hour at 60 C or more; review 2026-11-26), then 'auto'. The end of that hold is a stamp (input_datetime.house_hot_water_hot_until with input_boolean.house_hot_water_hot_hold), checked at start and every 15 min, so a restart during it cannot leave the tank at 65 C (2026-11-26; it used to be a delay inside the run). A tank set by hand is never touched: a hold that ends on a tank no longer in 'heat' only clears its flag. The hold pushes a scald warning (no thermostatic mixer; PR #155 review 2026-12-14). Docs: docs/hot-water.md; tests: tests/climate/cases.py, wiring.py.",
  "triggers": [
   {
    "trigger": "state",
@@ -158,6 +158,17 @@
          "data": {
           "temperature": 65,
           "operation_mode": "heat"
+         }
+        },
+        {
+         "action": "notify.mobile_app_vadims_iphone_17",
+         "continue_on_error": true,
+         "data": {
+          "title": "Hot water at 65 °C: scald risk",
+          "message": "The tank was off for over two days, so it runs at 65 °C until {{ (now().timestamp() + 7200) | timestamp_custom('%H:%M') }} to kill legionella, and stays hot for hours after. No mixer: an adult runs the kids' water. Cold first, then hot, check by hand.",
+          "data": {
+           "tag": "hot_water_shock"
+          }
          }
         }
        ],

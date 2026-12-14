@@ -281,8 +281,8 @@ pass.
 **Hot cycle times.** Wednesday and Sunday 18:30–21:00 at 65 °C since 2026-12-14 (before:
 Saturday 17:00–20:00 and Sunday 18:00–21:00). Reasoning in `docs/hot-water.md`.
 
-The flush reminder (`hot_water_flush_reminder`) fires at 20:45 on Wednesday and Sunday, near the
-end of each cycle, guarded so it does not fire while the hot water is off.
+The flush reminder (`hot_water_flush_reminder`) pushes on Wednesday and Sunday at 18:30 (scald
+warning, no mixer) and at 20:45 (the flush), guarded so it does not fire while the hot water is off.
 
 ## Open
 

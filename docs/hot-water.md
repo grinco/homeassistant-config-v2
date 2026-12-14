@@ -52,7 +52,7 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | time | setting | why |
 |---|---|---|
 | 06:30–08:30 | 50 °C | one reheat for the light morning use |
-| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14 (45 sat at the edge of the growth band) |
+| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
 | **Wednesday and Sunday 18:30–21:00** | **65 °C** | the hot cycle, below (moved 2026-12-14 from Saturday 17–20 / Sunday 18–21) |
@@ -96,8 +96,10 @@ The rules followed, after the German DVGW W551 guidance:
 2. **Flush the pipes right after.** Run every hot tap and shower on full hot for 2–3 minutes,
    so that 60 °C+ water passes through the pipes and fittings. Legionella lives there too, not
    only in the tank.
-   A push reminds Vadim at 20:45 on Wednesday and Sunday, near the end of each cycle, skipped while
-   the hot water is off (`automations/hot-water-flush-reminder.json`).
+   Two pushes to Vadim on Wednesday and Sunday, skipped while the hot water is off
+   (`automations/hot-water-flush-reminder.json`): a scald warning at 18:30 as the tank starts to
+   heat, and the flush at 20:45, near the end of the cycle while the tank is still at its hottest.
+   Neither claims a tank temperature: Home Assistant sees only the setpoint.
 3. **Run rarely used taps weekly**, and descale the shower heads every few months: the biofilm
    in limescale shelters bacteria from heat.
 
@@ -106,15 +108,27 @@ the longest stretch without a hot cycle drops from six days to four, at the same
 cycle costs one more heating of the tank a week, most of it going into the evening showers.
 
 **In the evening, when someone is home.** The flush only works if an adult runs the taps while the
-tank is hot, and 20:00–21:00 is when someone is guaranteed home. So the cycle runs 18:30–21:00 and
-the flush is at 20:45.
+tank is hot. Someone is home 20:00–21:00, so the cycle runs 18:30–21:00 and the flush is at 20:45.
+The flush is not moved to 21:00: Tado leaves the 65 °C block then, and the reminder should come
+while the setpoint still holds the tank hot.
 
-**No thermostatic mixer (confirmed 2026-12-14).** Every tap delivers tank temperature, so the
-everyday blocks stay at or below 55 °C (50 °C in the day, 55 °C in the evening) and the extra
-safety comes from the hot cycle, not from a hotter tank. The cost is the two hot evenings: 65 °C
-scalds a child in about a second, and the cycle overlaps the showers and baths. On Wednesday and
-Sunday an adult runs the children's water (cold first, then hot, checked by hand), and the flush
-push says so.
+**Does 18:30–21:00 meet rule 1? Assumed, not measured.** The tank starts the cycle at 50–55 °C.
+Lifting about 150 l by 10–15 °C is roughly 2–3 kWh, a quarter of an hour or less for the boiler at
+full output, though a coil heats the bottom of the tank more slowly than that. That leaves about two
+hours at the 65 °C setpoint, against the hour at 60 °C or more the rule needs. The showers draw
+from the tank during the window, and each draw lets cold water in at the bottom. Neither the tank
+volume nor its temperature is known to Home Assistant, so this budget cannot be checked. A tank
+sensor at the bottom of the tank would settle it.
+
+**No thermostatic mixer (confirmed 2026-12-14).** Every tap delivers tank temperature. The
+everyday blocks stay at or below 55 °C (50 °C in the day, 55 °C in the evening), so the extra
+protection against legionella comes from the hot cycle, not from a hotter tank. The cost is the
+two hot evenings: 65 °C scalds a child in about a second, the 18:30–21:00 cycle overlaps the
+19:45–21:30 showers and the baths at about 20:20, and a tank that reached 65 °C cools slowly, so
+the first draws next morning can still be near 60 °C. On Wednesday and Sunday an adult runs the
+children's water (cold first, then hot, checked by hand). The 18:30 push says so before the first
+shower, and the 20:45 flush push says to get the children out of the bath before running the taps.
+The 65 °C hold after a long Away pause (below) pushes the same warning.
 
 ## Open
 
@@ -123,7 +137,9 @@ push says so.
 - Whether the boiler's own thermal disinfection runs at all with Tado driving the hot water. The
   Tado cycle was added so that the answer does not matter.
 - To verify a cycle ran, look for 65 from 18:30 to 21:00 on Wednesday or Sunday in
-  the water heater's setpoint history.
+  the water heater's setpoint history. The new schedule has been seen only in part so far (55 °C
+  on the evening of 2026-12-14); the 50 °C day block and the first Wednesday cycle still need to be
+  seen in the history.
 - Not acted on: the shower room's humidity never falls below about 73–87 %, even hours after a
   shower. That is a mould risk, and the fix is ventilation, not hot water.
 
@@ -138,10 +154,12 @@ Operator: the tank kept itself hot for an empty flat. `automations/house-hot-wat
   person heads home within 15 km (Proximity; also outside the heating season, when the pre-heat does
   not run). Only a pause HA made is undone.
 - **Legionella.** Off for more than 48 h means the water sat lukewarm for days: the tank first runs
-  **two hours** at 65 °C (`heat`), the weekend cycle's temperature, then returns to `auto` (2026-11-26:
+  **two hours** at 65 °C (`heat`), the hot cycle's temperature, then returns to `auto` (2026-11-26:
   was one hour, which from a tank cold for two days is mostly reheating; `tests/climate/wiring.py` now
   fails if the hold after the hot step is under 2 h). Shorter pauses
-  go straight back; the weekend cycle (Saturday 17-20 h, Sunday 18-21 h) still runs from the Tado schedule.
+  go straight back; the Wednesday and Sunday hot cycle (18:30–21:00) still runs from the Tado schedule.
+- **Scald warning.** The 65 °C hold pushes a warning with the time it ends (no thermostatic
+  mixer, 2026-12-14). `tests/climate/wiring.py` fails if the hot step sends no push.
 
 Cases cover the pause, the restore and the 48 h choice (13, straddling 6 h, 15 km and 48 h). Not
 covered: Tado accepting `off` / `heat` / `auto` through the cloud (first real Away will show it in

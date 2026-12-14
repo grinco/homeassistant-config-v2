@@ -316,9 +316,10 @@ the integration out. Run it after changing the schedule in the app. Reasoning: `
 
 ## `hot-water-flush-reminder.json`
 
-After the twice-weekly 65 °C legionella cycle (Wednesday and Sunday 18:30-21 h), a push at 20:45 on
-those days to run every hot tap, and a reminder that an adult runs the children's water (no mixer).
-Skipped while the hot water is off. Reasoning: `docs/hot-water.md`.
+Two pushes on the days of the 65 °C legionella cycle (Wednesday and Sunday 18:30-21 h), skipped
+while the hot water is off: at 18:30, an adult runs the children's water tonight (no mixer); at
+20:45, children out of the bath, then run every hot tap. `tests/climate/wiring.py` checks the
+times, the days and both pushes. Reasoning: `docs/hot-water.md`.
 
 ## Pushes kept in HA, and the arm offer answered both ways (2026-11-24)
 
