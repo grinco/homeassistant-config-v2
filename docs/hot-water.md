@@ -52,7 +52,7 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | time | setting | why |
 |---|---|---|
 | 06:30–08:30 | 50 °C | one reheat for the light morning use |
-| 08:30–18:30 | 50 °C | the taps stay warm for small draws (the boiler fires when the tank falls about 5 °C below the setting); raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
+| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
 | **Wednesday and Sunday 18:30–21:00** | **65 °C** | the hot cycle, below (moved 2026-12-14 from Saturday 17–20 / Sunday 18–21) |
