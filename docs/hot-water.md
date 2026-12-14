@@ -52,14 +52,14 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | time | setting | why |
 |---|---|---|
 | 06:30–08:30 | 50 °C | one reheat for the light morning use |
-| 08:30–18:30 | 45 °C | the boiler fires only when the tank falls below about 40 °C, which keeps the taps warm for small draws |
+| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14: legionella multiplies at about 20–45 °C, so 45 was the top of that range and 50 is above it |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
-| **Saturday 17:00–20:00, Sunday 18:00–21:00** | **65 °C** | the hot cycle, below (times corrected 2026-12-13 from the water heater's setpoint history; earlier text said 15:00–17:00) |
+| **Wednesday and Sunday 18:30–21:00** | **65 °C** | the hot cycle, below (moved 2026-12-14 from Saturday 17–20 / Sunday 18–21) |
 
 **Why it is cheaper.** A tank loses heat in proportion to how much hotter it is than the room
 around it. The old schedule kept it at 55 °C through the night and the working day, when it is
-barely drawn. The new one heats it shortly before the two real uses and lets it coast at 45 °C
+barely drawn. The new one heats it shortly before the two real uses and lets it coast at 50 °C
 in between.
 
 **Why not 40 °C or off in the day.** 40 °C is lukewarm at a tap after the pipe has taken its
@@ -96,19 +96,39 @@ The rules followed, after the German DVGW W551 guidance:
 2. **Flush the pipes right after.** Run every hot tap and shower on full hot for 2–3 minutes,
    so that 60 °C+ water passes through the pipes and fittings. Legionella lives there too, not
    only in the tank.
-   A push reminds Vadim at 20:00 on Saturday and 21:00 on Sunday, as each cycle ends, skipped while
-   the hot water is off (`automations/hot-water-flush-reminder.json`; one automation since 2026-12-13, merged from
-   a Saturday and a Sunday copy).
+   Two pushes to Vadim on Wednesday and Sunday, skipped while the hot water is off
+   (`automations/hot-water-flush-reminder.json`): a scald warning at 18:30 as the tank starts to
+   heat, and the flush at 20:45, near the end of the cycle while the tank is still at its hottest.
+   Neither claims a tank temperature: Home Assistant sees only the setpoint.
 3. **Run rarely used taps weekly**, and descale the shower heads every few months: the biofilm
    in limescale shelters bacteria from heat.
 
-**Twice a week (operator).** Running the cycle on both Saturday and Sunday makes it more likely
-that every tap gets flushed while the water is hot. The second cycle costs one more heating of
-the tank a week, and most of that heat goes into the evening showers rather than being lost.
+**Twice a week, spread (operator, 2026-12-14).** Wednesday and Sunday, not Saturday and Sunday:
+the longest stretch without a hot cycle drops from six days to four, at the same cost. The second
+cycle costs one more heating of the tank a week, most of it going into the evening showers.
 
-**Timed in the afternoon, not before the baths.** 65 °C from a tap without a thermostatic mixer
-scalds in seconds, and there are children in the house. By 18:30 the tank is still near 60 °C,
-so the evening setpoint costs almost nothing extra.
+**In the evening, when someone is home.** The flush only works if an adult runs the taps while the
+tank is hot. Someone is home 20:00–21:00, so the cycle runs 18:30–21:00 and the flush is at 20:45.
+The flush is not moved to 21:00: Tado leaves the 65 °C block then, and the reminder should come
+while the setpoint still holds the tank hot.
+
+**Does 18:30–21:00 meet rule 1? Assumed, not measured.** The tank starts the cycle at 50–55 °C.
+Lifting about 150 l by 10–15 °C is roughly 2–3 kWh, a quarter of an hour or less for the boiler at
+full output, though a coil heats the bottom of the tank more slowly than that. That leaves about two
+hours at the 65 °C setpoint, against the hour at 60 °C or more the rule needs. The showers draw
+from the tank during the window, and each draw lets cold water in at the bottom. Neither the tank
+volume nor its temperature is known to Home Assistant, so this budget cannot be checked. A tank
+sensor at the bottom of the tank would settle it.
+
+**No thermostatic mixer (confirmed 2026-12-14).** Every tap delivers tank temperature. The
+everyday blocks stay at or below 55 °C (50 °C in the day, 55 °C in the evening), so the extra
+protection against legionella comes from the hot cycle, not from a hotter tank. The cost is the
+two hot evenings. 65 °C scalds a child in about a second. The 18:30–21:00 cycle overlaps the
+19:45–21:30 showers and the baths at about 20:20. A tank that reached 65 °C cools slowly, so the
+first draws next morning can still be near 60 °C. On Wednesday and Sunday an adult runs the
+children's water (cold first, then hot, checked by hand). The 18:30 push says so before the first
+shower, and the 20:45 flush push says to get the children out of the bath before running the taps.
+The 65 °C hold after a long Away pause (below) pushes the same warning.
 
 ## Open
 
@@ -116,9 +136,10 @@ so the evening setpoint costs almost nothing extra.
   60. With a two-hour hold that is still effective.
 - Whether the boiler's own thermal disinfection runs at all with Tado driving the hot water. The
   Tado cycle was added so that the answer does not matter.
-- Whether the bath tap has a thermostatic mixer.
-- To verify a cycle ran, look for 65 from 17:00 to 20:00 on Saturday or 18:00 to 21:00 on Sunday in
-  the water heater's setpoint history.
+- To verify a cycle ran, look for 65 from 18:30 to 21:00 on Wednesday or Sunday in
+  the water heater's setpoint history. The new schedule has been seen only in part so far (55 °C
+  on the evening of 2026-12-14); the 50 °C day block and the first Wednesday cycle still need to be
+  seen in the history.
 - Not acted on: the shower room's humidity never falls below about 73–87 %, even hours after a
   shower. That is a mould risk, and the fix is ventilation, not hot water.
 
@@ -133,10 +154,14 @@ Operator: the tank kept itself hot for an empty flat. `automations/house-hot-wat
   person heads home within 15 km (Proximity; also outside the heating season, when the pre-heat does
   not run). Only a pause HA made is undone.
 - **Legionella.** Off for more than 48 h means the water sat lukewarm for days: the tank first runs
-  **two hours** at 65 °C (`heat`), the weekend cycle's temperature, then returns to `auto` (2026-11-26:
+  **two hours** at 65 °C (`heat`), the hot cycle's temperature, then returns to `auto` (2026-11-26:
   was one hour, which from a tank cold for two days is mostly reheating; `tests/climate/wiring.py` now
   fails if the hold after the hot step is under 2 h). Shorter pauses
-  go straight back; the weekend cycle (Saturday 17-20 h, Sunday 18-21 h) still runs from the Tado schedule.
+  go straight back; the Wednesday and Sunday hot cycle (18:30–21:00) still runs from the Tado schedule.
+- **Scald warning.** The 65 °C hold pushes a warning with the time it ends, read from
+  `input_datetime.house_hot_water_hot_until` (no thermostatic mixer, 2026-12-14).
+  `tests/climate/wiring.py` fails if no push follows the hot step in its own branch, or if the
+  push does not read the end time from that stamp.
 
 Cases cover the pause, the restore and the 48 h choice (13, straddling 6 h, 15 km and 48 h). Not
 covered: Tado accepting `off` / `heat` / `auto` through the cloud (first real Away will show it in
@@ -165,6 +190,6 @@ Not covered: the `heat` check in the release branch and Tado accepting the calls
 
 HSE HSG274 Part 2 and the Czech National Institute of Public Health (SZU, recommendation of 4.9.2025)
 recommend storing hot water at **60 °C** and reaching at least **50 °C (better 55 °C) at the tap within a
-minute**. The day setting of 45 °C and the overnight off are below that, by the operator's choice: lower
+minute**. The day setting of 50 °C and the overnight off are below that, by the operator's choice: lower
 standing losses against a higher legionella risk, mitigated by the twice-weekly 65 °C cycle, the flush and
 the 48-hour rule. A household with an elderly or immunocompromised member should follow the guidance.

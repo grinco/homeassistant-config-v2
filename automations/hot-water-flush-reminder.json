@@ -1,53 +1,25 @@
 {
  "id": "hot_water_flush_reminder",
  "alias": "Hot water: flush pipes reminder",
- "description": "Tado legionella cycle at 65 C: Saturday 17:00-20:00, Sunday 18:00-21:00 (Tado app; confirmed from the setpoint history 2026-12-13). Reminds at 20:00 Saturday and 21:00 Sunday, as each cycle ends: evenings, when someone is home (operator 2026-12-11). Skipped while the hot water is off. Merged 2026-12-13 from separate Saturday and Sunday automations; the action was identical.",
+ "description": "Tado legionella cycle, setpoint 65 C, Wednesday and Sunday 18:30-21:00 (Tado app; operator 2026-12-14). Moved from Sat 17-20 / Sun 18-21 so the longest gap between cycles is 4 days (Wed to Sun), not 6 (Sun to Sat). Two pushes: at 18:30 a scald warning (no thermostatic mixer, so every tap gives tank temperature, and the tank stays hot overnight), at 20:45 the flush, near the cycle end and in the 20-21 h window when someone is home. HA sees the setpoint, not the tank temperature, so neither push claims one. Separate tags, so the flush does not replace the warning on the phone. Skipped while the hot water is off. Docs: docs/hot-water.md; test: tests/climate/wiring.py flush_reminder.",
  "triggers": [
   {
    "trigger": "time",
-   "at": "20:00:00",
-   "id": "sat_end"
+   "at": "18:30:00",
+   "id": "warn"
   },
   {
    "trigger": "time",
-   "at": "21:00:00",
-   "id": "sun_end"
+   "at": "20:45:00",
+   "id": "flush"
   }
  ],
  "conditions": [
   {
-   "condition": "or",
-   "conditions": [
-    {
-     "condition": "and",
-     "conditions": [
-      {
-       "condition": "trigger",
-       "id": "sat_end"
-      },
-      {
-       "condition": "time",
-       "weekday": [
-        "sat"
-       ]
-      }
-     ]
-    },
-    {
-     "condition": "and",
-     "conditions": [
-      {
-       "condition": "trigger",
-       "id": "sun_end"
-      },
-      {
-       "condition": "time",
-       "weekday": [
-        "sun"
-       ]
-      }
-     ]
-    }
+   "condition": "time",
+   "weekday": [
+    "wed",
+    "sun"
    ]
   },
   {
@@ -63,14 +35,48 @@
  ],
  "actions": [
   {
-   "action": "notify.mobile_app_vadims_iphone_17",
-   "data": {
-    "title": "Flush the pipes",
-    "message": "Hot cycle is done. Run every hot tap and the shower on full hot for 2-3 minutes.",
-    "data": {
-     "tag": "hot_water_flush"
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "warn"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "notify.mobile_app_vadims_iphone_17",
+       "data": {
+        "title": "Hot cycle tonight: scald risk",
+        "message": "The tank heats to 65 °C until 21:00 and stays hot overnight. No mixer: an adult runs the kids' shower or bath. Cold first, then hot, check by hand.",
+        "data": {
+         "tag": "hot_water_scald"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "flush"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "notify.mobile_app_vadims_iphone_17",
+       "data": {
+        "title": "Flush the pipes",
+        "message": "Hot cycle is running (65 °C setpoint until 21:00). Kids out of the bath first. Then run every hot tap and the shower on full hot for 2-3 minutes.",
+        "data": {
+         "tag": "hot_water_flush"
+        }
+       }
+      }
+     ]
     }
-   }
+   ]
   }
  ],
  "mode": "single"
