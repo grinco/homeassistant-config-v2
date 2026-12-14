@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 39 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 40 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -246,6 +246,22 @@ questions per pass, two passes each; the first pass of the day is discarded as a
 (its p90 was 4.6 s). **Baseline (Lara on device control only): median 1.31 s, p90 1.72 s
 (n = 40).**
 
+**Results with the "Vornik memory" API (rev 40).** Each row is one session; the comparison holds
+only within a row, because the same questions without the tool set moved between sessions:
+their mean went from 1242 to 1828 ms.
+
+| session, 2026-12-14 | device control only: mean, median, p90 | with "Vornik memory": mean, median, p90 | rise at p90 |
+|---|---|---|---|
+| two tools (`recall`, `remember`), ha-vornik 0.1.x | 1242, 1194, 1605 ms | 1330, 1258, 1750 ms | +145 ms: passes |
+| three tools (with `correct`), ha-vornik 0.2.1 | 1828, 1548, 2946 ms | 1544, 1458, 2120 ms | none measurable: passes |
+
+n = 40 per column (two passes of 20 questions). Each verdict compares the two columns of its own row, not the V0 baseline
+above, because of that drift; the V0 baseline stays the reference for a change of model. In the second session the run with the tool set came out faster, which no
+prompt can cause: the variation between turns (single turns up to 6 s) is larger than the third
+tool's cost, which is therefore below what this method resolves. Most of the time per turn is
+the model's inference and prompt processing, not the tools (operator's reading, 2026-12-14);
+moving Lara to a local model is being tried, and the budget is measured again on that model.
+
 ### 4.4 Memory through the integration (rev 24)
 
 The first V1 measurement put the MCP entry on Lara and asked the same 20 questions, none of which
@@ -377,7 +393,8 @@ minutes**, and can store the right fact in its place.
   fails or runs out of time is logged as a warning, as for the other tools.
 - **Prompt:** "You cannot forget notes." becomes "If told a note is wrong or to forget it, use
   correct." and the rest is shortened, so the prompt stays under 60 words. The prompt cost is
-  measured again with the third tool, against the same 300 ms budget.
+  measured again with the third tool, against the same 300 ms budget: the third tool's cost is below
+  what the method resolves (§4.3, rev 40).
 
 **`remember`'s admission (rev 38).** Vornik answers a note with a `decision` and counts of
 `admitted`, `quarantined` and `rejected`. A note with nothing admitted is not kept, so Lara says
@@ -1570,3 +1587,12 @@ after any evaluation from 09:00, and the 7-day boundary sound.
 - Review round 1 (YELLOW): which id a merged entry keeps is stated for every case; every exit of
   `correct` is logged, the replacement's outcome included; test 9 names the merge cases. Round 2
   GREEN; the both-ids case is stated.
+
+## Changes in rev 40 (2026-12-14, the latency with the third tool)
+
+- §4.3 records the results with "Vornik memory": two tools +145 ms at p90, three tools no rise
+  measurable, both within the 300 ms budget; each verdict is within its session, because the
+  same questions drifted by half a second between sessions. A local model is measured next.
+- Review (YELLOW): the table is in exact milliseconds (+145 ms at p90, which the rounded seconds
+  did not show), the verdicts are stated as within-session, and §4.5's pointer says the cost is
+  below what the method resolves. Round 2 GREEN; the drift is sourced from the table's means.
