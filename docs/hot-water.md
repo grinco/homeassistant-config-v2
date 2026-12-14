@@ -52,14 +52,14 @@ day, and the kitchen uses hot water. These are small draws, but they come all da
 | time | setting | why |
 |---|---|---|
 | 06:30–08:30 | 50 °C | one reheat for the light morning use |
-| 08:30–18:30 | 45 °C | the boiler fires only when the tank falls below about 40 °C, which keeps the taps warm for small draws |
+| 08:30–18:30 | 50 °C | the taps stay warm for small draws; raised from 45 °C on 2026-12-14 (45 sat at the edge of the growth band) |
 | 18:30–21:30 | 55 °C | the evening showers and the baths |
 | 21:30–06:30 | off | |
-| **Saturday 17:00–20:00, Sunday 18:00–21:00** | **65 °C** | the hot cycle, below (times corrected 2026-12-13 from the water heater's setpoint history; earlier text said 15:00–17:00) |
+| **Wednesday and Sunday 18:30–21:00** | **65 °C** | the hot cycle, below (moved 2026-12-14 from Saturday 17–20 / Sunday 18–21) |
 
 **Why it is cheaper.** A tank loses heat in proportion to how much hotter it is than the room
 around it. The old schedule kept it at 55 °C through the night and the working day, when it is
-barely drawn. The new one heats it shortly before the two real uses and lets it coast at 45 °C
+barely drawn. The new one heats it shortly before the two real uses and lets it coast at 50 °C
 in between.
 
 **Why not 40 °C or off in the day.** 40 °C is lukewarm at a tap after the pipe has taken its
@@ -96,19 +96,25 @@ The rules followed, after the German DVGW W551 guidance:
 2. **Flush the pipes right after.** Run every hot tap and shower on full hot for 2–3 minutes,
    so that 60 °C+ water passes through the pipes and fittings. Legionella lives there too, not
    only in the tank.
-   A push reminds Vadim at 20:00 on Saturday and 21:00 on Sunday, as each cycle ends, skipped while
-   the hot water is off (`automations/hot-water-flush-reminder.json`; one automation since 2026-12-13, merged from
-   a Saturday and a Sunday copy).
+   A push reminds Vadim at 20:45 on Wednesday and Sunday, near the end of each cycle, skipped while
+   the hot water is off (`automations/hot-water-flush-reminder.json`).
 3. **Run rarely used taps weekly**, and descale the shower heads every few months: the biofilm
    in limescale shelters bacteria from heat.
 
-**Twice a week (operator).** Running the cycle on both Saturday and Sunday makes it more likely
-that every tap gets flushed while the water is hot. The second cycle costs one more heating of
-the tank a week, and most of that heat goes into the evening showers rather than being lost.
+**Twice a week, spread (operator, 2026-12-14).** Wednesday and Sunday, not Saturday and Sunday:
+the longest stretch without a hot cycle drops from six days to four, at the same cost. The second
+cycle costs one more heating of the tank a week, most of it going into the evening showers.
 
-**Timed in the afternoon, not before the baths.** 65 °C from a tap without a thermostatic mixer
-scalds in seconds, and there are children in the house. By 18:30 the tank is still near 60 °C,
-so the evening setpoint costs almost nothing extra.
+**In the evening, when someone is home.** The flush only works if an adult runs the taps while the
+tank is hot, and 20:00–21:00 is when someone is guaranteed home. So the cycle runs 18:30–21:00 and
+the flush is at 20:45.
+
+**No thermostatic mixer (confirmed 2026-12-14).** Every tap delivers tank temperature, so the
+everyday blocks stay at or below 55 °C (50 °C in the day, 55 °C in the evening) and the extra
+safety comes from the hot cycle, not from a hotter tank. The cost is the two hot evenings: 65 °C
+scalds a child in about a second, and the cycle overlaps the showers and baths. On Wednesday and
+Sunday an adult runs the children's water (cold first, then hot, checked by hand), and the flush
+push says so.
 
 ## Open
 
@@ -116,8 +122,7 @@ so the evening setpoint costs almost nothing extra.
   60. With a two-hour hold that is still effective.
 - Whether the boiler's own thermal disinfection runs at all with Tado driving the hot water. The
   Tado cycle was added so that the answer does not matter.
-- Whether the bath tap has a thermostatic mixer.
-- To verify a cycle ran, look for 65 from 17:00 to 20:00 on Saturday or 18:00 to 21:00 on Sunday in
+- To verify a cycle ran, look for 65 from 18:30 to 21:00 on Wednesday or Sunday in
   the water heater's setpoint history.
 - Not acted on: the shower room's humidity never falls below about 73–87 %, even hours after a
   shower. That is a mould risk, and the fix is ventilation, not hot water.
@@ -165,6 +170,6 @@ Not covered: the `heat` check in the release branch and Tado accepting the calls
 
 HSE HSG274 Part 2 and the Czech National Institute of Public Health (SZU, recommendation of 4.9.2025)
 recommend storing hot water at **60 °C** and reaching at least **50 °C (better 55 °C) at the tap within a
-minute**. The day setting of 45 °C and the overnight off are below that, by the operator's choice: lower
+minute**. The day setting of 50 °C and the overnight off are below that, by the operator's choice: lower
 standing losses against a higher legionella risk, mitigated by the twice-weekly 65 °C cycle, the flush and
 the 48-hour rule. A household with an elderly or immunocompromised member should follow the guidance.

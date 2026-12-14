@@ -1,53 +1,19 @@
 {
  "id": "hot_water_flush_reminder",
  "alias": "Hot water: flush pipes reminder",
- "description": "Tado legionella cycle at 65 C: Saturday 17:00-20:00, Sunday 18:00-21:00 (Tado app; confirmed from the setpoint history 2026-12-13). Reminds at 20:00 Saturday and 21:00 Sunday, as each cycle ends: evenings, when someone is home (operator 2026-12-11). Skipped while the hot water is off. Merged 2026-12-13 from separate Saturday and Sunday automations; the action was identical.",
+ "description": "Tado legionella cycle at 65 C: Wednesday and Sunday 18:30-21:00 (Tado app; operator 2026-12-14, moved from Sat 17-20 / Sun 18-21 to spread the cycles: longest gap 4 days, not 6). Reminds at 20:45, near the cycle end, in the 20-21 h window when someone is guaranteed home. No thermostatic mixer: the push also says an adult runs the kids' water that evening. Skipped while the hot water is off.",
  "triggers": [
   {
    "trigger": "time",
-   "at": "20:00:00",
-   "id": "sat_end"
-  },
-  {
-   "trigger": "time",
-   "at": "21:00:00",
-   "id": "sun_end"
+   "at": "20:45:00"
   }
  ],
  "conditions": [
   {
-   "condition": "or",
-   "conditions": [
-    {
-     "condition": "and",
-     "conditions": [
-      {
-       "condition": "trigger",
-       "id": "sat_end"
-      },
-      {
-       "condition": "time",
-       "weekday": [
-        "sat"
-       ]
-      }
-     ]
-    },
-    {
-     "condition": "and",
-     "conditions": [
-      {
-       "condition": "trigger",
-       "id": "sun_end"
-      },
-      {
-       "condition": "time",
-       "weekday": [
-        "sun"
-       ]
-      }
-     ]
-    }
+   "condition": "time",
+   "weekday": [
+    "wed",
+    "sun"
    ]
   },
   {
@@ -66,7 +32,7 @@
    "action": "notify.mobile_app_vadims_iphone_17",
    "data": {
     "title": "Flush the pipes",
-    "message": "Hot cycle is done. Run every hot tap and the shower on full hot for 2-3 minutes.",
+    "message": "Tank is at 65 °C. Run every hot tap and the shower on full hot for 2-3 minutes. No mixer: an adult runs the kids' water tonight.",
     "data": {
      "tag": "hot_water_flush"
     }
