@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 44 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 45 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -1725,4 +1725,19 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   the cap follows.
 - Rev 43's check: the household question asked ten times after the release recalled each time and
   answered from the notes. Of the general questions, one in about 250 logged a recall, against
-  rev 43's "none"; the operator decides whether that reverts the prompt sentence.
+  rev 43's "none"; the operator kept the sentence (rev 45).
+
+## Changes in rev 45 (2026-12-14, rev 43's check amended)
+
+- Rev 43's pass rule asked that general questions log no recall. The operator kept the "Always use
+  recall" sentence after one of about 250 general questions logged a recall in rev 44's sweep, and
+  wants Lara to use the memory more often, not less: a needless recall costs about a second on
+  that turn (§4.3, memory answers) and answers nothing wrongly, while a missed one answers a
+  household question without the notes. The rule is now one-sided: the household question asked
+  ten times must log a recall each time; on general questions a recall is allowed, and the check
+  fails only if more than 1 in 20 of §4.3's questions logs one, which would show in §4.3's
+  latency before it showed anywhere else. Measured: 10 of 10 and 1 in about 250, a pass.
+- The operator will also tell Lara in her own prompt to use the memory more often. That prompt is
+  the operator's, not the integration's (§4.4); its effect is read in the same log.
+- The integration's release 0.2.4 carries rev 44's 250-word cap in its test; the memory prompt is
+  unchanged.
