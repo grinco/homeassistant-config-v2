@@ -8,6 +8,12 @@ design for the same epic ("Home Assistant agent: Vornik as tools behind Assist",
 `docs/low-level-design/2026-10-24-home-assistant-agent-design.md`, GitHub #520). The rest of the
 voice design (wake word, satellites, speech rules) is unchanged.
 
+> **Moved (2026-12-14).** The integration's own design is now authoritative in
+> [`grinco/ha-vornik` `docs/design.md`](https://github.com/grinco/ha-vornik/blob/main/docs/design.md),
+> and its plan and handover are in that repository's `BACKLOG.md`. This document keeps this
+> household's choices and the review history. Where the two differ on how the integration
+> works, ha-vornik wins.
+
 ## Summary
 
 Lara is the household's conversation agent: Home Assistant's Ollama integration, with the model
@@ -316,6 +322,9 @@ which, and the run it fell in was not one whose answers were kept.
 
 ### 4.4 Memory through the integration (rev 24)
 
+> Integration design: see ha-vornik `docs/design.md` §2, 5. Kept here as history.
+
+
 The first V1 measurement put the MCP entry on Lara and asked the same 20 questions, none of which
 calls a tool: median 1.64 s, p90 2.53 s (n = 40), a rise of 0.8 s at p90 and 0.5 s on average for
 the same question. That fails the budget, and the entry was taken off Lara the same night. The
@@ -394,6 +403,9 @@ API also fails, V1 stops (rollback as in §4.3) and the cause is measured (a tur
 same names) before anything else is tried.
 
 ### 4.5 Corrections by voice (rev 38)
+
+> Integration design: see ha-vornik `docs/design.md` §5. Kept here as history.
+
 
 A third tool, `correct`, refutes **one note that came up on the same satellite in the last 10
 minutes**, and can store the right fact in its place.
@@ -688,6 +700,9 @@ a person could not already ask Lara to do right now.
 **Later (layer 2):** the push path of §7.
 
 ## 7. Delivery (layer 2)
+
+> Integration design: see ha-vornik `docs/design.md` §6.4 and 6.5. Kept here as history.
+
 
 This is #520 §5, kept, with the house's own rules for when to speak.
 
@@ -1274,6 +1289,9 @@ Built and measured (§4, revs 24 to 45). Two items remain for stage 1:
 
 ### 15.2 Stage 2: delegate work, and hear the result
 
+> Integration design: see ha-vornik `docs/design.md` §6. Kept here as history.
+
+
 **The route: the integration, not HA's MCP entry.** Rev 24 measured HA's MCP client at 0.8 s
 p90 added to every turn with Vornik's fifteen companion tools (§4.3). Work tools have not been
 measured; the stage is gated on measuring them, because neither the memory API's result nor HA's
@@ -1422,6 +1440,9 @@ no-tool turn is inside 300 ms at p90 by §4.3's method (n = 40 a column) with bo
 refused device, an exhausted day and an unlisted workflow each say so without calling Vornik.
 
 ### 15.3 Stage 3: build, with Vornik's approvals (outline, designed later)
+
+> Integration design: see ha-vornik `docs/design.md` §8. Kept here as history.
+
 
 An agent-admin key lets Lara set up work, not only start it: `define_workflow` (with
 `schedule: {cron, timezone, inputs}`, at most hourly), `install_recipe` (inbox digest, agenda,
@@ -2111,4 +2132,21 @@ Not taken, because §7 rules them:
 - **A failed result read counts as a failed attempt** (§7, "When a delivery fails").
 - **Night mode is read again inside the hold decision.** Night turning on in between holds the
   result, which is the safe side.
+
+## This house's stage 2 (rev 47; maintained here)
+
+- **The work project** is `household-broker` (a broker project), and its key goes in a second
+  Vornik entry. The memory key stays on `household`.
+- **Options:**
+  - phones: the adults' phones;
+  - night entity: the house alarm panel (`armed_night` is the house's night mode);
+  - device list: empty, so every satellite and the typed chat may start work;
+  - workflow list: empty, so every catalog workflow that writes nothing;
+  - phone-only: anything that reads mail or invoices, once such workflows are on the key.
+- **Presence** comes from the Magic Areas area-state sensors. The only satellite today is in a
+  bedroom, so night holds matter.
+- **The agent is Lara.** "Vornik work" is added to her LLM APIs only after the latency gate
+  passes on this house (ha-vornik `BACKLOG.md`, step 2).
+- **State on 2026-12-14:** ha-vornik 0.3.0 is pushed, not yet released or installed. The work
+  key is not minted yet, and `companion_push.allowed_cidrs` on `household-broker` is not set yet.
 
