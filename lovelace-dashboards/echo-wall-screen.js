@@ -142,8 +142,9 @@ if (!customElements.get("echo-now-playing")) {
       this._img.addEventListener("load", () => this._img.classList.add("shown"));
       this._img.addEventListener("error", () => {
         this._img.classList.remove("shown");
-        if (this._failed !== this._img.src) console.warn("echo-now-playing: cover failed to load, will retry", this._entity);
-        this._failed = this._img.src;
+        // compare the attribute value we assigned: img.src is the absolute form, the attribute is not
+        if (this._failed !== this._loading) console.warn("echo-now-playing: cover failed to load, will retry", this._entity);
+        this._failed = this._loading;
         this._pic = ""; // the next state push reloads, with a fresh token if there is one
       });
     }
@@ -188,6 +189,7 @@ if (!customElements.get("echo-now-playing")) {
       if (playing && pic && picId !== this._pic && pic !== this._failed) {
         this._pic = picId;
         this._img.classList.remove("shown");
+        this._loading = pic;
         this._img.src = pic;
       }
       if (!pic) { this._pic = ""; this._img.classList.remove("shown"); this._img.removeAttribute("src"); }
