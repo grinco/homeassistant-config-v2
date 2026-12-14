@@ -122,7 +122,7 @@ if (!customElements.get("echo-now-playing")) {
         .cover{width:208px;height:208px;flex:none;border-radius:12px;object-fit:cover;opacity:0;
           transition:opacity .8s ease}
         .cover.shown{opacity:1}
-        .np.bare .cover{display:none}
+        .np.bare .cover,.np.nopic .cover{display:none}
         .text{min-width:0;max-width:440px}
         .time .ampm{font-size:.38em;font-weight:400;letter-spacing:0;margin-left:.25em;color:var(--secondary-text-color,#8a8a8a)}
         .time{font-size:72px;font-weight:300;line-height:1;letter-spacing:-1px;
@@ -158,16 +158,19 @@ if (!customElements.get("echo-now-playing")) {
       this._hass = hass;
       const st = hass.states[this._entity];
       const a = (st && st.attributes) || {};
+      // load through HA's proxy (its token rotates), but key changes on the stable picture id
       const pic = a.entity_picture_local || a.entity_picture || "";
+      const picId = a.entity_picture || pic;
       // ?echo_np previews the playing layout with the last track (render.py)
       const playing = (st && st.state === "playing") || new URLSearchParams(location.search).has("echo_np");
       const root = this.shadowRoot;
       root.querySelector(".np").classList.toggle("bare", !playing);
+      root.querySelector(".np").classList.toggle("nopic", !pic);
       root.querySelector(".title").textContent = a.media_title || "";
       root.querySelector(".artist").textContent = a.media_artist || "";
       root.querySelector(".album").textContent = a.media_album_name || "";
-      if (playing && pic && pic !== this._pic) {
-        this._pic = pic;
+      if (playing && pic && picId !== this._pic) {
+        this._pic = picId;
         this._img.classList.remove("shown");
         this._img.src = pic;
       }
