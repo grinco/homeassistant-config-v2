@@ -290,8 +290,8 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     so a styled markdown card was not an option. A new cover fades in once it has loaded.
     If a load fails, the cover stays hidden and the text remains. The console logs one
     `echo-now-playing:` warning with the URL. The next state pushes retry with a fresh proxy
-    token, never the same URL twice in a row, and at most three loads per cover. A new track
-    starts the count again. The cover is keyed on `entity_picture`, or `media_content_id`
+    token, never the same URL twice in a row, and at most three loads per cover. Only a new
+    track starts the count again; a cover that has loaded is not fetched again. The cover is keyed on `entity_picture`, or `media_content_id`
     (stable per track under Music Assistant), so a token rotation alone never refetches. Paused or idle shows the clock alone. The time is
     checked every second and redrawn only when it changes. `?echo_np` shows the playing
     layout with the last track, on any page carrying the card, for as long as it is in the

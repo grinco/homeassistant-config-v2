@@ -116,8 +116,15 @@ if (!customElements.get("echo-now-playing")) {
       const changed = this._entity !== undefined && this._entity !== config.entity;
       this._entity = config.entity;
       this._preview = new URLSearchParams(location.search).has("echo_np");
-      if (changed) { this._pic = this._failed = this._loading = ""; this._tries = 0; this._img.classList.remove("shown"); this._img.removeAttribute("src"); }
-      if (this.shadowRoot) return;
+      if (this.shadowRoot) {
+        if (changed) {
+          this._pic = this._failed = this._loading = "";
+          this._tries = 0;
+          this._img.classList.remove("shown");
+          this._img.removeAttribute("src");
+        }
+        return;
+      }
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>
         :host{display:block}
@@ -140,7 +147,8 @@ if (!customElements.get("echo-now-playing")) {
         <div class="time"></div><div class="title"></div><div class="artist"></div><div class="album"></div>
       </div></div>`;
       this._img = root.querySelector(".cover");
-      this._img.addEventListener("load", () => { this._img.classList.add("shown"); this._tries = 0; });
+      // a loaded cover is never fetched again while its id stays the same (no reset of _tries needed)
+      this._img.addEventListener("load", () => this._img.classList.add("shown"));
       this._img.addEventListener("error", () => {
         this._img.classList.remove("shown");
         // at most MAX_TRIES loads per cover (keyed on the stable id, not the re-tokened URL), one warning
@@ -194,7 +202,7 @@ if (!customElements.get("echo-now-playing")) {
       if (playing && pic && picId !== this._pic && pic !== this._failed) {
         this._pic = picId;
         this._img.classList.remove("shown");
-        this._loading = pic;
+        this._loading = pic; // read by the error handler as _failed
         this._img.src = pic;
       }
       if (!pic) { this._pic = ""; this._img.classList.remove("shown"); this._img.removeAttribute("src"); }
