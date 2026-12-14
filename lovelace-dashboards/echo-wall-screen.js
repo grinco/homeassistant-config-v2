@@ -107,13 +107,15 @@ if (!window.__echoRingLoaded) {
 // 3. Now playing (screensaver card): the cover, the time, then title, artist and album in
 //    fading greys. Used by WallPanel on /echo-* screens while the screen's player is playing:
 //    { type: custom:echo-now-playing, entity: media_player.… }. Shows only the time otherwise.
-//    A new cover fades in once it has loaded, so a track change never shows a broken image.
+//    A new cover fades in once it has loaded. A failed load hides the cover, logs one warning
+//    and is retried with the next (re-tokened) URL, never the same URL twice in a row.
 //    Test hook: ?echo_np shows the playing layout with whatever track the player last had.
 if (!customElements.get("echo-now-playing")) {
   class EchoNowPlaying extends HTMLElement {
     setConfig(config) {
       if (!config.entity) throw new Error("echo-now-playing needs an entity");
       this._entity = config.entity;
+      this._preview = new URLSearchParams(location.search).has("echo_np");
       if (this.shadowRoot) return;
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>
@@ -138,38 +140,52 @@ if (!customElements.get("echo-now-playing")) {
       </div></div>`;
       this._img = root.querySelector(".cover");
       this._img.addEventListener("load", () => this._img.classList.add("shown"));
-      this._img.addEventListener("error", () => this._img.classList.remove("shown"));
+      this._img.addEventListener("error", () => {
+        this._img.classList.remove("shown");
+        if (this._failed !== this._img.src) console.warn("echo-now-playing: cover failed to load, will retry", this._entity);
+        this._failed = this._img.src;
+        this._pic = ""; // the next state push reloads, with a fresh token if there is one
+      });
     }
-    connectedCallback() { this._timer = setInterval(() => this._time(), 10000); this._time(); }
+    connectedCallback() { this._timer = setInterval(() => this._time(), 1000); this._time(); }
     disconnectedCallback() { clearInterval(this._timer); }
     getCardSize() { return 4; }
     _time() {
       const el = this.shadowRoot && this.shadowRoot.querySelector(".time");
       if (!el) return;
       const loc = (this._hass && this._hass.locale) || {};
-      const hour12 = loc.time_format === "12" ? true : loc.time_format === "24" ? false : undefined;
-      const parts = new Intl.DateTimeFormat(loc.language || undefined, { hour: "numeric", minute: "2-digit", hour12 }).formatToParts(new Date());
+      const key = `${loc.language}|${loc.time_format}`;
+      if (key !== this._fmtKey) {
+        const hour12 = loc.time_format === "12" ? true : loc.time_format === "24" ? false : undefined;
+        try { this._fmt = new Intl.DateTimeFormat(loc.language || undefined, { hour: "numeric", minute: "2-digit", hour12 }); }
+        catch (e) { this._fmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", hour12 }); }
+        this._fmtKey = key;
+      }
+      const parts = this._fmt.formatToParts(new Date());
       const ampm = parts.filter((x) => x.type === "dayPeriod").map((x) => x.value).join("");
       const time = parts.filter((x) => x.type !== "dayPeriod").map((x) => x.value).join("").trim();
+      if (time + ampm === this._shownTime) return;
+      this._shownTime = time + ampm;
       el.textContent = time;
       if (ampm) { const span = document.createElement("span"); span.className = "ampm"; span.textContent = ampm; el.appendChild(span); }
     }
     set hass(hass) {
       this._hass = hass;
+      if (!this.shadowRoot) return;
       const st = hass.states[this._entity];
       const a = (st && st.attributes) || {};
       // load through HA's proxy (its token rotates), but key changes on the stable picture id
       const pic = a.entity_picture_local || a.entity_picture || "";
-      const picId = a.entity_picture || pic;
+      const picId = a.entity_picture || a.media_content_id || pic;
       // ?echo_np previews the playing layout with the last track (render.py)
-      const playing = (st && st.state === "playing") || new URLSearchParams(location.search).has("echo_np");
+      const playing = (st && st.state === "playing") || this._preview;
       const root = this.shadowRoot;
       root.querySelector(".np").classList.toggle("bare", !playing);
       root.querySelector(".np").classList.toggle("nopic", !pic);
       root.querySelector(".title").textContent = a.media_title || "";
       root.querySelector(".artist").textContent = a.media_artist || "";
       root.querySelector(".album").textContent = a.media_album_name || "";
-      if (playing && pic && picId !== this._pic) {
+      if (playing && pic && picId !== this._pic && pic !== this._failed) {
         this._pic = picId;
         this._img.classList.remove("shown");
         this._img.src = pic;
