@@ -256,7 +256,7 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
   integration option `default_dashboard`; the device's Refresh button reloads it. A
   sections view gets at most two 320 px columns at that width, so the page is two sections
-  of six rows each, which fits under the HA header without scrolling. The page is curated
+  of five rows each, which fits under the HA header without scrolling. The page is curated
   by hand (clock, weather, music on that Echo, the room's lights, Day/Night targets,
   temperature, CO₂), which is the exception to the generated rule: a screen has a fixed
   size, and a generated list would push controls off it.
