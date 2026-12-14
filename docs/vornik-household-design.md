@@ -10,7 +10,7 @@ voice design (wake word, satellites, speech rules) is unchanged.
 
 > **Moved (2026-12-14).** The integration's own design is now authoritative in
 > [`grinco/ha-vornik` `docs/design.md`](https://github.com/grinco/ha-vornik/blob/main/docs/design.md),
-> and its plan and handover are in that repository's `BACKLOG.md`. This document keeps this
+> and its plan is that repository's GitHub issues, by milestone. This document keeps this
 > household's choices and the review history. Where the two differ on how the integration
 > works, ha-vornik wins.
 
@@ -2146,7 +2146,7 @@ Not taken, because §7 rules them:
 - **Presence** comes from the Magic Areas area-state sensors. The only satellite today is in a
   bedroom, so night holds matter.
 - **The agent is Lara.** "Vornik work" is added to her LLM APIs only after the latency gate
-  passes on this house (ha-vornik `BACKLOG.md`, step 2).
+  passes on this house. Passed on 2026-12-14; ha-vornik's release notes have the figures.
 - **State on 2026-12-14:** ha-vornik 0.3.0 is pushed, not yet released or installed. The work
   key is not minted yet, and `companion_push.allowed_cidrs` on `household-broker` is not set yet.
 
