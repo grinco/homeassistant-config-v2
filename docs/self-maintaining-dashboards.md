@@ -245,6 +245,21 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     device's name to the MA one). That shared name is what C50 matches twins by, since MA
     devices have no MAC. Checklist for each newly rooted Echo: area on both devices, same
     name, hide the ESPHome `media_player`, keep the MA one visible.
+  - **Screen Echos run VACA** (View Assist Companion App, 2026-12-14) instead of EchoMuse.
+    The same rule holds with VACA in place of ESPHome: VACA's own `media_player` is hidden,
+    and the MA Sendspin device gets VACA's device name and area. The MA device arrives with
+    no area and a generated name, so it is invisible on the room page until both are set.
+    VACA exposes its screen, mute, alarm, screen-saver and do-not-disturb switches to Assist by
+    default; turn that off (backend devices, see the assistant exposure policy). Its
+    illuminance sensor is a probe in its own spot, so it stays on the room page (C33).
+- **Wall-screen dashboards** are separate dashboards, one per screen, not in the sidebar
+  (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
+  integration option `default_dashboard`; the device's Refresh button reloads it. A
+  sections view gets at most two 320 px columns at that width, so the page is two sections
+  of six rows each, which fits under the HA header without scrolling. The page is curated
+  by hand (clock, weather, music on that Echo, the room's lights, Day/Night targets,
+  temperature, CO₂), which is the exception to the generated rule: a screen has a fixed
+  size, and a generated list would push controls off it.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
   second of buffering is not worth a card that jumps in and out.
