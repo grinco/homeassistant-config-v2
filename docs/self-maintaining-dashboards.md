@@ -268,14 +268,60 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   humidity, CO₂) over two sections of five rows: clock and music on that Echo on the left,
   the room's lights and Day/Night targets on the right. Rendered at 960×480 with
   `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, the full-page
-  screenshot comes out 480 px tall: the content does not overflow the viewport, so it fits
-  under the HA header without scrolling. The page is
-  hand-curated, the one exception to the rule that everything listing devices is generated
+  screenshot comes out 480 px tall: the content does not overflow the viewport, so there is
+  nothing to scroll. The page is hand-curated, the one exception to the rule that everything listing devices is generated
   from the registry: a screen has a fixed size, and a generated list would push controls
   off it. **`lint.py` does not cover it, on purpose** (`DASHBOARDS` names `lovelace` and
   `admin-panel` only): the lint rules describe the generated room and home pages, and this
   page is neither. When the room gains a light or a control, or an entity id it names
   is renamed, edit this page by hand and render it again at 960×480.
+  - **WallPanel** (j-a-n/lovelace-wallpanel, from the Marketplace, 2026-12-14) makes the
+    screen a panel. Its settings live under a `wallpanel:` key in the `echo-office` config, so
+    it is active on no other dashboard. It hides the toolbar and sidebar and goes fullscreen
+    (the browser needs one tap after load), so the page has no HA header. After 45 s without
+    a touch it shows a screensaver: a dim clock with outside temperature, room temperature
+    and CO₂ on black, no photos (`show_images: false`). The info box moves every 60 s so a
+    static image does not burn in. The Echo's own screen timeout (VACA `screen_timeout`)
+    is also 60 s, and applies on top. Nothing locks scrolling: neither WallPanel nor Kiosk
+    Mode (NemesisRE/kiosk-mode, which only hides the header and sidebar) can, so the page is
+    kept shorter than the screen instead.
+    Render the screensaver with
+    `tests/dashboards/render.py screensaver.png "/echo-office/office?wp_idle_time=1&wp_fade_in_time=0.1" 960 --height 480`;
+    It passes when the clock and the outside temperature, room temperature and CO₂ readings
+    are visible on a black background, and no dashboard cards show through. A second project, ha-wall-panel (juju35), is not installed: it is
+    young, and a dashboard strategy rather than an add-on, so it replaces the whole
+    dashboard. It is a candidate for a trial screen.
+  - **The toolbar's empty space.** WallPanel resets the view's top padding. HA 2026.12's own
+    `#view` rule outranks it: `padding-top: var(--kiosk-header-height, <header height>)
+    !important`. The hidden toolbar therefore left a 56 px gap. The fix is an inline module
+    resource, and unlike the WallPanel settings it is **global**: it loads on every page of
+    every dashboard. It sets `--kiosk-header-height: 0px` on `document.documentElement` while
+    the path starts with `/echo-`, and removes it everywhere else. The check re-runs on each
+    navigation. Every dashboard not named `echo-…` keeps its header. The module is the one
+    `data:` URI entry under Settings → Dashboards → Resources; remove it there. Its whole
+    source, to rebuild it:
+
+    ```js
+    const apply = () => location.pathname.startsWith("/echo-")
+      ? document.documentElement.style.setProperty("--kiosk-header-height", "0px")
+      : document.documentElement.style.removeProperty("--kiosk-header-height");
+    apply();
+    window.addEventListener("location-changed", apply);
+    window.addEventListener("popstate", apply);
+    ```
+
+  - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
+    else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
+    (`lint.py` does not read these dashboards). Getting it wrong fails in two directions. A
+    wall screen named otherwise keeps the 56 px gap: cosmetic, and caught by its render. A
+    dashboard named `echo-…` that does not run WallPanel is worse: its header stays, but the
+    content loses the padding that clears it and slides underneath.
+  - **Checking it after an HA update.** `render.py` drives a real browser as the guest user,
+    so WallPanel and the module resource both load and the page render reproduces the gap.
+    It passes when the reading pills sit at the top edge (about 4 px down), not 56 px down;
+    the 2026-12-14 renders showed both, before and after the module (the screenshots were
+    not kept). If the gap returns, HA
+    has changed that rule: read the computed `padding-top` of `#view` and the rule behind it.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
   second of buffering is not worth a card that jumps in and out.
