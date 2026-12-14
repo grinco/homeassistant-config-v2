@@ -4,12 +4,16 @@
 //    padding reset. Zero that variable on /echo-* paths.
 // 2. Voice ring: a border ring around the screen while the Echo's assist satellite is
 //    listening (pulsing), processing (sweeping) or responding (steady), as stock Alexa does.
-//    While the ring shows, WallPanel's screensaver is stopped and its idle timer held.
+//    While the ring shows, WallPanel's screensaver is stopped and its idle timer held, for at
+//    most HOLD_MS per activation, so a satellite stuck in one state cannot keep the screen lit.
+//    WallPanel internals used (read against v4.69.1): wallpanel-view's idleSince,
+//    screensaverRunning(), stopScreensaver(fadeSeconds). Missing ones log one console warning.
 //    Test hook: ?echo_ring=listening|processing|responding forces a state (render.py).
 const ECHO_PREFIX = "/echo-";
 const SATELLITES = { "/echo-office": "assist_satellite.vaca_3b916c3cd" };
 const COLOUR = "#1ec8ff";
 const RING_STATES = ["listening", "processing", "responding"];
+const HOLD_MS = 30000;
 
 const onEcho = () => location.pathname.startsWith(ECHO_PREFIX);
 
@@ -30,6 +34,7 @@ if (!window.__echoRingLoaded) {
 
   const style = document.createElement("style");
   style.textContent = `
+    /* above WallPanel's screensaver (z-index 1000, inside home-assistant's shadow root) */
     #echo-ring{position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .25s ease}
     #echo-ring.on{opacity:1}
     #echo-ring .band{position:absolute;inset:0;padding:9px;box-sizing:border-box;background:${COLOUR};
@@ -50,12 +55,13 @@ if (!window.__echoRingLoaded) {
   ring.innerHTML = '<div class="glow"></div><div class="band"></div>';
 
   const satellite = () => {
-    const key = Object.keys(SATELLITES).find((p) => location.pathname.startsWith(p));
+    const path = location.pathname;
+    const key = Object.keys(SATELLITES).find((p) => path === p || path.startsWith(p + "/"));
     return key ? SATELLITES[key] : null;
   };
   const currentState = () => {
     const forced = new URLSearchParams(location.search).get("echo_ring");
-    if (forced) return forced;
+    if (RING_STATES.includes(forced)) return forced;
     const ha = document.querySelector("home-assistant");
     const id = satellite();
     const st = ha && ha.hass && id && ha.hass.states[id];
@@ -66,18 +72,24 @@ if (!window.__echoRingLoaded) {
     const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
     return main && main.shadowRoot && main.shadowRoot.querySelector("wallpanel-view-container > wallpanel-view");
   };
+  let warned = false;
   const holdScreensaver = () => {
     const wp = wallpanel();
-    if (!wp) return;
+    if (!wp || typeof wp.screensaverRunning !== "function" || typeof wp.stopScreensaver !== "function") {
+      if (!warned && performance.now() > 10000) { warned = true; // not before WallPanel has loaded
+        console.warn("echo-ring: WallPanel's wallpanel-view API not found; screensaver not held"); }
+      return;
+    }
     wp.idleSince = Date.now();
-    if (typeof wp.screensaverRunning === "function" && wp.screensaverRunning()) wp.stopScreensaver(0.3);
+    if (wp.screensaverRunning()) wp.stopScreensaver(0.3);
   };
 
-  let shown = null;
+  let shown = null, activeSince = 0;
   const tick = () => {
     const state = onEcho() ? currentState() : null;
     const active = RING_STATES.includes(state) ? state : null;
-    if (active) holdScreensaver();
+    if (active && !shown) activeSince = Date.now();
+    if (active && Date.now() - activeSince < HOLD_MS) holdScreensaver();
     if (active === shown) return;
     shown = active;
     if (!ring.isConnected) { document.head.appendChild(style); document.body.appendChild(ring); }
