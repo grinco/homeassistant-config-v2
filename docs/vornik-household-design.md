@@ -1,6 +1,6 @@
 # Lara and Vornik: household memory, scheduled work and results by voice
 
-Status: design, 2026-12-14, rev 43 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
+Status: design, 2026-12-14, rev 44 (rev 1 to rev 14: companion review RED; rev 15: YELLOW; rev 16: no blocker or major; rev 18 starts with today's Vornik, see its note; rev 19 and 20 after its reviews; see the change notes at
 the end). Nothing here is built; rev 24 moves memory into the integration, after V1's first
 measurement failed (§4.4). This document replaces phase P5 of
 `docs/voice-assistant-design.md` ("Vornik integration") and amends, for this house, Vornik's own
@@ -280,6 +280,38 @@ no-tool method: one pass after the no-tool passes, nothing discarded): ten turns
 5 s target for memory answers (speech start also includes speech recognition and the first audio,
 not measured here), and it leaves most of the 5 s for them; the model called `recall` on each and answered from its result.
 
+**Prompt length (rev 44).** The 60-word cap on the memory prompt (§4.5) was set in rev 38 to keep
+the prompt from growing, not from a measurement. Rev 44 measures it on the local model, with
+everything else in the context as it is in use: Lara's own prompt (69 words), device control with
+the 107 entities exposed to Assist, and the three memory tools' schemas. Filler instructions about
+notes, written so as not to shorten answers, were appended to Lara's prompt so that the memory part
+came to 60 (none added), 120, 250, 500, 1000 and 2000 words; the sizes double so that a rise shows
+where it starts. Each size ran the same 20 general questions twice, once in a round of ascending
+sizes and once in a round of descending ones, so that drift over the hour falls on every size alike
+(n = 40 per size, a fresh conversation for each question, one warm-up question per run
+discarded). Answer length did not change with size (113 to 127 characters on average).
+
+| Memory part | mean | median | p90 | median, round 1 / round 2 |
+|---|---|---|---|---|
+| 60 words | 486 ms | 400 ms | 941 ms | 322 / 496 ms |
+| 120 words | 640 ms | 407 ms | 1163 ms | 400 / 531 ms |
+| 250 words | 599 ms | 461 ms | 1234 ms | 436 / 530 ms |
+| 500 words | 557 ms | 419 ms | 1143 ms | 410 / 433 ms |
+| 1000 words | 599 ms | 472 ms | 1354 ms | 490 / 436 ms |
+| 2000 words | 670 ms | 499 ms | 1186 ms | 568 / 463 ms |
+
+The same prompt measured 322 ms and 496 ms at the median in its two rounds: the drift between runs
+is as large as any effect of length, so a single difference below about 150 ms means nothing here.
+Read that way, the medians rise slowly, about 100 ms from 60 to 2000 words, and only at 2000 words
+does a bootstrap interval of the median's difference from 60 words exclude zero (+22 to +317 ms).
+The cost of length is well inside the 300 ms budget up to 1000 words. It is small because the
+model processes an unchanged prompt once and reuses it; the first turn after any change to the
+agent's settings took 0.8 to 1.9 s, which is when the length is paid. **The cap is therefore 250
+words** (§4.5): room for plain sentences instead of compressed ones, a quarter of the length where
+a cost first shows, and short enough that the memory instructions do not crowd Lara's own. One of
+the about 250 general questions asked during the sweep logged a recall; the log does not say
+which, and the run it fell in was not one whose answers were kept.
+
 ### 4.4 Memory through the integration (rev 24)
 
 The first V1 measurement put the MCP entry on Lara and asked the same 20 questions, none of which
@@ -419,7 +451,8 @@ minutes**, and can store the right fact in its place.
   Vornik"), and, when `right` was given, "replacement noted" or "not noted". A Vornik call that
   fails or runs out of time is logged as a warning, as for the other tools.
 - **Prompt:** "You cannot forget notes." becomes "If told a note is wrong or to forget it, use
-  correct." and the rest is shortened, so the prompt stays at most 60 words. **Rev 42:** "If a note is
+  correct." and the rest is shortened, so the prompt stays at most 60 words (rev 44: at most 250,
+  measured in §4.3; the 60-word text stands until it needs the room). **Rev 42:** "If a note is
   wrong, or to forget or merge notes, use correct. If recall lacks a fact, say you have no note,
   not that you weren't told." (60 words in all, with "Give each note's age; it's unverified." and
   "dated if about a day" shortened to fit). **Merging** needs no new tool and keeps one note per
@@ -1682,3 +1715,14 @@ after any evaluation from 09:00, and the 7-day boundary sound.
   reverts the description and the prompt sentence.
 - Review (YELLOW): the log's count is the hits after the cut; the pass rule and the no-recall
   check are stated.
+
+## Changes in rev 44 (2026-12-14, the prompt's length measured)
+
+- §4.3: the memory prompt's length measured on the local model with the whole context in place,
+  60 to 2000 words, n = 40 a size: the median rises about 100 ms over that range, inside the
+  300 ms budget, and only 2000 words differs measurably from 60. §4.5: the cap becomes 250 words,
+  from a measurement instead of a guess; the prompt text is unchanged. The integration's test of
+  the cap follows.
+- Rev 43's check: the household question asked ten times after the release recalled each time and
+  answered from the notes. Of the general questions, one in about 250 logged a recall, against
+  rev 43's "none"; the operator decides whether that reverts the prompt sentence.
