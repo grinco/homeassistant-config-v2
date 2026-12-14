@@ -1,4 +1,4 @@
-// Echo Show wall screens (/echo-* dashboards only). Two jobs:
+// Echo Show wall screens (/echo-* dashboards only). Three jobs:
 // 1. Toolbar space: WallPanel hides the toolbar, but HA 2026.12's own #view rule
 //    (padding-top: var(--kiosk-header-height, header height) !important) outranks WallPanel's
 //    padding reset. Zero that variable on /echo-* paths.
@@ -102,4 +102,112 @@ if (!window.__echoRingLoaded) {
     ring.className = active ? `on ${active}` : "";
   };
   setInterval(tick, 150);
+}
+
+// 3. Now playing (screensaver card): the cover, the time, then title, artist and album in
+//    fading greys. Used by WallPanel on /echo-* screens while the screen's player is playing:
+//    { type: custom:echo-now-playing, entity: media_player.… }. Shows only the time otherwise.
+//    A new cover fades in once it has loaded. Failure handling: see docs/self-maintaining-dashboards.md.
+//    Test hook: ?echo_np shows the playing layout with whatever track the player last had.
+if (!customElements.get("echo-now-playing")) {
+  class EchoNowPlaying extends HTMLElement {
+    setConfig(config) {
+      if (!config.entity) throw new Error("echo-now-playing needs an entity");
+      const changed = this._entity !== undefined && this._entity !== config.entity;
+      this._entity = config.entity;
+      this._preview = new URLSearchParams(location.search).has("echo_np");
+      if (this.shadowRoot) {
+        if (changed) {
+          this._pic = this._failed = this._loading = "";
+          this._tries = 0;
+          this._img.classList.remove("shown");
+          this._img.removeAttribute("src");
+        }
+        return;
+      }
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = `<style>
+        :host{display:block}
+        .np{display:flex;align-items:center;gap:32px;padding:8px}
+        .cover{width:208px;height:208px;flex:none;border-radius:12px;object-fit:cover;opacity:0;
+          transition:opacity .8s ease}
+        .cover.shown{opacity:1}
+        .np.bare .cover,.np.nopic .cover{display:none}
+        .text{min-width:0;max-width:440px}
+        .time .ampm{font-size:.38em;font-weight:400;letter-spacing:0;margin-left:.25em;color:var(--secondary-text-color,#8a8a8a)}
+        .time{font-size:72px;font-weight:300;line-height:1;letter-spacing:-1px;
+          color:var(--primary-text-color,#d0d0d0);font-variant-numeric:tabular-nums}
+        .title{font-size:26px;font-weight:500;margin-top:18px;color:var(--primary-text-color,#d0d0d0)}
+        .artist{font-size:18px;margin-top:6px;color:var(--secondary-text-color,#8a8a8a)}
+        .album{font-size:15px;margin-top:2px;color:#5c5c5c}
+        .title,.artist,.album{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .np.bare .title,.np.bare .artist,.np.bare .album{display:none}
+        @media (prefers-reduced-motion: reduce){.cover{transition:none}}
+      </style><div class="np bare"><img class="cover" alt=""><div class="text">
+        <div class="time"></div><div class="title"></div><div class="artist"></div><div class="album"></div>
+      </div></div>`;
+      this._img = root.querySelector(".cover");
+      // no _tries reset here: the picId !== this._pic guard in set hass blocks a refetch while the id is unchanged
+      this._img.addEventListener("load", () => this._img.classList.add("shown"));
+      this._img.addEventListener("error", () => {
+        this._img.classList.remove("shown");
+        // at most MAX_TRIES loads per cover (keyed on the stable id, not the re-tokened URL), one warning
+        const MAX_TRIES = 3;
+        this._tries = (this._triesFor === this._pic ? this._tries : 0) + 1;
+        this._triesFor = this._pic;
+        if (this._tries === 1) console.warn("echo-now-playing: cover failed to load", this._entity, this._loading);
+        this._failed = this._loading; // the attribute value we assigned (img.src would be the absolute form)
+        if (this._tries < MAX_TRIES) this._pic = ""; // the next state push retries with a fresh token
+      });
+    }
+    connectedCallback() { this._timer = setInterval(() => this._time(), 1000); this._time(); }
+    disconnectedCallback() { clearInterval(this._timer); }
+    getCardSize() { return 4; }
+    _time() {
+      const el = this.shadowRoot && this.shadowRoot.querySelector(".time");
+      if (!el) return;
+      const loc = (this._hass && this._hass.locale) || {};
+      const key = `${loc.language}|${loc.time_format}`;
+      if (key !== this._fmtKey) {
+        const hour12 = loc.time_format === "12" ? true : loc.time_format === "24" ? false : undefined;
+        try { this._fmt = new Intl.DateTimeFormat(loc.language || undefined, { hour: "numeric", minute: "2-digit", hour12 }); }
+        catch (e) { this._fmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", hour12 }); }
+        this._fmtKey = key;
+      }
+      const parts = this._fmt.formatToParts(new Date());
+      const ampm = parts.filter((x) => x.type === "dayPeriod").map((x) => x.value).join("");
+      const time = parts.filter((x) => x.type !== "dayPeriod").map((x) => x.value).join("").trim();
+      if (time + ampm === this._shownTime) return;
+      this._shownTime = time + ampm;
+      el.textContent = time;
+      if (ampm) { const span = document.createElement("span"); span.className = "ampm"; span.textContent = ampm; el.appendChild(span); }
+    }
+    set hass(hass) {
+      this._hass = hass;
+      if (!this.shadowRoot) return;
+      const st = hass.states[this._entity];
+      const a = (st && st.attributes) || {};
+      // load through HA's proxy (its token rotates), but key changes on the stable picture id;
+      // media_content_id is the fallback key: stable per track under Music Assistant (library://track/N)
+      const pic = a.entity_picture_local || a.entity_picture || "";
+      const picId = a.entity_picture || a.media_content_id || pic;
+      // ?echo_np previews the playing layout with the last track (render.py)
+      const playing = (st && st.state === "playing") || this._preview;
+      const root = this.shadowRoot;
+      root.querySelector(".np").classList.toggle("bare", !playing);
+      root.querySelector(".np").classList.toggle("nopic", !pic);
+      root.querySelector(".title").textContent = a.media_title || "";
+      root.querySelector(".artist").textContent = a.media_artist || "";
+      root.querySelector(".album").textContent = a.media_album_name || "";
+      if (playing && pic && picId !== this._pic && pic !== this._failed) {
+        this._pic = picId;
+        this._img.classList.remove("shown");
+        this._loading = pic; // read by the error handler as _failed
+        this._img.src = pic;
+      }
+      if (!pic) { this._pic = ""; this._img.classList.remove("shown"); this._img.removeAttribute("src"); }
+      this._time();
+    }
+  }
+  customElements.define("echo-now-playing", EchoNowPlaying);
 }
