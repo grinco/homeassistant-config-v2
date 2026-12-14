@@ -238,13 +238,44 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     phone still lands on the Denon; MA also plays Spotify, Audiobookshelf and announcements to
     it. MA players for the TV, Shield and laptops are disabled in MA itself (operator: not used
     for music); the phones are MA players (Sendspin) with no area, so they stay off the pages.
-  - **Rooted Echos (EchoMuse) play through Music Assistant** (2026-11-30). Each one appears
-    twice: its ESPHome media player (which Assist speaks through) and its Music Assistant
-    player (over Sendspin; music, audiobooks, announcements). The MA player is the visible
-    one; the ESPHome player is hidden. **Both devices carry the same name** (set the ESPHome
-    device's name to the MA one). That shared name is what C50 matches twins by, since MA
-    devices have no MAC. Checklist for each newly rooted Echo: area on both devices, same
-    name, hide the ESPHome `media_player`, keep the MA one visible.
+  - **Rooted Echos play through Music Assistant** (2026-11-30 for EchoMuse, 2026-12-14 for
+    VACA). Each one appears twice: the
+    voice stack's media player (which Assist speaks through) and its Music Assistant player
+    (over Sendspin; music, audiobooks, announcements). Two voice stacks are in use: EchoMuse
+    (ESPHome) on the speaker Echos, and VACA (View Assist Companion App, since 2026-12-14) on
+    the screen Echos. **The rule is the same for both:** the voice stack's `media_player` is
+    hidden, the MA one stays visible, and **both devices carry the same name and the same
+    area**. Two different names put the same box on the room page twice with C50 green: C50
+    matches twins by area plus device name, since MA devices have no MAC.
+    Checklist for each newly rooted Echo:
+    1. give both devices the same room-shaped name ("Office Echo Show") and put both in the
+       room's area. C50 matches on that pair, so a mismatch is invisible to lint. MA creates
+       its device with no area and a generated name such as "VACA amzn_echo_show_5_eb2b
+       Sendspin Player", so until it is renamed and placed it does not show on the room page;
+    2. hide the voice stack's `media_player`; keep the MA one visible;
+    3. VACA only: it exposes its screen, mute, alarm, screen-saver and do-not-disturb
+       switches to Assist by default. Turn that off: Assist and Alexa expose room lamps,
+       Magic Areas light groups and room climate controls, never a device's own settings.
+    VACA's illuminance sensor is a light-level probe in its own spot. The sensor row of the
+    "What happens when you add…" table applies (a probe somewhere else in the room stays shown), so it stays in the
+    room's *Environment* block; it feeds no resolved room sensor.
+- **Wall-screen dashboards** are separate dashboards, one per screen, not in the sidebar
+  (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
+  integration option `default_dashboard`; the device's Refresh button reloads it. Renaming
+  the dashboard or its view breaks that path, so update the option in the same change.
+  A sections view gets at most two 320 px columns at 960 px (the rest is margin and
+  gaps), so the page is a row of reading pills (outside temperature, room temperature,
+  humidity, CO₂) over two sections of five rows: clock and music on that Echo on the left,
+  the room's lights and Day/Night targets on the right. Rendered at 960×480 with
+  `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, the full-page
+  screenshot comes out 480 px tall: the content does not overflow the viewport, so it fits
+  under the HA header without scrolling. The page is
+  hand-curated, the one exception to the rule that everything listing devices is generated
+  from the registry: a screen has a fixed size, and a generated list would push controls
+  off it. **`lint.py` does not cover it, on purpose** (`DASHBOARDS` names `lovelace` and
+  `admin-panel` only): the lint rules describe the generated room and home pages, and this
+  page is neither. When the room gains a light or a control, or an entity id it names
+  is renamed, edit this page by hand and render it again at 960×480.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
   second of buffering is not worth a card that jumps in and out.
