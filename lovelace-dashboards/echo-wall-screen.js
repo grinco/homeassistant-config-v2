@@ -38,7 +38,7 @@ if (!window.__echoRingLoaded) {
     #echo-ring{position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .25s ease}
     #echo-ring.on{opacity:1}
     #echo-ring .band,#echo-ring .glow{position:absolute;inset:4px;border-radius:22px;box-sizing:border-box}
-    #echo-ring .band{border:4px solid transparent;background:linear-gradient(${COLOUR},${COLOUR}) border-box;
+    #echo-ring .band{border:5px solid transparent;background:linear-gradient(${COLOUR},${COLOUR}) border-box;
       -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
       mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)}
     #echo-ring .glow{box-shadow:inset 0 0 18px 2px ${COLOUR}80,0 0 6px ${COLOUR}66}
