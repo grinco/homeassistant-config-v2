@@ -280,7 +280,16 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     it is active on no other dashboard. It hides the toolbar and sidebar and goes fullscreen
     (the browser needs one tap after load), so the page has no HA header. After 45 s without
     a touch it shows a screensaver: a dim clock with outside temperature, room temperature
-    and CO₂ on black, no photos (`show_images: false`). The info box moves every 60 s so a
+    and CO₂ on black, no photos (`show_images: false`). While the Echo's player
+    (`media_player.office_echo_show`) is `playing`, the clock becomes a now-playing block:
+    the album cover (208 px, through HA's `entity_picture_local` proxy) beside the time,
+    then title, artist and album in fading greys. The cover is the only bright element on
+    the screen. The block is `custom:echo-now-playing`, defined in the same `/echo-*`
+    module as the voice ring (see below). It is a custom card because card-mod has no
+    effect on this install (a red-background test changed nothing), so a styled markdown
+    card was not an option. A new cover fades in once it has loaded. Paused or idle shows
+    the clock alone. Render the playing layout with the last track using `?echo_np`, e.g.
+    `tests/dashboards/render.py np.png "/echo-office/office?echo_np&wp_idle_time=1&wp_fade_in_time=0.1" 960 --height 480`. The info box moves every 60 s so a
     static image does not burn in. The Echo's own screen timeout (VACA `screen_timeout`)
     is also 60 s, and applies on top. Nothing locks scrolling: neither WallPanel nor Kiosk
     Mode (NemesisRE/kiosk-mode, which only hides the header and sidebar) can, so the page is
