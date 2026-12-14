@@ -256,8 +256,8 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     3. VACA only: it exposes its screen, mute, alarm, screen-saver and do-not-disturb
        switches to Assist by default. Turn that off: Assist and Alexa expose room lamps,
        Magic Areas light groups and room climate controls, never a device's own settings.
-    VACA's illuminance sensor is a light-level probe in its own spot. Row 1 of the table at
-    the top applies (a probe somewhere else in the room stays shown), so it stays in the
+    VACA's illuminance sensor is a light-level probe in its own spot. The sensor row of the
+    "What happens when you add…" table applies (a probe somewhere else in the room stays shown), so it stays in the
     room's *Environment* block; it feeds no resolved room sensor.
 - **Wall-screen dashboards** are separate dashboards, one per screen, not in the sidebar
   (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
@@ -268,11 +268,13 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   humidity, CO₂) over two sections of five rows: clock and music on that Echo on the left,
   the room's lights and Day/Night targets on the right. Rendered at 960×480 with
   `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, the full-page
-  screenshot is 480 px tall, so it fits under the HA header without scrolling. The page is
+  screenshot comes out 480 px tall: the content does not overflow the viewport, so it fits
+  under the HA header without scrolling. The page is
   hand-curated, the one exception to the rule that everything listing devices is generated
   from the registry: a screen has a fixed size, and a generated list would push controls
-  off it. **`lint.py` does not cover it** (`DASHBOARDS` names `lovelace` and
-  `admin-panel` only). When the room gains a light or a control, or an entity id it names
+  off it. **`lint.py` does not cover it, on purpose** (`DASHBOARDS` names `lovelace` and
+  `admin-panel` only): the lint rules describe the generated room and home pages, and this
+  page is neither. When the room gains a light or a control, or an entity id it names
   is renamed, edit this page by hand and render it again at 960×480.
 - *Now playing* lists players that are `playing` **with a title** and an area. `paused` and
   `buffering` were dropped on purpose: a player paused for hours is not "now", and a
