@@ -238,21 +238,22 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     phone still lands on the Denon; MA also plays Spotify, Audiobookshelf and announcements to
     it. MA players for the TV, Shield and laptops are disabled in MA itself (operator: not used
     for music); the phones are MA players (Sendspin) with no area, so they stay off the pages.
-  - **Rooted Echos play through Music Assistant** (2026-11-30). Each one appears twice: the
+  - **Rooted Echos play through Music Assistant** (2026-11-30 for EchoMuse, 2026-12-14 for
+    VACA). Each one appears twice: the
     voice stack's media player (which Assist speaks through) and its Music Assistant player
     (over Sendspin; music, audiobooks, announcements). Two voice stacks are in use: EchoMuse
     (ESPHome) on the speaker Echos, and VACA (View Assist Companion App, since 2026-12-14) on
     the screen Echos. **The rule is the same for both:** the voice stack's `media_player` is
     hidden, the MA one stays visible, and **both devices carry the same name and the same
-    area**. C50 matches twins by area plus device name, since MA devices have no MAC, so two
-    different names would put the same box on the room page twice with C50 green.
+    area**. Two different names put the same box on the room page twice with C50 green: C50
+    matches twins by area plus device name, since MA devices have no MAC.
     Checklist for each newly rooted Echo:
-    1. name the voice-stack device after the room ("Office Echo Show"), and give the MA
-       device exactly that name (MA creates it with no area and a generated name such as
-       "VACA amzn_echo_show_5_eb2b Sendspin Player", so it does not show on the room page);
-    2. put both devices in the room's area;
-    3. hide the voice stack's `media_player`; keep the MA one visible;
-    4. VACA only: it exposes its screen, mute, alarm, screen-saver and do-not-disturb
+    1. give both devices the same room-shaped name ("Office Echo Show") and put both in the
+       room's area. C50 matches on that pair, so a mismatch is invisible to lint. MA creates
+       its device with no area and a generated name such as "VACA amzn_echo_show_5_eb2b
+       Sendspin Player", so until it is renamed and placed it does not show on the room page;
+    2. hide the voice stack's `media_player`; keep the MA one visible;
+    3. VACA only: it exposes its screen, mute, alarm, screen-saver and do-not-disturb
        switches to Assist by default. Turn that off: Assist and Alexa expose room lamps,
        Magic Areas light groups and room climate controls, never a device's own settings.
     VACA's illuminance sensor is a light-level probe in its own spot. Row 1 of the table at
@@ -266,9 +267,10 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
   gaps), so the page is a row of reading pills (outside temperature, room temperature,
   humidity, CO₂) over two sections of five rows: clock and music on that Echo on the left,
   the room's lights and Day/Night targets on the right. Rendered at 960×480 with
-  `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, it fits under
-  the HA header without scrolling. The page is hand-curated, the one exception to the
-  generated rule: a screen has a fixed size, and a generated list would push controls
+  `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, the full-page
+  screenshot is 480 px tall, so it fits under the HA header without scrolling. The page is
+  hand-curated, the one exception to the rule that everything listing devices is generated
+  from the registry: a screen has a fixed size, and a generated list would push controls
   off it. **`lint.py` does not cover it** (`DASHBOARDS` names `lovelace` and
   `admin-panel` only). When the room gains a light or a control, or an entity id it names
   is renamed, edit this page by hand and render it again at 960×480.
