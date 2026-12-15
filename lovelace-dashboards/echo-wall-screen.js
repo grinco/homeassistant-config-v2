@@ -8,10 +8,14 @@
 //    most HOLD_MS per episode, so a satellite stuck in one state cannot keep the screen lit.
 //    WallPanel internals used (read against v4.69.1): wallpanel-view's idleSince,
 //    screensaverRunning(), stopScreensaver(fadeSeconds). Missing ones log one console warning.
-//    Test hook: ?echo_ring=listening|processing|responding forces a state (render.py).
+//    Muted: the same ring in red, still, while the Echo's microphone is muted (MUTES), so
+//    nobody talks to a deaf Echo. A voice state wins over it; it never holds the screensaver.
+//    Test hook: ?echo_ring=listening|processing|responding|muted forces a state (render.py).
 const ECHO_PREFIX = "/echo-";
 const SATELLITES = { "/echo-office": "assist_satellite.vaca_3b916c3cd" };
+const MUTES = { "/echo-office": "switch.vaca_3b916c3cd_mute" };
 const COLOUR = "#1ec8ff";
+const MUTED_COLOUR = "#ff3b30"; // red, as the stock Echo's light bar shows mic-off
 const RING_STATES = ["listening", "processing", "responding"];
 const HOLD_MS = 30000;
 
@@ -35,13 +39,16 @@ if (!window.__echoRingLoaded) {
   const style = document.createElement("style");
   style.textContent = `
     /* above WallPanel's screensaver (z-index 1000, inside home-assistant's shadow root) */
-    #echo-ring{position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .25s ease}
+    #echo-ring{--c:${COLOUR};position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .25s ease}
+    #echo-ring.muted{--c:${MUTED_COLOUR}}
     #echo-ring.on{opacity:1}
     #echo-ring .band,#echo-ring .glow{position:absolute;inset:4px;border-radius:22px;box-sizing:border-box}
-    #echo-ring .band{border:5px solid transparent;background:linear-gradient(${COLOUR},${COLOUR}) border-box;
+    #echo-ring .band{border:5px solid transparent;background:linear-gradient(var(--c),var(--c)) border-box;
       -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
       mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)}
     #echo-ring .glow{box-shadow:inset 0 0 18px 2px ${COLOUR}80,0 0 6px ${COLOUR}66}
+    /* muted can stay on for hours: still, and a smaller glow than the voice states */
+    #echo-ring.muted .glow{box-shadow:inset 0 0 10px 1px ${MUTED_COLOUR}66}
     #echo-ring.listening .band,#echo-ring.listening .glow{animation:echo-breathe 1.2s ease-in-out infinite alternate}
     #echo-ring.processing .band{background:conic-gradient(from var(--echo-ring-a),${COLOUR}33,${COLOUR} 20%,${COLOUR}33 45%,${COLOUR} 70%,${COLOUR}33) border-box;
       animation:echo-spin 1.1s linear infinite}
@@ -55,19 +62,23 @@ if (!window.__echoRingLoaded) {
   ring.setAttribute("aria-hidden", "true");
   ring.innerHTML = '<div class="glow"></div><div class="band"></div>';
 
-  const satellite = () => {
+  const forScreen = (map) => {
     const path = location.pathname;
-    const key = Object.keys(SATELLITES).find((p) => path === p || path.startsWith(p + "/"));
-    return key ? SATELLITES[key] : null;
+    const key = Object.keys(map).find((p) => path === p || path.startsWith(p + "/"));
+    return key ? map[key] : null;
   };
-  const currentState = () => {
-    const forced = new URLSearchParams(location.search).get("echo_ring");
-    if (RING_STATES.includes(forced)) return forced;
+  const stateOf = (id) => {
     const ha = document.querySelector("home-assistant");
-    const id = satellite();
     const st = ha && ha.hass && id && ha.hass.states[id];
     return st ? st.state : null;
   };
+  const forced = () => new URLSearchParams(location.search).get("echo_ring");
+  const currentState = () => {
+    const f = forced();
+    if (RING_STATES.includes(f) || f === "muted") return f;
+    return stateOf(forScreen(SATELLITES));
+  };
+  const muted = () => stateOf(forScreen(MUTES)) === "on";
   const wallpanel = () => {
     const ha = document.querySelector("home-assistant");
     const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
@@ -93,13 +104,16 @@ if (!window.__echoRingLoaded) {
     const now = Date.now();
     const state = onEcho() ? currentState() : null;
     const active = RING_STATES.includes(state) ? state : null;
-    if (active && !shown && now - offSince >= REARM_MS) activeSince = now;
+    // a voice state wins; otherwise a muted microphone shows, with no screensaver hold
+    const show = active || (onEcho() && (state === "muted" || muted()) ? "muted" : null);
+    const voiceShown = RING_STATES.includes(shown) ? shown : null;
+    if (active && !voiceShown && now - offSince >= REARM_MS) activeSince = now;
     if (active && now - activeSince < HOLD_MS) holdScreensaver();
-    if (active === shown) return;
-    if (!active) offSince = now;
-    shown = active;
+    if (!active && voiceShown) offSince = now;
+    if (show === shown) return;
+    shown = show;
     if (!ring.isConnected) { document.head.appendChild(style); document.body.appendChild(ring); }
-    ring.className = active ? `on ${active}` : "";
+    ring.className = show ? `on ${show}` : "";
   };
   setInterval(tick, 150);
 }

@@ -359,6 +359,21 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     speak, sweep while the request is processed, hold steady during the answer, and fade
     when the satellite returns to `idle` in the recorder.
 
+  - **Muted ring** (2026-12-15). On 2026-12-15 the Echo's microphone was muted for six
+    hours with nothing on screen to say so, and the operator talked to a deaf Echo. While
+    VACA's mute switch (`switch.vaca_3b916c3cd_mute`, from the path → entity map `MUTES`)
+    is `on`, the same band shows in red (`#ff3b30`, the stock Echo's mic-off colour), still
+    and with a smaller glow than the voice states, because it can stay on for hours. Red
+    and not orange: the theme's own accent is amber, and an orange edge would read as
+    decoration. A voice state wins over it. Muted never holds the screensaver; the ring sits
+    above it, so the screensaver shows it too. **A new `echo-…` screen needs its line in
+    `MUTES` as well.** `?echo_ring=muted` forces it, and
+    `tests/render/test_echo_ring.py` (render workflow) checks the colour, that a voice state
+    wins, that muted does not hold the screensaver, and the hook, against a stand-in
+    `hass` in headless Chromium. That the switch follows the Echo's mute is seen in the
+    recorder (on 09:50–15:48 that day), not tested: press mute on the Echo and the red band
+    should appear within a second.
+
   - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
     else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
     (`lint.py` does not read these dashboards). Getting it wrong fails in two directions. A
