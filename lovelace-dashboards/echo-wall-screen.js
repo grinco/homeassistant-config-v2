@@ -102,10 +102,11 @@ if (!window.__echoRingLoaded) {
   let shown = null, activeSince = 0, offSince = 0;
   const tick = () => {
     const now = Date.now();
-    const state = onEcho() ? currentState() : null;
+    const echo = onEcho();
+    const state = echo ? currentState() : null;
     const active = RING_STATES.includes(state) ? state : null;
     // a voice state wins; otherwise a muted microphone shows, with no screensaver hold
-    const show = active || (onEcho() && (state === "muted" || muted()) ? "muted" : null);
+    const show = active || (echo && (state === "muted" || muted()) ? "muted" : null);
     const voiceShown = RING_STATES.includes(shown) ? shown : null;
     if (active && !voiceShown && now - offSince >= REARM_MS) activeSince = now;
     if (active && now - activeSince < HOLD_MS) holdScreensaver();
