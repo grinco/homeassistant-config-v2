@@ -103,7 +103,9 @@ Plan:
 ### 5.1 With a screen: rooted Echo Show and Echo Spot (LineageOS + VACA)
 
 The screen devices run LineageOS (Echo Show 5/8 via the XDA work; the first-generation Echo
-Spot via the EchoPortal fork) and the **View Assist Companion App**. VACA is a full Assist
+Spot via the unofficial LineageOS 18.1 build, after the amonet-rook bootrom unlock) and the
+**View Assist Companion App**. EchoPortal is not that route: it only shows a dashboard that a
+Windows PC feeds to the Spot, and it is no satellite (corrected 2026-12-15). VACA is a full Assist
 satellite with its own wake-word engine, a dashboard browser, a media player and device
 sensors, and each device picks its own pipeline. On these devices:
 
@@ -287,7 +289,10 @@ verified by hand and written down as such.
 ## 14. Unverified (to confirm before building on them)
 
 - VACA on the specific LineageOS builds in use: microWakeWord performance on the Echo Show 5
-  and the Echo Spot (first generation).
+  and the Echo Spot (first generation). Nobody has published VACA working on a Spot yet: the
+  kiosk build for it copies its microphone and echo-cancellation values from the Show 5
+  untuned, Bluetooth is broken, and it has 1 GB of RAM. Test the microphone before
+  relying on one.
 - Continued conversation on VACA satellites (documented for Home Assistant's own satellites).
 - That Home Assistant's pipeline fallback, for a satellite with none selected, is the
   preferred pipeline (§6 relies on it; tested in P2).
