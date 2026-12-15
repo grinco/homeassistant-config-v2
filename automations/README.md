@@ -266,8 +266,10 @@ Added 2026-11-23, each decision in one named `want`/`stuck` variable with cases 
   automation (`parent_id`) behind the change: a device or poll report undoing the OFF (2026-12-15,
   the office Govee desk lamp read back ON 26 s after MA's OFF and stayed on all evening). Members
   come from the group's `entity_id` attribute, because `expand()` of a Magic Areas group returns the
-  group itself; `wiring.py` renders that live. Accepted: a wall switch flipped within 60 s of the
-  clear, in a room still clear 90 s later, is switched off once.
+  group itself; `wiring.py` renders that live. 60 s is two polls of Govee local (its
+  `SCAN_INTERVAL` is 30 s). An HA restart cannot cause a retry: it cancels the 90 s `for:` countdown.
+  Accepted: a wall switch, a power restore, or a Zigbee button bound to a bulb that turns a light on
+  within 60 s of the clear, in a room still clear 90 s later, has that one light switched off once.
 
 Not covered by the cases: the waits, the actual commands, and notification delivery.
 ## `air-changes-decay.json`

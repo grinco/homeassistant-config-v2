@@ -1540,13 +1540,16 @@ def retry_members_resolve():
     member_expr = m.group(1)
     tpl = ("{%% for g in states.light | selectattr('entity_id', 'search', "
            "'^light\\.magic_areas_light_groups_.+_all_lights$') %%}"
-           "{%% set area = g.entity_id[31:-11] %%}"
+           "{%% set area = g.entity_id[31:-11] %%}{# 31 = len('light.magic_areas_light_groups_'), 11 = len('_all_lights') #}"
            "{{ g.entity_id }}={{ ((%s) | map(attribute='entity_id') | sort | join(',')) "
            "== ((g.attributes.entity_id or []) | sort | join(',')) }};{%% endfor %%}" % member_expr)
     out = harness.evaluate(tpl).strip()
     rows = [r for r in out.split(";") if r]
-    if not rows or any("=" not in r for r in rows):
+    if not rows:
+        return ["no Magic Areas all-lights group found to probe: the check would prove nothing"]
+    if any("=" not in r for r in rows):
         return ["the member probe did not render: %r" % out[:160]]
+    retry_members_resolve.probed = len(rows)
     return ["%s: the retry's member expression does not give the group's lights" % r.split("=")[0]
             for r in rows if r.split("=")[1] != "True"]
 
@@ -2384,7 +2387,8 @@ def main():
         print("  LIGHTS RETRY    %s" % p)
     if rm:
         return 1
-    print("  the OFF retry looks at every light in each room's all-lights group, not at the group")
+    print("  the OFF retry looks at every light in each room's all-lights group, not at the group (%d rooms)"
+          % retry_members_resolve.probed)
 
     refs, skipped = referenced()
     if not refs:
