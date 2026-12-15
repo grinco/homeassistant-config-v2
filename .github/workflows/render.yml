@@ -59,6 +59,8 @@ jobs:
         run: python3 tests/render/test_not_rendered.py
       - name: the Echo now-playing card bounds a failing cover
         run: python3 tests/render/test_echo_now_playing.py
+      - name: the Echo ring shows a muted microphone
+        run: python3 tests/render/test_echo_ring.py
       - name: build the synthetic house, and check it is complete
         run: |
           python3 tests/fixtures/synthetic.py "$RUNNER_TEMP/house"
