@@ -1521,6 +1521,36 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
+LIGHTS_RETRY_ID = "1792300000003"
+
+
+def retry_members_resolve():
+    """The OFF retry must look at each LIGHT, not at the room's Magic Areas group.
+
+    2026-12-15: it iterated expand('light.magic_areas_light_groups_<area>_all_lights'), and expand()
+    of a Magic Areas group returns the group itself, so a single lamp reversed by its poll was judged
+    by the group's last_changed. cases.py substitutes the member list, so only a live render sees
+    this. Renders the automation's own member expression for every area that has an all-lights group
+    and compares it with the group's entity_id attribute. Returns a list of problems.
+    """
+    exprs = harness.load_expressions(LIGHTS_RETRY_ID)
+    m = re.search(r"\{%\s*for s in (.+?)\s*%\}", exprs.get("stuck", ""))
+    if not m:
+        return ["the retry's 'stuck' expression has no `for s in ... %}` loop: the shape changed"]
+    member_expr = m.group(1)
+    tpl = ("{%% for g in states.light | selectattr('entity_id', 'search', "
+           "'^light\\.magic_areas_light_groups_.+_all_lights$') %%}"
+           "{%% set area = g.entity_id[31:-11] %%}"
+           "{{ g.entity_id }}={{ ((%s) | map(attribute='entity_id') | sort | join(',')) "
+           "== ((g.attributes.entity_id or []) | sort | join(',')) }};{%% endfor %%}" % member_expr)
+    out = harness.evaluate(tpl).strip()
+    rows = [r for r in out.split(";") if r]
+    if not rows or any("=" not in r for r in rows):
+        return ["the member probe did not render: %r" % out[:160]]
+    return ["%s: the retry's member expression does not give the group's lights" % r.split("=")[0]
+            for r in rows if r.split("=")[1] != "True"]
+
+
 def _ma_inputs(opts):
     """Every entity a Magic Areas entry names: included sensors and light-group members."""
     names = set(opts.get("include_entities") or [])
@@ -2348,6 +2378,13 @@ def main():
     if scald:
         return 1
     print("  every 65 C hot-water event is announced (no mixer): the shock, and the Wed/Sun cycle at 18:30 and its flush at 20:45")
+
+    rm = retry_members_resolve()
+    for p in rm:
+        print("  LIGHTS RETRY    %s" % p)
+    if rm:
+        return 1
+    print("  the OFF retry looks at every light in each room's all-lights group, not at the group")
 
     refs, skipped = referenced()
     if not refs:
