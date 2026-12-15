@@ -105,8 +105,17 @@ def main():
         if r["holds"] or r["stops"]:
             fails.append(f"after listening, muted still held the screensaver ({r['stops']} stops)")
 
+        # processing with mute on: one state token only, so the red never mixes into the spinner
+        r = case("processing", "on")
+        if cls(r) != ["on", "processing"]:
+            fails.append(f"mute on, satellite processing: ring class {r['cls']!r}, expected exactly 'on processing'")
+
+        # mute off while listening: the voice state stays, with no muted token
+        r = case("listening", "off")
+        if cls(r) != ["on", "listening"]:
+            fails.append(f"mute off, satellite listening: ring class {r['cls']!r}, expected exactly 'on listening'")
+
         # listening -> idle with mute off: no ring
-        case("listening", "off")
         r = case("idle", "off")
         if "on" in cls(r):
             fails.append(f"listening then idle, mute off: ring class {r['cls']!r}, expected no ring")
