@@ -3283,20 +3283,32 @@ HM = "2026-12-16 operator: the whole-house meter, from its first whole day"
 _DAY = "2026-12-15T00:00:00+01:00"
 
 
-def _hs(*rows, start="2026-12-14T23:00:00+00:00"):
-    return {"statistics": {"sensor.house": [dict(start=start if i == 0 else "later", change=c)
+_END = "2026-12-16T00:00:00+01:00"
+
+
+def _hs(*rows, start="2026-12-14T23:00:00+00:00", end="2026-12-15T23:00:00+00:00"):
+    n = len(rows)
+    return {"statistics": {"sensor.house": [dict(start=start if i == 0 else "later",
+                                                 end=end if i == n - 1 else "later", change=c)
                                             for i, c in enumerate(rows)]}}
 
 
 A(digest("the house day is the sum of its hours", "house", "1.25",
-         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, 0.75)), finding=HM))
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75)), finding=HM))
 A(digest("an hour with no change adds nothing to the house day", "house", "1.25",
-         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, None, 0.75)), finding=HM))
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, None, 0.75)), finding=HM))
 A(digest("a house meter that started after midnight gives no house day", "house", "0",
-         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, 0.75, start="2026-12-15T12:00:00+00:00")),
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75, start="2026-12-15T12:00:00+00:00")),
          finding=HM + "; the install day is partial"))
+A(digest("a house meter that went offline before midnight gives no house day", "house", "0",
+         dict(house_id="sensor.house", day=_DAY, day_end=_END,
+              hstats=_hs(0.5, 0.75, end="2026-12-15T08:00:00+00:00")),
+         finding="review 2026-12-16 F4: the tail of the day is missing, not the start"))
+A(digest("a meter that ran to midnight across a gap gives the day", "house", "1.25",
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75)),
+         finding="review 2026-12-16 F4: a gap mid-day is carried by the next hour's change"))
 A(digest("a house meter with no hours gives no house day", "house", "0",
-         dict(house_id="sensor.house", day=_DAY, hstats={"statistics": {}}), finding=HM))
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats={"statistics": {}}), finding=HM))
 
 
 # ---------------------------------------------------------------- morning briefing (issue #6, 2026-10-20)
@@ -4044,6 +4056,8 @@ A(eo("yesterday's house less the ACs", "16.27", finding="the ACs are already in 
 A(eo("a day of nothing but AC is zero", "0.0", t="'0.9'", finding="not counted twice"))
 A(eo("more AC than house never goes negative", "0.0", t="'1'", a="'2'", finding="a meter's day boundary"))
 A(eo("no house reading: no figure", "None", t="'0.0'", finding=HM + "; 0 is the digest's no-reading"))
+A(eo("a house day of 0.01 kWh is a reading", "0.01", t="'0.01'", a="'0.0'",
+     finding="review 2026-12-16 F3: the > 0 gate straddled from above"))
 A(eo("no house reading with no AC either: no figure", "None", t="'0.0'", a="'0.0'",
      finding=HM + "; never a zero day into the mean"))
 A(eo("no device meter reported: no figure", "None", n="'0'", finding="the AC share is then unknown"))

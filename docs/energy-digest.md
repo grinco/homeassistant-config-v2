@@ -27,8 +27,10 @@ booked as returned before that stays in the meter's counter, harmlessly, because
 - **Untracked use is now real**: the house meter less the device meters is the oven, the hob, the
   unmetered lights and outlets.
 - **The digest also reads the house day**, into `input_number.energy_yesterday_house`, from the
-  meter's hourly statistics. A day counts only if the meter covered it from midnight: the install
-  day, or a day the meter came back part-way, would read low as if it were whole. A day without a
+  meter's hourly statistics. A day counts only if its hours run from midnight to midnight: the
+  install day, or a day the meter dropped out before midnight and stayed out, would read low as if
+  it were whole (review 2026-12-16 F4). A gap inside the day is fine: the meter's counter keeps
+  running, so the next hour's change carries what the gap missed. A day without a
   reading writes **0**. No real day is zero, because the rack alone runs 24x7, so 0 means no reading.
   `house_id` in the digest must be the dashboard's grid meter (`wiring.py`).
 - **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (L1-L3, each
@@ -116,7 +118,7 @@ reports again, never a double count.
 
 | helper | |
 |---|---|
-| `input_number.energy_yesterday` | sum of every meter that reported, kWh |
+| `input_number.energy_yesterday` | sum of every meter that reported, kWh (the all-in class reads the house day instead since 2026-12-16) |
 | `input_number.energy_yesterday_ac` | the meters whose id ends `_ac_energy`, kWh |
 | `input_number.energy_yesterday_meters` | how many meters reported |
 | `input_number.energy_yesterday_house` | the house meter's day, kWh; 0 = no whole-day reading (since 2026-12-16) |

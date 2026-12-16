@@ -160,6 +160,9 @@ GRID_ID = "metered_grid_import"
 
 
 HOUSE_METER = "sensor.corridor_distribution_box_energy"
+# The made-up grid's reading at the cutover, 2026-12-16 14:00 (review 2026-12-16 F1): any other
+# literal means someone re-based it, which would book a jump on the dashboard.
+FROZEN_GRID_KWH = "411.4265"
 
 
 def grid_meters(prefs_path=ENERGY):
@@ -201,8 +204,9 @@ def grid_meters(prefs_path=ENERGY):
         if blocks[0].get("triggers") or blocks[0].get("trigger"):
             problems.append("sensor.%s still has triggers: it would count the device meters on top "
                             "of the house meter" % GRID_ID)
-        if not re.match(r"^\{\{ [0-9]+\.[0-9]+ \}\}$", str(sensor.get("state") or "").strip()):
-            problems.append("sensor.%s must hold a literal reading, not read any state" % GRID_ID)
+        if str(sensor.get("state") or "").strip() != "{{ %s }}" % FROZEN_GRID_KWH:
+            problems.append("sensor.%s must hold the cutover reading {{ %s }} and read no state"
+                            % (GRID_ID, FROZEN_GRID_KWH))
         if (sensor.get("state_class"), sensor.get("unit_of_measurement"),
                 sensor.get("device_class")) != ("total_increasing", "kWh", "energy"):
             problems.append("sensor.%s must stay total_increasing kWh energy, or its history "
