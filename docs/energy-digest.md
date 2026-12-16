@@ -122,7 +122,7 @@ reports again, never a double count.
 | `input_number.energy_yesterday` | sum of every meter that reported, kWh (the all-in class reads the house day instead since 2026-12-16) |
 | `input_number.energy_yesterday_ac` | the meters whose id ends `_ac_energy`, kWh |
 | `input_number.energy_yesterday_meters` | how many meters reported |
-| `input_number.energy_yesterday_house` | the house meter's day, kWh; -1 = no whole-day reading (since 2026-12-16) |
+| `input_number.energy_yesterday_house` | the house meter's day, kWh; -1 = no whole-day reading (since 2026-12-16). Read it through `sensor.energy_other_electricity_yesterday` or a `>= 0` / `above: -0.5` test, never averaged raw |
 
 - **One source per fact.** These are the long-term statistics the Energy dashboard itself
   draws, so the digest and the dashboard cannot disagree about a day. The meter list has to be

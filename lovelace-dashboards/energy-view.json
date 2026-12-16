@@ -104,7 +104,7 @@
       {
        "condition": "numeric_state",
        "entity": "input_number.energy_yesterday_house",
-       "above": 0
+       "above": -0.5
       }
      ]
     },
@@ -126,7 +126,7 @@
       {
        "condition": "numeric_state",
        "entity": "input_number.energy_yesterday_house",
-       "below": 0.01
+       "below": -0.5
       }
      ]
     },
