@@ -3275,6 +3275,29 @@ A(digest("a bucket with no change adds nothing", "total", "1.5",
 A(digest("a day with no data at all says zero meters", "reported", "0",
          dict(ids=_IDS, stats={"statistics": {}})))
 
+# 2026-12-16 (operator): a Shelly Pro 3EM in the distribution box meters the whole house. The digest
+# also reads its hourly statistics for yesterday. Only a day the meter covered from midnight counts:
+# the day it was installed, or a day it came back mid-way, would read low as if it were whole. A day
+# without a reading writes 0, which no real day can be (the rack alone runs 24x7).
+HM = "2026-12-16 operator: the whole-house meter, from its first whole day"
+_DAY = "2026-12-15T00:00:00+01:00"
+
+
+def _hs(*rows, start="2026-12-14T23:00:00+00:00"):
+    return {"statistics": {"sensor.house": [dict(start=start if i == 0 else "later", change=c)
+                                            for i, c in enumerate(rows)]}}
+
+
+A(digest("the house day is the sum of its hours", "house", "1.25",
+         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, 0.75)), finding=HM))
+A(digest("an hour with no change adds nothing to the house day", "house", "1.25",
+         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, None, 0.75)), finding=HM))
+A(digest("a house meter that started after midnight gives no house day", "house", "0",
+         dict(house_id="sensor.house", day=_DAY, hstats=_hs(0.5, 0.75, start="2026-12-15T12:00:00+00:00")),
+         finding=HM + "; the install day is partial"))
+A(digest("a house meter with no hours gives no house day", "house", "0",
+         dict(house_id="sensor.house", day=_DAY, hstats={"statistics": {}}), finding=HM))
+
 
 # ---------------------------------------------------------------- morning briefing (issue #6, 2026-10-20)
 # One message assembled from the roll-ups the house already has. It READS them and derives
@@ -4007,20 +4030,25 @@ A(en("no annual figure: not enough data", EK, "not enough data", {EK_E: "'unknow
 # other than the ACs (already in the heating figure), annualised from a 28-day time-weighted mean of
 # the daily digest. There is no whole-house meter: unmetered loads are still missing, so it is a floor.
 EO = "Energy other electricity yesterday"
-EO_T, EO_A, EO_N = ("states('input_number.energy_yesterday')", "states('input_number.energy_yesterday_ac')",
+EO_T, EO_A, EO_N = ("states('input_number.energy_yesterday_house')", "states('input_number.energy_yesterday_ac')",
                     "states('input_number.energy_yesterday_meters')")
+# 2026-12-16: the house meter replaces the device total here, so unmetered loads (oven, lights)
+# are no longer missing. A house day of 0 is no reading, never a day of zero use.
 
 
 def eo(name, expect, t="'17.17'", a="'0.9'", n="'17'", finding=""):
     return en(name, EO, expect, {EO_T: t, EO_A: a, EO_N: n}, finding)
 
 
-A(eo("yesterday's devices less the ACs", "16.27", finding="the ACs are already in the heating figure"))
+A(eo("yesterday's house less the ACs", "16.27", finding="the ACs are already in the heating figure"))
 A(eo("a day of nothing but AC is zero", "0.0", t="'0.9'", finding="not counted twice"))
-A(eo("more AC than total never goes negative", "0.0", t="'1'", a="'2'", finding="a digest with a meter missing"))
-A(eo("no meter reported: no figure", "None", n="'0'", finding="a failed digest is not a day of zero use"))
+A(eo("more AC than house never goes negative", "0.0", t="'1'", a="'2'", finding="a meter's day boundary"))
+A(eo("no house reading: no figure", "None", t="'0.0'", finding=HM + "; 0 is the digest's no-reading"))
+A(eo("no house reading with no AC either: no figure", "None", t="'0.0'", a="'0.0'",
+     finding=HM + "; never a zero day into the mean"))
+A(eo("no device meter reported: no figure", "None", n="'0'", finding="the AC share is then unknown"))
 A(eo("an unreadable AC share: no figure", "None", a="'unknown'", finding="would count the ACs twice"))
-A(eo("an unreadable total: no figure", "None", t="'unavailable'", finding="review #105 F5: not a day of zero"))
+A(eo("an unreadable house day: no figure", "None", t="'unavailable'", finding="review #105 F5: not a day of zero"))
 
 EI = "Energy all in per m2 year"
 EI_M = "states('sensor.energy_other_electricity_daily_mean')"

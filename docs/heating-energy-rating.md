@@ -146,7 +146,7 @@ before free heat. Subtracting ~6 MWh of appliance electricity, plus people and s
 12–13 MWh measured.
 
 ```
-other_day = max(0, energy_yesterday − energy_yesterday_ac)      sensor.energy_other_electricity_yesterday
+other_day = max(0, energy_yesterday_house − energy_yesterday_ac)  sensor.energy_other_electricity_yesterday
 m         = 28-day time-weighted mean of other_day (average_step) sensor.energy_other_electricity_daily_mean
 all_in    = e + m · 365 / 164.41                                 sensor.energy_all_in_per_m2_year
 ```
@@ -157,13 +157,19 @@ a zero day. `all_in` waits until the mean covers 7 of its 28 days (`age_coverage
 day of a bench run is not a year. The 28-day helper started empty on 2026-12-05, so `all_in` first
 shows a figure around 2026-12-12. On 2026-12-05 the estimate was 76 + 16.3 · 365 / 164.41 ≈ 112, class C.
 
-**A floor, for now.** There is no whole-house meter, so `energy_yesterday` covers the metered devices
-only, and unmetered loads (lights, oven) are missing. The operator is installing a house meter in
-the week of 2026-12-07. Then only `other_day` changes, to the house meter's day less the ACs, and
-the mean, `all_in` and the class read it unchanged. For the 28 days after the swap the mean blends the
-two regimes (devices only, then the whole house) and reads low; that is accepted, not fixed. The AC
-meters sit inside the house meter, so subtracting them stays right. Summer appliance use is assumed
-equal to December's; the electricity is delivered energy, on the 2007 basis like the gas.
+**The house meter (2026-12-16).** Until then `energy_yesterday` covered the metered devices only,
+so unmetered loads (lights, oven) were missing and the figure was a floor. A Shelly Pro 3EM in the
+distribution box now meters the whole house. `other_day` reads `input_number.energy_yesterday_house`
+(the house day, written by the digest) less the ACs. The mean, `all_in` and the class read it
+unchanged. A house day of 0 means no whole-day reading, and gives no figure, not a zero day: the
+statistics helper then keeps its last sample. The first house day is 2026-12-17; the install day is
+partial and is skipped.
+
+For the 28 days after the swap the mean blends the two regimes (devices only, then the whole house)
+and reads low. That is accepted, not fixed (review #105 F2): the blend washes out by about
+2027-01-14, and clearing the helper instead would hide the all-in class for a week. The AC meters
+sit inside the house meter, so subtracting them stays right. Summer appliance use is assumed equal
+to December's; the electricity is delivered energy, on the 2007 basis like the gas.
 
 Accepted (review #105 F1): the digest writes the total before the AC share, so for a moment
 `other_day` is the new total less the old share, and the statistics helper samples it. `average_step`

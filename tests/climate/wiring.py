@@ -159,14 +159,19 @@ DIGEST_ID = "1792100000001"
 GRID_ID = "metered_grid_import"
 
 
-def grid_meters(prefs_path=ENERGY):
-    """sensor.metered_grid_import sums exactly the Energy dashboard's meters, and is its grid.
+HOUSE_METER = "sensor.corridor_distribution_box_energy"
 
-    There is no mains meter; the grid import is made up from the device meters
-    (docs/energy-digest.md). Its trigger list is a copy of the dashboard's device list,
-    so a meter added to one and not the other makes the dashboard's balance wrong
-    silently: a missing meter shows as negative untracked use, an extra one as phantom
-    use. Returns (missing, extra, problem) where problem names a wiring error or is None.
+
+def grid_meters(prefs_path=ENERGY):
+    """The Energy dashboard's grid is the house meter, plus the frozen made-up grid before it.
+
+    From 2026-12-16 a Shelly Pro 3EM in the distribution box meters the whole house
+    (docs/energy-digest.md). Before that the grid was sensor.metered_grid_import, a sum of the
+    device meters. It stays a second grid source so the days before the meter still balance,
+    and it must be FROZEN: a literal state, no trigger. Still counting, it would add the device
+    meters to the house meter that already holds them. The digest must read the same house
+    meter, or the all-in class reads a different house from the dashboard.
+    Returns a list of problems, empty when the wiring is right.
     """
     import io
     import json
@@ -178,39 +183,34 @@ def grid_meters(prefs_path=ENERGY):
     Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
     with io.open(prefs_path, encoding="utf-8") as fh:
         prefs = json.load(fh)["data"]
-    want = [d["stat_consumption"] for d in prefs.get("device_consumption") or []
-            if not d.get("included_in_stat")]
+    problems = []
+    grids = sorted(g.get("stat_energy_from") or "" for g in prefs.get("energy_sources") or []
+                   if g.get("type") == "grid")
+    if grids != sorted([HOUSE_METER, "sensor." + GRID_ID]):
+        problems.append("the Energy dashboard's grid must be %s and the frozen sensor.%s, found %s"
+                        % (HOUSE_METER, GRID_ID, grids))
     cfg = os.path.join(os.path.dirname(harness.AUTOMATIONS), "configuration.yaml")
     with io.open(cfg, encoding="utf-8") as fh:
         conf = yaml.load(fh, Loader=Loader) or {}
-    blocks = conf.get("template") or []
-    block = next((b for b in blocks for s in b.get("sensor") or []
-                  if s.get("unique_id") == GRID_ID), None)
-    if block is None:
-        return want, [], "no template sensor with unique_id %s in configuration.yaml" % GRID_ID
-    ids = []
-    for t in block.get("triggers") or block.get("trigger") or []:
-        e = t.get("entity_id") or []
-        ids += [e] if isinstance(e, str) else e
-    grids = [s for s in prefs.get("energy_sources") or [] if s.get("type") == "grid"]
-    problem = None
-    sensor = next(s for s in block["sensor"] if s.get("unique_id") == GRID_ID)
-    body = (sensor.get("state") or "") + json.dumps(sensor.get("attributes") or {})
-    repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
-                        "custom_templates", "metered_total.jinja")
-    live = os.path.join(os.path.dirname(cfg), "custom_templates", "metered_total.jinja")
-    if [g.get("stat_energy_from") for g in grids] != ["sensor." + GRID_ID]:
-        problem = ("the Energy dashboard's grid must be exactly sensor.%s, found %s"
-                   % (GRID_ID, [g.get("stat_energy_from") for g in grids]))
-    elif (sensor.get("state_class"), sensor.get("unit_of_measurement"),
-          sensor.get("device_class")) != ("total_increasing", "kWh", "energy"):
-        problem = "the sensor must be total_increasing, kWh, energy"
-    elif body.count("metered_step(") != 2:
-        problem = "state and the 'last' attribute must both be computed by metered_step"
-    elif not os.path.exists(live) or io.open(repo, encoding="utf-8").read() != io.open(
-            live, encoding="utf-8").read():
-        problem = "custom_templates/metered_total.jinja differs from the deployed copy"
-    return sorted(set(want) - set(ids)), sorted(set(ids) - set(want)), problem
+    blocks = [b for b in conf.get("template") or [] for s in b.get("sensor") or []
+              if s.get("unique_id") == GRID_ID]
+    if len(blocks) != 1:
+        problems.append("expected one template sensor with unique_id %s, found %d" % (GRID_ID, len(blocks)))
+    else:
+        sensor = next(s for s in blocks[0]["sensor"] if s.get("unique_id") == GRID_ID)
+        if blocks[0].get("triggers") or blocks[0].get("trigger"):
+            problems.append("sensor.%s still has triggers: it would count the device meters on top "
+                            "of the house meter" % GRID_ID)
+        if not re.match(r"^\{\{ [0-9]+\.[0-9]+ \}\}$", str(sensor.get("state") or "").strip()):
+            problems.append("sensor.%s must hold a literal reading, not read any state" % GRID_ID)
+        if (sensor.get("state_class"), sensor.get("unit_of_measurement"),
+                sensor.get("device_class")) != ("total_increasing", "kWh", "energy"):
+            problems.append("sensor.%s must stay total_increasing kWh energy, or its history "
+                            "leaves the dashboard" % GRID_ID)
+    house = harness.load_expressions(DIGEST_ID).get("house_id")
+    if house is None or house.strip() != HOUSE_METER:
+        problems.append("the digest's house_id is %r, not the grid's %s" % (house, HOUSE_METER))
+    return problems
 
 
 # 2026-12-12 (v6.10): each copy names its own AC; the AC-aware VOC limit reads it.
@@ -2133,18 +2133,13 @@ def main():
         return 1
     print("  the energy digest sums exactly the Energy dashboard's meters")
 
-    missing, extra, problem = grid_meters()
-    for m in missing:
-        print("  GRID MISSES    %s is on the Energy dashboard but not in the metered grid" % m)
-    for m in extra:
-        print("  GRID EXTRA     %s is in the metered grid but not on the Energy dashboard" % m)
-    if problem:
-        print("  GRID WIRING    %s" % problem)
-    if missing or extra or problem:
-        print("\nsensor.%s must sum exactly the Energy dashboard's meters and be its grid."
-              % GRID_ID)
+    problems = grid_meters()
+    for p in problems:
+        print("  GRID WIRING    %s" % p)
+    if problems:
+        print("\nThe Energy dashboard's grid is the house meter, and the made-up grid is frozen.")
         return 1
-    print("  the metered grid sums exactly the Energy dashboard's meters and is its grid")
+    print("  the grid is the house meter; the made-up grid is frozen for the days before it")
 
     unlisted, gone = sockets_on_energy()
     for m in unlisted:

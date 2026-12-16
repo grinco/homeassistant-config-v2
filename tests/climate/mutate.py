@@ -411,6 +411,11 @@ BUGS = [
   lambda t: t.replace(" and r[0].change is number", ""), "1792100000001"),
  ("energy: only the first meter is summed", "expr2", "total",
   lambda t: t.replace("{% for id in ids %}", "{% for id in ids[:1] %}"), "1792100000001"),
+ # 2026-12-16: the whole-house meter's day.
+ ("energy: a partial house day counts as whole", "expr2", "house",
+  lambda t: t.replace(" and as_datetime(r[0].start | string) == as_datetime(day)", ""), "1792100000001"),
+ ("energy: a null house hour breaks the house day", "expr2", "house",
+  lambda t: t.replace(" | select('number')", ""), "1792100000001"),
  # Issue #7: the front door while away.
  ("front door: the panel's own Away alarm is doubled", "expr2", "tell",
   lambda t: t.replace(" and states('alarm_control_panel.evo192_partition_paradox_alarm') not in ['armed_away', 'triggered', 'pending', 'arming']", ""), "1792000000001"),
@@ -840,6 +845,8 @@ BUGS = [
   lambda t: t.replace("t | float - a | float", "t | float")),
  ("energy: all-in takes a failed digest as a day of zero", "sensor", "Energy other electricity yesterday",
   lambda t: t.replace(" and states('input_number.energy_yesterday_meters') | float(0) > 0", "")),
+ ("energy: all-in takes a missing house day as a day of zero", "sensor", "Energy other electricity yesterday",
+  lambda t: t.replace(" and t | float > 0", "")),
  ("energy: all-in annualises a single day", "sensor", "Energy all in per m2 year",
   lambda t: t.replace("cov | float >= 0.25", "cov | float >= 0")),
  ("energy: all-in leaves the electricity out", "sensor", "Energy all in per m2 year",

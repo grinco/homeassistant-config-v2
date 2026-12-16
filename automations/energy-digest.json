@@ -1,7 +1,7 @@
 {
  "id": "1792100000001",
  "alias": "Energy — yesterday's digest",
- "description": "Issue #8 (2026-10-20). Just after midnight, sums yesterday's consumption over the Energy dashboard's device list (the same long-term statistics it draws; there is no whole-house meter) into input_number.energy_yesterday, the AC share into energy_yesterday_ac, and how many meters reported into energy_yesterday_meters. Also at Home Assistant start, so a restart over 00:10 does not leave the day before yesterday's figures standing (it recomputes the same day; review 2026-10-20). A bucket with no change counts as offline. Read-only: it writes three helpers and nothing else. `ids` must equal the Energy dashboard's device_consumption list (tests/climate/wiring.py checks). No anomaly flag: ten days of history did not support one (docs/energy-digest.md).",
+ "description": "Issue #8 (2026-10-20). Just after midnight, sums yesterday's consumption over the Energy dashboard's device list (the same long-term statistics it draws) into input_number.energy_yesterday, the AC share into energy_yesterday_ac, and how many meters reported into energy_yesterday_meters. Also at Home Assistant start, so a restart over 00:10 does not leave the day before yesterday's figures standing (it recomputes the same day; review 2026-10-20). A bucket with no change counts as offline. Read-only: it writes three helpers and nothing else. `ids` must equal the Energy dashboard's device_consumption list (tests/climate/wiring.py checks). No anomaly flag: ten days of history did not support one (docs/energy-digest.md). 2026-12-16: also the whole-house meter (Shelly Pro 3EM, the dashboard's grid) into input_number.energy_yesterday_house, from its hourly statistics, and only for a day it covered from midnight; otherwise 0, which means no reading. house_id must be the dashboard's grid meter (wiring.py).",
  "triggers": [
   {
    "trigger": "time",
@@ -35,14 +35,16 @@
      "sensor.bedroom_dual_switch_energy",
      "sensor.media_corner_energy",
      "sensor.xmas_lights_energy"
-    ]
+    ],
+    "house_id": "sensor.corridor_distribution_box_energy",
+    "day": "{{ (today_at() - timedelta(days=1)).isoformat() }}"
    }
   },
   {
    "action": "recorder.get_statistics",
    "data": {
     "statistic_ids": "{{ ids }}",
-    "start_time": "{{ (today_at() - timedelta(days=1)).isoformat() }}",
+    "start_time": "{{ day }}",
     "end_time": "{{ (today_at() - timedelta(minutes=1)).isoformat() }}",
     "period": "day",
     "types": [
@@ -52,10 +54,26 @@
    "response_variable": "stats"
   },
   {
+   "action": "recorder.get_statistics",
+   "data": {
+    "statistic_ids": [
+     "{{ house_id }}"
+    ],
+    "start_time": "{{ day }}",
+    "end_time": "{{ (today_at() - timedelta(minutes=1)).isoformat() }}",
+    "period": "hour",
+    "types": [
+     "change"
+    ]
+   },
+   "response_variable": "hstats"
+  },
+  {
    "variables": {
     "total": "{% set ns = namespace(t=0) %}{% for id in ids %}{% set r = stats.statistics.get(id, []) %}{% if r and r[0].change is number %}{% set ns.t = ns.t + r[0].change %}{% endif %}{% endfor %}{{ ns.t | round(2) }}",
     "ac": "{% set ns = namespace(t=0) %}{% for id in ids | select('search', '_ac_energy$') %}{% set r = stats.statistics.get(id, []) %}{% if r and r[0].change is number %}{% set ns.t = ns.t + r[0].change %}{% endif %}{% endfor %}{{ ns.t | round(2) }}",
-    "reported": "{% set ns = namespace(n=0) %}{% for id in ids %}{% set r = stats.statistics.get(id, []) %}{% if r and r[0].change is number %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}{{ ns.n }}"
+    "reported": "{% set ns = namespace(n=0) %}{% for id in ids %}{% set r = stats.statistics.get(id, []) %}{% if r and r[0].change is number %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}{{ ns.n }}",
+    "house": "{% set r = hstats.statistics.get(house_id, []) %}{% if r and as_datetime(r[0].start | string) == as_datetime(day) %}{{ (r | map(attribute='change') | select('number') | sum) | round(2) }}{% else %}0{% endif %}"
    }
   },
   {
@@ -83,6 +101,15 @@
    },
    "data": {
     "value": "{{ reported }}"
+   }
+  },
+  {
+   "action": "input_number.set_value",
+   "target": {
+    "entity_id": "input_number.energy_yesterday_house"
+   },
+   "data": {
+    "value": "{{ house }}"
    }
   }
  ],

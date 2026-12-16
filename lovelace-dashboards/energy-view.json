@@ -15,6 +15,100 @@
      "icon": "mdi:speedometer"
     },
     {
+     "type": "custom:mini-graph-card",
+     "entities": [
+      {
+       "entity": "sensor.corridor_distribution_box_power",
+       "name": "Whole house",
+       "color": "#d08a2e"
+      }
+     ],
+     "icon": "mdi:home-lightning-bolt",
+     "hours_to_show": 24,
+     "points_per_hour": 4,
+     "line_width": 2,
+     "height": 140,
+     "lower_bound": 0,
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": true,
+      "labels": true,
+      "legend": false,
+      "fill": "fade",
+      "extrema": true
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "decimals": 0
+    },
+    {
+     "type": "custom:mini-graph-card",
+     "name": "By phase",
+     "entities": [
+      {
+       "entity": "sensor.corridor_phase_a_power",
+       "name": "L1",
+       "color": "#8d6e63",
+       "show_legend_state": true
+      },
+      {
+       "entity": "sensor.corridor_phase_b_power",
+       "name": "L2",
+       "color": "#546e7a",
+       "show_legend_state": true
+      },
+      {
+       "entity": "sensor.corridor_phase_c_power",
+       "name": "L3",
+       "color": "#26a69a",
+       "show_legend_state": true
+      }
+     ],
+     "icon": "mdi:sine-wave",
+     "hours_to_show": 24,
+     "points_per_hour": 4,
+     "line_width": 2,
+     "height": 120,
+     "show": {
+      "name": true,
+      "icon": true,
+      "state": false,
+      "labels": true,
+      "legend": true,
+      "fill": false,
+      "extrema": false
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": "auto"
+     },
+     "lower_bound": 0,
+     "decimals": 0
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_stat",
+     "entity": "input_number.energy_yesterday_house",
+     "name": "House yesterday",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "visibility": [
+      {
+       "condition": "numeric_state",
+       "entity": "input_number.energy_yesterday_house",
+       "above": 0
+      }
+     ]
+    },
+    {
      "type": "custom:button-card",
      "template": "vg_stat",
      "entity": "input_number.energy_yesterday",
@@ -28,6 +122,11 @@
        "condition": "numeric_state",
        "entity": "input_number.energy_yesterday_meters",
        "above": 0
+      },
+      {
+       "condition": "numeric_state",
+       "entity": "input_number.energy_yesterday_house",
+       "below": 0.01
       }
      ]
     },
@@ -591,7 +690,7 @@
     {
      "type": "markdown",
      "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n**All-in**: the same class with the other metered electricity added. Appliances heat the flat too, and that heat saves gas the class alone does not see. Shows once a week of electricity is averaged.\n\n</details>",
+     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n**All-in**: the same class with the house's other electricity added (the whole-house meter, less the air conditioners). Appliances heat the flat too, and that heat saves gas the class alone does not see. Shows once a week of electricity is averaged.\n\n</details>",
      "grid_options": {
       "columns": "full"
      }
