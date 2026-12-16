@@ -1603,9 +1603,9 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 
 
 
-# Lights presence must switch on, with the Magic Areas states they must light in (design:
-# docs/presence-lighting.md, the area table). A group with no states is a deliberate pattern
-# elsewhere ("presence never switches the ceiling light on"), so this is a list, not a rule.
+# Lights presence must switch on, with the Magic Areas states they must light in. Source:
+# docs/presence-lighting.md, the area table and "The FP2 replaced; Office Main had stopped switching
+# on". Groups with no states are deliberate elsewhere (see that section), so this is a list, not a rule.
 PRESENCE_LIT = {"light.office_main": ("occupied", "extended")}
 
 
@@ -1614,8 +1614,9 @@ def ma_groups_have_states(entries=None, expect=None):
 
     2026-12-16: the office's overhead group held Office Main with `overhead_lights_states: []` from
     at least 2026-11-30, against docs/presence-lighting.md (occupied + extended). Magic Areas then only ever switched the
-    light off with the area, and nothing reported it. Read from the LIVE config entries.
-    Returns a list of problems.
+    light off with the area, and nothing reported it. States are pooled per LIGHT across the
+    categories it sits in: Magic Areas switches the light on if any of its groups lights in the
+    current state. Read from the LIVE config entries. Returns a list of problems.
     """
     import io
     import json
@@ -1638,9 +1639,12 @@ def ma_groups_have_states(entries=None, expect=None):
     for light, states in sorted(expect.items()):
         if light not in found:
             problems.append("%s is in no Magic Areas light group" % light)
+        elif not found[light]:
+            problems.append("%s is in a Magic Areas group with NO states, so presence never "
+                            "switches it on; PRESENCE_LIT says %s" % (light, list(states)))
         elif not set(states) <= found[light]:
-            problems.append("%s lights in %s, PRESENCE_LIT says %s"
-                            % (light, sorted(found[light]) or "no state", list(states)))
+            problems.append("%s lights only in %s, PRESENCE_LIT says %s"
+                            % (light, sorted(found[light]), list(states)))
     return problems
 
 
@@ -1652,12 +1656,13 @@ def ma_groups_have_states_selftest():
                      "overhead_lights": list(lights), "overhead_lights_states": states}}}}]
     want = {"light.x": ("occupied", "extended")}
     out = []
-    if not ma_groups_have_states(entry([]), want):
-        out.append("a presence-lit light with no states was not flagged")
-    if not ma_groups_have_states(entry(["occupied"]), want):
-        out.append("a missing 'extended' was not flagged")
-    if not ma_groups_have_states(entry(["occupied", "extended"], lights=()), want):
-        out.append("a light in no group was not flagged")
+    if "NO states" not in " ".join(ma_groups_have_states(entry([]), want)):
+        out.append("a presence-lit light in a group with no states was not flagged as such")
+    if "lights only in" not in " ".join(ma_groups_have_states(entry(["occupied"]), want)):
+        out.append("a missing 'extended' was not flagged as such")
+    if "in no Magic Areas light group" not in " ".join(
+            ma_groups_have_states(entry(["occupied", "extended"], lights=()), want)):
+        out.append("a light in no group was not flagged as such")
     if ma_groups_have_states(entry(["occupied", "extended"]), want):
         out.append("the designed shape was flagged")
     return out
