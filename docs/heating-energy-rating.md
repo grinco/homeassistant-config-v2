@@ -171,7 +171,11 @@ and reads low. That is accepted, not fixed (review #105 F2): the blend washes ou
 sit inside the house meter, so subtracting them stays right. Summer appliance use is assumed equal
 to December's; the electricity is delivered energy, on the 2007 basis like the gas.
 
-Accepted (review #105 F1, and since 2026-12-16 the house day the same way): the digest writes the total before the AC share, so for a moment
+Accepted (review 2026-12-16 #3 F3): the figure still needs a device meter to have reported, because
+the AC share comes from the device meters; with none reporting it reads 0 and the ACs would be counted
+inside the house day. On such a day the all-in class runs on the mean's last sample, not on a gap.
+
+Accepted (review #105 F1; since 2026-12-16 the house day is written the same way): the digest writes the total before the AC share, so for a moment
 `other_day` is the new total less the old share, and the statistics helper samples it. `average_step`
 weights a sample by how long it holds, and it holds for milliseconds. Only a restart between those two
 writes would give it weight.

@@ -4045,7 +4045,7 @@ EO = "Energy other electricity yesterday"
 EO_T, EO_A, EO_N = ("states('input_number.energy_yesterday_house')", "states('input_number.energy_yesterday_ac')",
                     "states('input_number.energy_yesterday_meters')")
 # 2026-12-16: the house meter replaces the device total here, so unmetered loads (oven, lights)
-# are no longer missing. A house day of 0 is no reading, never a day of zero use.
+# are no longer missing. A house day below 0 (-1) is no reading; a measured 0 is a day.
 
 
 def eo(name, expect, t="'17.17'", a="'0.9'", n="'17'", finding=""):

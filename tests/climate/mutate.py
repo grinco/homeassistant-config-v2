@@ -416,6 +416,8 @@ BUGS = [
   lambda t: t.replace(" and as_datetime(r[0].start | string) == as_datetime(day)", ""), "1792100000001"),
  ("energy: a house day missing its tail counts as whole", "expr2", "house",
   lambda t: t.replace(" and as_datetime(r[-1].end | string) == as_datetime(day_end)", ""), "1792100000001"),
+ ("energy: a missing house day reads as a day of zero", "expr2", "house",
+  lambda t: t.replace("{% else %}-1{% endif %}", "{% else %}0{% endif %}"), "1792100000001"),
  ("energy: a null house hour breaks the house day", "expr2", "house",
   lambda t: t.replace(" | select('number')", ""), "1792100000001"),
  # Issue #7: the front door while away.
