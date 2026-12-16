@@ -449,7 +449,8 @@ confusing, so the empty Tado-created `office` area was removed and the guest-roo
 *name*, so every `*_guest_room_*` Magic Areas id was replaced by an `*_office_*` one: four automations
 and the Alexa allow-list were repointed, and `tests/climate/wiring.py` now fails when an automation or
 the allow-list names a Magic Areas entity that does not exist. Device-based ids such as the FP2's
-`sensor.guest_room_office_fp2_*` keep their old names.
+`sensor.guest_room_office_fp2_*` kept their old names until the FP2 was replaced on 2026-12-16
+(below); the new one's ids are `*.office_office_fp2_*`.
 
 An Aqara FP2 went into the office, which is also the guest room. It is wired like the living room,
 with two choices of the operator's:
@@ -466,7 +467,7 @@ with two choices of the operator's:
 
   ```jinja
   {% set t = states('input_number.lighting_indoor_dark_below_lux') %}
-  {% set raw = states('sensor.guest_room_office_fp2_light_sensor_light_level') %}
+  {% set raw = states('sensor.office_office_fp2_light_sensor_light_level') %}
   {% set low = (t | float) if is_number(t) and (t | float) > 0 else 150.0 %}
   {% if not is_number(raw) %}{{ is_state('binary_sensor.lighting_daylight','on') }}
   {% elif (raw | float) > 2 * low %}{{ True }}
@@ -577,6 +578,32 @@ sit in no category group and follow `automation.office_desk_lamps_follow_their_d
   still turns the lamps off with the rest when the whole office clears, when light control is on.
 
 Actuation only, so no suite case; the map was checked against live state with `ha_eval_template`.
+
+### The FP2 replaced; Office Main had stopped switching on (2026-12-16)
+
+"The office lights did not come on when I came in." Three causes, found together:
+
+- **The office never emptied.** From 2026-12-12 the old FP2's zones reached Home Assistant
+  unreliably through HomeKit. The desk zone never reported. The "general" zone stuck `on` for over
+  three hours. Magic Areas lights only on an empty-to-occupied edge, so there was none. The
+  operator replaced the sensor with a new FP2 with four zones: the whole room (`_1`), the operator's
+  desk (`_2`), the second desk (`_3`) and the bed (`_4`), all `binary_sensor.office_office_fp2_presence_sensor_N`.
+  Magic Areas picks them up from the area by itself. The desk automation now follows `_2`, the
+  brightness template reads `sensor.office_office_fp2_light_sensor_light_level` (named "FP2 lx"
+  for the room page, C38), and the leak meter counts the new FP2's Powercalc energy.
+- **Office Main had no states.** Its overhead group held the light with `overhead_lights_states: []`
+  from at least 2026-11-30, against this design (occupied + extended), so Magic Areas only ever
+  switched it off with the room. Restored. A group with no states is a deliberate pattern in other
+  rooms ("presence never switches the ceiling light on"), so `wiring.py` does not forbid it in
+  general: `PRESENCE_LIT` lists the lights presence must switch on, with their states, and
+  `ma_groups_have_states` fails when one is missing. A light belongs in `PRESENCE_LIT` when the area
+table above says presence switches it on; add it when a room gets presence lighting.
+- **The office reloaded every few minutes.** The print server announces over mDNS on several
+  networks, each time with a different address, and each announcement reloaded the printer's IPP
+  entry. The printer's device sat in the office area; each reload updated the device registry, and
+  Magic Areas' `reload_on_registry_change` reloaded the office (about 500 times in three days,
+  each one making the light groups briefly unavailable). The operator disabled the IPP entry; nothing
+  in Home Assistant used it. Re-enabling it brings the reloads back unless the device leaves the area.
 
 ## Sleeping here: presence lighting pauses (2026-11-27)
 
