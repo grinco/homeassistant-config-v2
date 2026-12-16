@@ -1752,7 +1752,7 @@ _hw("False", "unknown", "30", "on", out="false",
 # room just under the slider at dusk lights itself bright, switches its lamps off, and loops.
 # A dead FP2 defers to the outdoor daylight sensor.
 OF_B = "Lighting office bright"
-OF_LUX = "states('sensor.guest_room_office_fp2_light_sensor_light_level')"
+OF_LUX = "states('sensor.office_office_fp2_light_sensor_light_level')"
 OF_SL = "states('input_number.lighting_office_dark_below_lux')"
 
 

@@ -189,7 +189,10 @@
        "occupancy",
        "state"
       ],
-      "overhead_lights_states": [],
+      "overhead_lights_states": [
+       "occupied",
+       "extended"
+      ],
       "sleep_lights": [],
       "sleep_lights_act_on": [
        "occupancy",

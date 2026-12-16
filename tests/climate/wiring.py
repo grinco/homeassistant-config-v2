@@ -1602,6 +1602,66 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
+
+# Lights presence must switch on, with the Magic Areas states they must light in (design:
+# docs/presence-lighting.md, the area table). A group with no states is a deliberate pattern
+# elsewhere ("presence never switches the ceiling light on"), so this is a list, not a rule.
+PRESENCE_LIT = {"light.office_main": ("occupied", "extended")}
+
+
+def ma_groups_have_states(entries=None, expect=None):
+    """Each light in PRESENCE_LIT sits in a Magic Areas category group that lights in its states.
+
+    2026-12-16: the office's overhead group held Office Main with overhead_lights_states [] from at
+    least 30.11, against the design (occupied + extended). Magic Areas then only ever switched the
+    light off with the area, and nothing reported it. Read from the LIVE config entries.
+    Returns a list of problems.
+    """
+    import io
+    import json
+    expect = PRESENCE_LIT if expect is None else expect
+    if entries is None:
+        try:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+        except (OSError, ValueError, KeyError) as exc:
+            return ["cannot read the live config entries: %s" % exc]
+    found = {}
+    for e in entries:
+        if e.get("domain") != "magic_areas":
+            continue
+        groups = ((e.get("options") or {}).get("features") or {}).get("light_groups") or {}
+        for cat in MA_CATEGORIES:
+            for light in groups.get(cat) or []:
+                found.setdefault(light, set()).update(groups.get(cat + "_states") or [])
+    problems = []
+    for light, states in sorted(expect.items()):
+        if light not in found:
+            problems.append("%s is in no Magic Areas light group" % light)
+        elif not set(states) <= found[light]:
+            problems.append("%s lights in %s, the design says %s"
+                            % (light, sorted(found[light]) or "no state", list(states)))
+    return problems
+
+
+def ma_groups_have_states_selftest():
+    """The check must flag a missing state and a missing light, and pass the designed shape."""
+    def entry(states, lights=("light.x",)):
+        return [{"domain": "magic_areas", "entry_id": "t", "title": "T",
+                 "options": {"features": {"light_groups": {
+                     "overhead_lights": list(lights), "overhead_lights_states": states}}}}]
+    want = {"light.x": ("occupied", "extended")}
+    out = []
+    if not ma_groups_have_states(entry([]), want):
+        out.append("a presence-lit light with no states was not flagged")
+    if not ma_groups_have_states(entry(["occupied"]), want):
+        out.append("a missing 'extended' was not flagged")
+    if not ma_groups_have_states(entry(["occupied", "extended"], lights=()), want):
+        out.append("a light in no group was not flagged")
+    if ma_groups_have_states(entry(["occupied", "extended"]), want):
+        out.append("the designed shape was flagged")
+    return out
+
 def _ma_inputs(opts):
     """Every entity a Magic Areas entry names: included sensors and light-group members."""
     names = set(opts.get("include_entities") or [])
@@ -2317,6 +2377,12 @@ def main():
         return 1
     print("  the desk lamps are in no Magic Areas category group; self-switched lights are excluded")
 
+    gs = ["self-test: " + w for w in ma_groups_have_states_selftest()] or ma_groups_have_states()
+    for p in gs:
+        print("  MA GROUP STATES  %s" % p)
+    if gs:
+        return 1
+    print("  the lights presence must switch on have their Magic Areas states")
     placed = ["self-test: " + w for w in presence_inputs_placed_selftest()] or presence_inputs_placed()
     for p in placed:
         print("  UNPLACED INPUT  %s" % p)
