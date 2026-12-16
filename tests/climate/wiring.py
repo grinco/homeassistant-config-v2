@@ -1714,13 +1714,14 @@ def ma_groups_have_states(entries=None, expect=None):
 
 
 # Magic Areas runs with local patches (docs/presence-lighting.md, "Magic Areas: local patches and
-# upstream status"). A HACS reinstall or update replaces the files and silently brings the bugs back.
+# upstream status").
 MA_DIR = os.environ.get("HA_MAGIC_AREAS", os.path.join(
     os.path.dirname(harness.AUTOMATIONS), "custom_components", "magic_areas"))
 
 
 def _ma_func(src, name):
-    """The source of method `name` (up to the next def at the same or a lower indent), or None."""
+    """The source of method `name`, up to the next def at an indent of 4 or less (the next method or
+    function), or None."""
     m = re.search(r"^( *)def %s\(.*?(?=^ {0,4}def |\Z)" % re.escape(name), src, re.M | re.S)
     return m.group(0) if m else None
 
@@ -1745,7 +1746,9 @@ def ma_local_patches(light_src=None, presence_src=None):
             presence_src = fh.read()
     out = []
     for name, src in (("light.py", light_src), ("binary_sensor/presence.py", presence_src)):
-        subs = re.findall(r"(\S+)\s*async_dispatcher_connect\(", src)
+        subs = [prev for prev, sig in re.findall(
+                    r"(\S+)\s*async_dispatcher_connect\(\s*[^,]+,\s*([^,]+),", src)
+                if "AREA_STATE_CHANGED" in sig]
         if not subs:
             out.append("%s subscribes to no area-state dispatcher: the code changed, re-check #635" % name)
         elif any(prev != "self.async_on_remove(" for prev in subs):
@@ -1755,10 +1758,19 @@ def ma_local_patches(light_src=None, presence_src=None):
     if fn is None:
         out.append("light.py has no area_state_changed: the code changed, re-check #659")
     elif "_manual_mode_reset()" in fn:
-        pass  # the rework: resets on CLEAR before any control check
+        # the rework: the reset on CLEAR must come before anything that checks light control
+        reset = re.search(r"if AreaStates\.CLEAR in new_states:\s*\n\s*self\._manual_mode_reset\(\)", fn)
+        control = re.search(r"control_enabled|_should_turn_(off|on)\(", fn)
+        if reset is None or (control is not None and control.start() < reset.start()):
+            out.append("light.py area_state_changed resets the override only after a light control "
+                       "check: the #659 Away latch is back")
     else:
         guard = re.search(r"if not automatic_control:(.*?)return False", fn, re.S)
-        if guard is None or not re.search(r"CLEAR in \w+.*?self\.reset_control\(\)", guard.group(1), re.S):
+        if guard is None:
+            out.append("light.py area_state_changed has no 'if not automatic_control' guard: the code "
+                       "changed, re-check #659")
+        elif not re.match(r"(\s*#[^\n]*)*\s*(\w+,\s*\w+\s*=\s*states_tuple\s*)?"
+                          r"if AreaStates\.CLEAR in \w+:\s*self\.reset_control\(\)", guard.group(1)):
             out.append("light.py area_state_changed returns without reset_control() while light control "
                        "is off: the #659 Away latch is back")
     return out
@@ -1767,8 +1779,9 @@ def ma_local_patches(light_src=None, presence_src=None):
 def ma_local_patches_selftest():
     """The check fails on the unpatched shapes and passes on the patched ones."""
     leak_ok = ("        self.async_on_remove(\n            async_dispatcher_connect(\n"
-               "                self.hass, EVT, self.area_state_changed\n            )\n        )\n")
-    leak_bad = "        async_dispatcher_connect(self.hass, EVT, self.area_state_changed)\n"
+               "                self.hass, EVENT_MAGICAREAS_AREA_STATE_CHANGED, self.area_state_changed\n"
+               "            )\n        )\n")
+    leak_bad = "        async_dispatcher_connect(self.hass, MagicAreasEvents.AREA_STATE_CHANGED, self.cb)\n"
     head = "    def area_state_changed(self, area_id, states_tuple):\n        automatic_control = self.is_control_enabled()\n"
     unpatched = head + ("        if not automatic_control:\n            self.logger.debug('skip')\n"
                         "            return False\n        return True\n")
@@ -1782,8 +1795,21 @@ def ma_local_patches_selftest():
         out.append("the patched shape was flagged: %s" % ma_local_patches(leak_ok + patched, leak_ok))
     if ma_local_patches(leak_ok + rework, leak_ok):
         out.append("upstream's rework shape was flagged")
+    late = ("    def area_state_changed(self, area_id, states_tuple):\n        new_states, lost = states_tuple\n"
+            "        if not self._is_control_enabled():\n            return\n"
+            "        if AreaStates.CLEAR in new_states:\n            self._manual_mode_reset()\n")
+    if not any("#659" in p for p in ma_local_patches(leak_ok + late, leak_ok)):
+        out.append("a rework that resets only after a light control check was not flagged")
+    other = "        async_dispatcher_connect(self.hass, SIGNAL_REGISTRY_UPDATED, self.reload)\n"
+    if ma_local_patches(leak_ok + other + patched, leak_ok):
+        out.append("an unwrapped subscription to another signal was flagged as the #635 leak")
     if not any("#659" in p for p in ma_local_patches(leak_ok + unpatched, leak_ok)):
-        out.append("the 4.4.2 latch (no reset while control is off) was not flagged")
+        out.append("the 4.4.2 manual latch (no reset while light control is off) was not flagged")
+    acts_first = head + ("        if not automatic_control:\n            self.state_change_secondary(states_tuple)\n"
+                         "            if AreaStates.CLEAR in new_states:\n                self.reset_control()\n"
+                         "            return False\n        return True\n")
+    if not any("#659" in p for p in ma_local_patches(leak_ok + acts_first, leak_ok)):
+        out.append("a guard that acts before its reset was not flagged")
     if not any("#635" in p and "light.py" in p for p in ma_local_patches(leak_bad + patched, leak_ok)):
         out.append("an unwrapped light.py subscription was not flagged")
     if not any("presence.py" in p for p in ma_local_patches(leak_ok + patched, leak_bad)):
