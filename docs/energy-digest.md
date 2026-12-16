@@ -53,8 +53,16 @@ booked as returned before that stays in the meter's counter, harmlessly, because
   circuit switch with it. Its self-test pins the rule with the first wave's shapes. A proposal is
   applied by hand with ha-mcp; the tool also flags a label the data now contradicts. Wave 1
   (7.5 h of data): TV socket, media corner, Janka's desk and the mini rack are on B, which carried
-  92% of that day's energy. The ACs, the small loads and the lights wait for more activity. The
-  devices move under their phases on the built-in dashboard only once every device has one.
+  92% of that day's energy. The ACs, the small loads and the lights wait for more activity.
+- **Phases on the built-in Energy dashboard** (operator, 2026-12-16, partial on purpose): *Whole
+  house* → *Phase A/B/C* (the Shelly's phase meters) → the devices with a phase label; a device
+  with no label yet stays directly under *Whole house*. Until every device is mapped, those
+  unmapped devices sit beside the phases that already hold their energy, so the house's children
+  add up to more than the house: accepted, it shrinks with every wave. `wiring.py` `phase_tree`
+  holds the label and the parent together (a labelled device under its phase, a device under a
+  phase labelled), and `digest_meters` counts a device under the house or a phase as a use, the
+  house and the phases as none. A new wave is: label the devices, then move them under their
+  phase in Settings → Energy (or ha-mcp), then run `wiring.py`.
 
 What follows is the history: how the house was measured before the meter.
 

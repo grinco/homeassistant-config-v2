@@ -34,6 +34,8 @@ INSTALLED = datetime.datetime(2026, 12, 16, 13, 14)  # the Shelly's first readin
 PHASES = {"a": "phase_a", "b": "phase_b", "c": "phase_c"}  # the Shelly's own names, as labels
 PHASE_POWER = "sensor.corridor_phase_%s_power"
 HOUSE_ENERGY = "sensor.corridor_distribution_box_energy"
+# The Energy dashboard's whole-house nodes: the house and its phases. Not devices to place.
+WHOLE_HOUSE = (HOUSE_ENERGY,) + tuple("sensor.shellypro3em_5c013b05ab44_phase_%s_energy" % p for p in "abc")
 GRID, LAG = 10, 60          # seconds: resampling grid, change window (sockets lag the Shelly)
 MIN_STEP, MIN_N = 15, 30
 MIN_SLOPE, MIN_R, MAX_OTHER = 0.4, 0.3, 0.15
@@ -60,7 +62,7 @@ def devices():
     wanted = set()
     for d in prefs.get("device_consumption") or []:
         e = by_id.get(d["stat_consumption"])
-        if d["stat_consumption"] != HOUSE_ENERGY and e and e.get("device_id"):
+        if d["stat_consumption"] not in WHOLE_HOUSE and e and e.get("device_id"):
             wanted.add(e["device_id"])
     for e in reg:
         if (e.get("platform") == "powercalc" and cls(e) == "power" and e.get("device_id")
