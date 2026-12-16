@@ -1,15 +1,16 @@
 # Wake word second opinion: design (draft, 2026-12-16)
 
-Status: **plan, not built.** One fact decides the design (§3) and has not been measured.
+Status: **plan, not built.** The deciding fact (§3) was measured on 2026-12-16: the stream
+starts after the wake word, so Design A cannot be built on VACA as it is. §5 is the plan.
 
 ## 1. Goal
 
 A false wake word activation must not reach the assistant. The satellite keeps waking
 on its small on-device model; a stronger model on a server re-checks the wake word, and
-a run it rejects ends silently, before speech-to-text output reaches the LLM. This is how
-Amazon's Echo works: a small on-device model, then cloud verification of the same audio.
+a run it rejects ends silently, before speech-to-text output reaches the LLM.
 
-Target: "Alexa-level" false wakes, meaning well under one a day per room. Recall must not
+Target: well under one false wake a day per room (the operator's "Alexa-level"; Amazon's own
+rate is not public, so this number is the target). Recall must not
 drop for the household's real voices (measured on household recordings, never committed).
 
 ## 2. What is known (measured or read in code, 2026-12-16)
@@ -26,9 +27,13 @@ drop for the household's real voices (measured on household recordings, never co
   `conversation.ollama_conversation`, `prefer_local_intents` on. Sentence triggers run
   before the agent in every run (`default_pipeline.py`). PR #165 uses this to silence
   Whisper's hallucinations ("you", "thanks for watching").
-- **Models available as a second opinion:** the wakeword-lab openWakeWord `.onnx` models
-  (being retrained with a strict false-wake penalty, benchmarked on upstream's 10.7 h
-  validation set), and larger models that only a server can run.
+- **Models available:** the openWakeWord `.onnx` models from the private grinco/wakeword-lab
+  repository. On openWakeWord upstream's validation set (10.7 h of speech, music and noise
+  with no wake word), `hey_lara.onnx` false-wakes 0.09/h at threshold 0.7 and hears 53% of
+  synthetic test clips; the old community `lara.onnx` hears 31% at 0 false wakes/h.
+- **VACA runs custom openWakeWord models on the device:** `.onnx` files in
+  `/config/vaca/custom/openwakeword/` become wake word options for its `openwakeword` engine
+  (`custom_components/vaca/custom.py`), like the microWakeWord ones.
 
 ## 3. The deciding fact: does the stream contain the wake word?
 
@@ -37,12 +42,15 @@ the start of what Home Assistant receives, and a server can re-score it (§4). I
 starts after the detection, the wake word never leaves the device, and verification needs
 a different route (§5).
 
-**Measurement (step 1, needs an operator OK: configuration.yaml + a restart):**
-`assist_pipeline: debug_recording_dir: /config/assist_recordings` saves each run's
-incoming audio as WAV. Wake the office Echo ten times ("Hey, Lara! what time is it"), then
-listen to and plot the start of each recording: is "Hey Lara" in it, and how many
-milliseconds before the command start? Then remove the option and delete the recordings,
-which are household voices: local only, never committed.
+**Measured 2026-12-16: no pre-roll.** `assist_pipeline: debug_recording_dir` saved the
+incoming audio of 8 office Echo runs (microWakeWord wakes, 2.0-6.2 s each). Nobody listened
+to them: `hey_lara.onnx` and `lara.onnx` scored each one, and no window in any recording
+scored above 0.16; in the first 1.5 s every score was 0.00. Five of the eight start in
+near-silence (RMS under 70 of 32768 over the first 0.3 s), which a wake word just before
+would not leave. Caveat: openWakeWord needs about 0.5 s of audio before it scores at all, so
+a wake word squeezed entirely into the first half second would be missed; the quiet starts
+make that unlikely. A partial pre-roll too short to score would lead to the same place: §5.
+The copies were scored on the GPU host and deleted; nothing was committed.
 
 ## 4. Design A: the stream contains the wake word
 
@@ -62,31 +70,47 @@ offers no hook between the wake word and speech-to-text. A proxy entity changes 
 Assistant or VACA code, and switching the pipeline back to the plain entity undoes it.
 
 Costs: the start of the transcript is delayed by the verification (target under 150 ms on
-this host for a 1.5 s window). The verifier must fail open (forward unverified, log it) if
-its model or the GPU host is unreachable, so the assistant never goes deaf.
+this host for a 1.5 s window). The verifier must fail open (forward unverified) if its model
+or the GPU host is unreachable or slower than a hard timeout, so the assistant never goes
+deaf, and its state must be an entity (verifying / failing open) so that failing open is
+visible without reading logs (review 2026-12-16, F1). A rejected run must stay silent even
+if the sentinel's trigger does not fire; a test proves it on the Lara pipeline (F2).
 
 ## 5. Design B: the stream starts after the wake word
 
-The wake word cannot be re-checked from what Home Assistant receives. Options, cheapest
-first:
+This is the measured case: the wake word cannot be re-checked from what Home Assistant
+receives. Options, those that need nothing upstream first:
 
-1. **Ask VACA for a pre-roll** (an upstream feature request: send the last ~1 s of audio
-   before the detection). Then Design A applies unchanged.
-2. **Wake word on the server:** satellites stream audio continuously and Home Assistant
-   detects the wake word itself (`RunPipeline(start_stage=wake)`), with the strong model
-   only. That means continuous audio from every room over Wi-Fi to this host. It needs VACA
-   to support streaming in that mode, and it raises privacy and CPU questions to settle
-   first.
-3. **Plausibility only:** the verifying entity checks that the speech after the wake word
-   looks like a request (voice activity, the transcript's shape), which catches noise
-   wakes but not a spoken non-wake word. PR #165 already covers the commonest case.
+1. **A stronger model on the device.** VACA already runs custom openWakeWord `.onnx` files.
+   Running `hey_lara.onnx` (0.09 false wakes/h on the benchmark) instead of a microWakeWord
+   model trades some recall for far fewer false wakes, with no new code. Compared on the
+   office Echo for a week each: false wakes by the household's log, misses by asking.
+2. **Better training data for the on-device model** (wakeword-lab): short everyday words
+   that the office Echo woke on ("no", "now", "okay", and their Russian and Czech
+   neighbours) as synthetic hard negatives, then the household's own recordings from every
+   member, for both positives and negatives.
+3. **Plausibility only:** a verifying entity checks that the speech after the wake looks
+   like a request (voice activity, the transcript's shape). It catches noise wakes but not a
+   spoken non-wake word. PR #165 already covers the commonest case, Whisper's
+   hallucinations on noise.
+4. **Ask VACA upstream for a pre-roll** (send the last ~1 s before the detection). Then
+   Design A applies unchanged. Unknown timeline.
+5. **Wake word on the server** (satellites stream continuously; Home Assistant runs
+   `RunPipeline(start_stage=wake)`). Needs VACA to stream in that mode (unconfirmed), and
+   sends continuous audio from every room to this host, which is a privacy decision of its
+   own. Rejected unless a separate design makes the case.
 
 ## 6. Steps
 
-1. Measure §3 (operator OK for the restart).
-2. Choose A or B from the measurement; companion review of this document.
-3. A: the verifying entity, test first (recordings of accepted and rejected wakes, scored
-   by the real model; a verifier that fails open is a test case), shadow mode for a week
-   (it logs its verdict but forwards everything), then enforcing.
-4. Recordings from the household (all members) feed both the wake word models and the
-   verifier's threshold.
+1. Done: §3 measured (no pre-roll).
+2. **Baseline first:** false wakes per day on the office Echo with its current model,
+   counted from the household's reports and the pipeline debug view, so options 1 and 2 are
+   measured against a number (review F3).
+3. Option 1: one week on `hey_lara.onnx` (or the accent-trained `hey_lara_v2.onnx` if its
+   retrain hears more), compared with the microWakeWord week.
+4. Option 2: everyday-word hard negatives in wakeword-lab now; household recordings from
+   every member next (a recording page, kept local, never committed).
+5. Option 4: open the VACA feature request; Design A waits for it.
+6. The debug recording option comes out of `configuration.yaml` and the recordings are
+   deleted once step 2 has its baseline; keeping it on records every room's requests, so
+   any longer window is the operator's decision.
