@@ -14,7 +14,7 @@ that re-derived its facts would do.
 | Lights on: names | `sensor.lighting_left_on` | |
 | Damp, health or air-quality risk: see Home | `binary_sensor.climate_health_risk` | the AQI or humidity thresholds |
 | Yesterday the house used X kWh, the ACs Y % of it | `input_number.energy_yesterday_house` and `_ac` (`docs/energy-digest.md`) | an AC share when no device meter reported |
-| Yesterday the metered devices used X kWh, the ACs Y % of it | `input_number.energy_yesterday*`, only on a day the house meter has no whole reading (-1) | |
+| Yesterday the metered devices used X kWh, the ACs Y % of it | `input_number.energy_yesterday*`, only on a day the house meter has no whole reading (-1), or its helper is unavailable or unknown | |
 
 A quiet house gets "Nothing needs attention." plus the energy line. A roll-up that is `unknown`
 or `unavailable` says nothing. A dead roll-up is the silent-sensor check's job, not a reason

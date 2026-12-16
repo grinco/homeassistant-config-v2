@@ -3377,9 +3377,10 @@ A(brief("yesterday's energy with the AC share", "energy",
         {E_H: "'-1.0'", E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH + "; no house day: the device sum"))
 A(brief("no meter reported: no energy line", "energy", "",
         {E_H: "'-1.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'0.0'"}, finding=BR + "; a zero is not a measurement"))
-A(brief("house helper unavailable: the device sum", "energy",
-        "Yesterday the metered devices used 6.85 kWh, the ACs 32% of it.",
-        {E_H: "'unavailable'", E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH))
+for _s in ("unavailable", "unknown", ""):
+    A(brief("house helper %r: the device sum" % _s, "energy",
+            "Yesterday the metered devices used 6.85 kWh, the ACs 32% of it.",
+            {E_H: "'%s'" % _s, E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH))
 A(brief("nothing used at all: no division by zero", "energy",
         "Yesterday the metered devices used 0.0 kWh.", {E_H: "'-1.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'3.0'"}))
 A(brief("the message leads with what needs doing", "message",

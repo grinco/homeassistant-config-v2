@@ -133,8 +133,9 @@ reports again, never a double count.
   draws, so the digest and the dashboard cannot disagree about a day. The meter list has to be
   copied into the automation, because an automation cannot read the Energy preferences.
   `tests/climate/wiring.py` fails if the two lists differ, in either direction. A meter the
-  dashboard counts inside another (`included_in_stat`) is left out of both, except inside the
-  whole-house meter (2026-12-16), which holds them all.
+  dashboard counts inside another device (`included_in_stat`, the Solix AC charging inside the
+  mini rack) is left out of both. A device directly under the whole-house meter (2026-12-16) is a
+  separate use; the house holds them all and is not one.
 - **It also runs at Home Assistant start**, so a restart over 00:10 does not leave the day
   before yesterday's figures standing; running twice recomputes the same day. Day boundaries are
   local midnight on DST days too: `today_at() - timedelta(days=1)` is zone-aware (checked on
