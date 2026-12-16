@@ -1,7 +1,7 @@
 {
  "id": "1792300000003",
  "alias": "Lights — retry an OFF that did not take",
- "description": "Magic Areas turns every light off when a room clears. A light still on 90 s later that has not changed since the room cleared is a failed Zigbee OFF or a wrong state in HA (2026-10-25: MA then skipped the next turn-on). Send OFF once more. Unreachable bulbs and paused rooms are left alone; no notification.",
+ "description": "Magic Areas turns every light off when a room clears. A light still on 90 s later that has not changed since the room cleared is a failed Zigbee OFF or a wrong state in HA (2026-10-25: MA then skipped the next turn-on). A light that came back on within 60 s of the clear is retried too, if neither a person (user_id) nor an automation (parent_id) made the change: that is a device or poll report undoing the OFF. Incident 2026-12-15: the office Govee desk lamp read back ON 26 s after MA's OFF and stayed on all evening. 60 s = two Govee local polls (SCAN_INTERVAL 30 s). An HA restart cancels the 90 s countdown, so it cannot cause a retry. Members come from the group's entity_id attribute: expand() of a Magic Areas group returns the group itself. Send OFF once more. Unreachable bulbs and paused rooms are left alone; no notification. Accepted: a wall switch, power restore or bound Zigbee button turning a light on within 60 s of the clear, in a room still clear 90 s later, has that one light switched off once.",
  "triggers": [
   {
    "trigger": "state",
@@ -35,7 +35,7 @@
   },
   {
    "variables": {
-    "stuck": "{% set ns = namespace(l=[]) %}{% if states('switch.magic_areas_light_groups_' ~ area ~ '_light_control') == 'on' and states('binary_sensor.magic_areas_presence_tracking_' ~ area ~ '_area_state') == 'off' %}{% for s in expand('light.magic_areas_light_groups_' ~ area ~ '_all_lights') %}{% if s.state == 'on' and as_timestamp(s.last_changed) < as_timestamp(trigger.to_state.last_changed) %}{% set ns.l = ns.l + [s.entity_id] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}"
+    "stuck": "{% set ns = namespace(l=[]) %}{% set cleared = as_timestamp(trigger.to_state.last_changed) %}{% if states('switch.magic_areas_light_groups_' ~ area ~ '_light_control') == 'on' and states('binary_sensor.magic_areas_presence_tracking_' ~ area ~ '_area_state') == 'off' %}{% for s in expand(state_attr('light.magic_areas_light_groups_' ~ area ~ '_all_lights', 'entity_id') or []) %}{% set t = as_timestamp(s.last_changed) %}{% if s.state == 'on' and (t < cleared or (t - cleared <= 60 and s.context.user_id is none and s.context.parent_id is none)) %}{% set ns.l = ns.l + [s.entity_id] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}"
    }
   },
   {
