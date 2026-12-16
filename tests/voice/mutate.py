@@ -13,14 +13,22 @@ def switch(on):
                                 "entity_id": ENTITY})
 
 
+def state():
+    r = run.mcp("ha_get_state", {"entity_id": ENTITY, "fields": ["state"]})
+    return r.get("data", r).get("state")
+
+
 def main():
+    before = state()
+    if before != "on":  # missing, or switched off by someone: not ours to touch
+        print("automation is %r, not on: nothing to mutate" % before)
+        sys.exit(2)
     switch(False)
     try:
         failed = [c["text"] for c in run.CASES if c["silent"] and run.outcome(c["text"]) != "silent"]
     finally:
-        switch(True)
-    state = run.mcp("ha_get_state", {"entity_id": ENTITY, "fields": ["state"]})
-    print("automation back:", state.get("data", state).get("state"))
+        switch(True)  # only reached once this script has turned it off
+    print("automation back:", state())
     if not failed:
         print("MUTANT SURVIVED: cases pass with the filter off")
         sys.exit(1)

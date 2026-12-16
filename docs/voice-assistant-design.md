@@ -246,11 +246,14 @@ re-opened the microphone: a chain of answers to nothing.
 Automation `Voice — drop speech-to-text hallucinations` (1797700000001,
 `automations/voice-drop-stt-hallucinations.json`) has a conversation trigger on those
 whole transcripts and answers with empty speech. Sentence triggers are checked before
-the conversation agent in every pipeline run (Home Assistant's `default_pipeline.py`),
-so the LLM never sees them, nothing is spoken and nothing re-opens the microphone. Only
+the conversation agent in every pipeline run whose agent is not Home Assistant's own, as
+Lara's Ollama agent is not (Home Assistant's `assist_pipeline/default_pipeline.py`, "Sentence
+triggers override conversation agent"; read 2026-12-16), so the LLM never sees them, nothing is spoken and nothing re-opens the microphone. Only
 the whole transcript matches: "you know what…" or "thank you, and…" still reach Lara.
 Mode `parallel`, so two satellites at once are both answered. An empty transcript
-already ends the run in the speech-to-text stage.
+already ends the run in the speech-to-text stage (`stt-no-text-recognized`, same file).
+No condition scopes the automation: typed text gets the same filter, and a typed "you" on
+its own asks nothing.
 
 Cases: `tests/voice/run.py`, with `mutate.py` showing they fail when the automation
 is off. The runner asks Home Assistant's recognition-only debug command first and runs a

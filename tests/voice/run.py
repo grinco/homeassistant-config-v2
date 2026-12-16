@@ -62,6 +62,8 @@ def outcome(text):
         return "local intent %s (would execute)" % (rec.get("intent") or {}).get("name")
     r = mcp("ha_manage_pipeline", {"action": "process", "sentence": text, "language": "en",
                                    "agent_id": "conversation.home_assistant"})
+    if "speech" not in r:
+        return "no speech field (the trigger may not have answered): %r" % r
     if r.get("speech") == "" and r.get("response_type") != "error":
         return "silent"
     return "trigger answered %r" % r.get("speech")
