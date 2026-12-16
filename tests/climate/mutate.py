@@ -848,7 +848,7 @@ BUGS = [
  ("energy: all-in takes a failed digest as a day of zero", "sensor", "Energy other electricity yesterday",
   lambda t: t.replace(" and states('input_number.energy_yesterday_meters') | float(0) > 0", "")),
  ("energy: all-in takes a missing house day as a day of zero", "sensor", "Energy other electricity yesterday",
-  lambda t: t.replace(" and t | float > 0", "")),
+  lambda t: t.replace(" and t | float >= 0", "")),
  ("energy: all-in annualises a single day", "sensor", "Energy all in per m2 year",
   lambda t: t.replace("cov | float >= 0.25", "cov | float >= 0")),
  ("energy: all-in leaves the electricity out", "sensor", "Energy all in per m2 year",

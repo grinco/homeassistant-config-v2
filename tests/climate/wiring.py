@@ -174,6 +174,7 @@ def grid_meters(prefs_path=ENERGY):
     and it must be FROZEN: a literal state, no trigger. Still counting, it would add the device
     meters to the house meter that already holds them. The digest must read the same house
     meter, or the all-in class reads a different house from the dashboard.
+    The digest's device list is held to the dashboard's by digest_meters(), not here.
     Returns a list of problems, empty when the wiring is right.
     """
     import io

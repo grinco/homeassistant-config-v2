@@ -31,7 +31,8 @@ booked as returned before that stays in the meter's counter, harmlessly, because
   install day, or a day the meter dropped out before midnight and stayed out, would read low as if
   it were whole (review 2026-12-16 F4). A gap inside the day is fine: the meter's counter keeps
   running, so the next hour's change carries what the gap missed. A day without a
-  reading writes **0**. No real day is zero, because the rack alone runs 24x7, so 0 means no reading.
+  reading writes **-1**, outside the measurement's range, so a measured 0 stays a day (review
+  2026-12-16 #2 F1). The helper also starts at its minimum, -1, so a fresh one reads as no reading.
   `house_id` in the digest must be the dashboard's grid meter (`wiring.py`).
 - **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (L1-L3, each
   phase's watts in the legend); *House yesterday* replaces *Metered yesterday* once there is a
@@ -121,7 +122,7 @@ reports again, never a double count.
 | `input_number.energy_yesterday` | sum of every meter that reported, kWh (the all-in class reads the house day instead since 2026-12-16) |
 | `input_number.energy_yesterday_ac` | the meters whose id ends `_ac_energy`, kWh |
 | `input_number.energy_yesterday_meters` | how many meters reported |
-| `input_number.energy_yesterday_house` | the house meter's day, kWh; 0 = no whole-day reading (since 2026-12-16) |
+| `input_number.energy_yesterday_house` | the house meter's day, kWh; -1 = no whole-day reading (since 2026-12-16) |
 
 - **One source per fact.** These are the long-term statistics the Energy dashboard itself
   draws, so the digest and the dashboard cannot disagree about a day. The meter list has to be

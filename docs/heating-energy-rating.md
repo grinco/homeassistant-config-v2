@@ -161,7 +161,7 @@ shows a figure around 2026-12-12. On 2026-12-05 the estimate was 76 + 16.3 · 36
 so unmetered loads (lights, oven) were missing and the figure was a floor. A Shelly Pro 3EM in the
 distribution box now meters the whole house. `other_day` reads `input_number.energy_yesterday_house`
 (the house day, written by the digest) less the ACs. The mean, `all_in` and the class read it
-unchanged. A house day of 0 means no whole-day reading, and gives no figure, not a zero day: the
+unchanged. A house day of -1 means no whole-day reading, and gives no figure, not a zero day: the
 statistics helper then keeps its last sample. The first house day is 2026-12-17; the install day is
 partial and is skipped.
 

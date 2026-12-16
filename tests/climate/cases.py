@@ -3278,7 +3278,7 @@ A(digest("a day with no data at all says zero meters", "reported", "0",
 # 2026-12-16 (operator): a Shelly Pro 3EM in the distribution box meters the whole house. The digest
 # also reads its hourly statistics for yesterday. Only a day the meter covered from midnight counts:
 # the day it was installed, or a day it came back mid-way, would read low as if it were whole. A day
-# without a reading writes 0, which no real day can be (the rack alone runs 24x7).
+# without a reading writes -1, outside the measurement's range (review 2026-12-16 #2 F1); a real 0 is a day.
 HM = "2026-12-16 operator: the whole-house meter, from its first whole day"
 _DAY = "2026-12-15T00:00:00+01:00"
 
@@ -3297,17 +3297,17 @@ A(digest("the house day is the sum of its hours", "house", "1.25",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75)), finding=HM))
 A(digest("an hour with no change adds nothing to the house day", "house", "1.25",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, None, 0.75)), finding=HM))
-A(digest("a house meter that started after midnight gives no house day", "house", "0",
+A(digest("a house meter that started after midnight gives no house day", "house", "-1",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75, start="2026-12-15T12:00:00+00:00")),
          finding=HM + "; the install day is partial"))
-A(digest("a house meter that went offline before midnight gives no house day", "house", "0",
+A(digest("a house meter that went offline before midnight gives no house day", "house", "-1",
          dict(house_id="sensor.house", day=_DAY, day_end=_END,
               hstats=_hs(0.5, 0.75, end="2026-12-15T08:00:00+00:00")),
          finding="review 2026-12-16 F4: the tail of the day is missing, not the start"))
 A(digest("a meter that ran to midnight across a gap gives the day", "house", "1.25",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75)),
          finding="review 2026-12-16 F4: a gap mid-day is carried by the next hour's change"))
-A(digest("a house meter with no hours gives no house day", "house", "0",
+A(digest("a house meter with no hours gives no house day", "house", "-1",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats={"statistics": {}}), finding=HM))
 
 
@@ -4055,12 +4055,16 @@ def eo(name, expect, t="'17.17'", a="'0.9'", n="'17'", finding=""):
 A(eo("yesterday's house less the ACs", "16.27", finding="the ACs are already in the heating figure"))
 A(eo("a day of nothing but AC is zero", "0.0", t="'0.9'", finding="not counted twice"))
 A(eo("more AC than house never goes negative", "0.0", t="'1'", a="'2'", finding="a meter's day boundary"))
-A(eo("no house reading: no figure", "None", t="'0.0'", finding=HM + "; 0 is the digest's no-reading"))
+A(eo("no house reading: no figure", "None", t="'-1.0'", finding=HM + "; -1 is the digest's no-reading"))
+A(eo("a measured house day of zero is a day", "0.0", t="'0.0'", a="'0.0'",
+     finding="review 2026-12-16 #2 F1: zero is a measurement, not a missing day"))
 A(eo("a house day of 0.01 kWh is a reading", "0.01", t="'0.01'", a="'0.0'",
-     finding="review 2026-12-16 F3: the > 0 gate straddled from above"))
-A(eo("no house reading with no AC either: no figure", "None", t="'0.0'", a="'0.0'",
-     finding=HM + "; never a zero day into the mean"))
-A(eo("no device meter reported: no figure", "None", n="'0'", finding="the AC share is then unknown"))
+     finding="review 2026-12-16 F3: small days are days"))
+A(eo("no house reading with no AC either: no figure", "None", t="'-1.0'", a="'0.0'",
+     finding=HM + "; never a no-reading into the mean"))
+A(eo("no device meter reported: no figure", "None", n="'0'",
+     finding="the AC share is then unknown: subtracting 0 would count the ACs inside the house day "
+             "(review 2026-12-16 #2 F2: the device gate guards the subtraction, not the house reading)"))
 A(eo("an unreadable AC share: no figure", "None", a="'unknown'", finding="would count the ACs twice"))
 A(eo("an unreadable house day: no figure", "None", t="'unavailable'", finding="review #105 F5: not a day of zero"))
 
