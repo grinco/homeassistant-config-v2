@@ -236,6 +236,30 @@ pushes a room past 3 s, that room moves to option A.
   will often miss 3 s. The target is for answers without a Vornik tool; memory answers get
   their own number, measured in P5.
 
+### 9.1 False wakes do not chain (built 2026-12-16)
+
+A false wake word activation hands Whisper room noise, and Whisper transcribes phrases
+nobody said: "you", "thank you", "thanks for watching". On the office Echo Show
+(2026-12-15) the LLM answered them, its reply ended in a question, and the question
+re-opened the microphone: a chain of answers to nothing.
+
+Automation `Voice — drop speech-to-text hallucinations` (1797700000001,
+`automations/voice-drop-stt-hallucinations.json`) has a conversation trigger on those
+whole transcripts and answers with empty speech. Sentence triggers are checked before
+the conversation agent in every pipeline run (Home Assistant's `default_pipeline.py`),
+so the LLM never sees them, nothing is spoken and nothing re-opens the microphone. Only
+the whole transcript matches: "you know what…" or "thank you, and…" still reach Lara.
+Mode `parallel`, so two satellites at once are both answered. An empty transcript
+already ends the run in the speech-to-text stage.
+
+Cases: `tests/voice/run.py`, with `mutate.py` showing they fail when the automation
+is off. The runner asks Home Assistant's recognition-only debug command first and runs a
+sentence only when a sentence trigger is what matched, so no intent is ever executed
+against the real house (§10).
+
+This catches the commonest hallucinations, not every one. The real fix for false wakes
+is a second opinion on the wake word itself (backlog), and better wake word models (§4).
+
 ## 10. Testing (write the test first)
 
 `tests/voice/`, following the repo's rule:
