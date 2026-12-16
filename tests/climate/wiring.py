@@ -1616,7 +1616,9 @@ def ma_groups_have_states(entries=None, expect=None):
     at least 2026-11-30, against docs/presence-lighting.md (occupied + extended). Magic Areas then only ever switched the
     light off with the area, and nothing reported it. States are pooled per LIGHT across the
     categories it sits in: Magic Areas switches the light on if any of its groups lights in the
-    current state. Read from the LIVE config entries. Returns a list of problems.
+    current state. Reads the LIVE config entries on purpose, like every check in this file: the
+    live instance is authoritative and automations/magic-areas.json is only its export (AGENTS.md).
+    Returns a list of problems.
     """
     import io
     import json
@@ -1665,6 +1667,8 @@ def ma_groups_have_states_selftest():
         out.append("a light in no group was not flagged as such")
     if ma_groups_have_states(entry(["occupied", "extended"]), want):
         out.append("the designed shape was flagged")
+    if ma_groups_have_states(entry(["occupied", "extended", "sleep"]), want):
+        out.append("a light lighting in MORE states than required was flagged (not a subset test)")
     return out
 
 LIGHTS_RETRY_ID = "1792300000003"

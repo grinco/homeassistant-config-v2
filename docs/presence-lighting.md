@@ -596,7 +596,8 @@ Actuation only, so no suite case; the map was checked against live state with `h
   switched it off with the room. Restored. A group with no states is a deliberate pattern in other
   rooms ("presence never switches the ceiling light on"), so `wiring.py` does not forbid it in
   general: `PRESENCE_LIT` lists the lights presence must switch on, with their states, and
-  `ma_groups_have_states` fails when one is missing.
+  `ma_groups_have_states` fails when one is missing. A light belongs in `PRESENCE_LIT` when the area
+table above says presence switches it on; add it when a room gets presence lighting.
 - **The office reloaded every few minutes.** The print server announces over mDNS on several
   networks, each time with a different address, and each announcement reloaded the printer's IPP
   entry. The printer's device sat in the office area; each reload updated the device registry, and
