@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Which phase is each metered device on? Proposes Phase A/B/C labels, in waves.
+
+The names are the Shelly's own (Phase A, B, C): its sub-devices carry the same labels, so a
+label's page lists the phase's meter and everything wired to it.
+
+The distribution-box Shelly Pro 3EM measures the three phases (docs/energy-digest.md); the
+socket meters, air conditioners and Powercalc lights measure themselves. A device is on the
+phase whose power moves with its own. For every device this compares 60-second changes in the
+device's power with 60-second changes in each phase's power, over the recorder's history since
+the Shelly was installed, and fits phase change = slope x device change.
+
+A device is PROPOSED for a phase only when all of these hold (the rule is fixed here so every
+wave uses the same bar):
+  - at least MIN_N changes of MIN_STEP W or more;
+  - on that phase: slope >= MIN_SLOPE and correlation r >= MIN_R (the phase follows it);
+  - on both other phases: |slope| < MAX_OTHER (they do not).
+A slope above 1 is fine: other loads on the same circuit switch with the device.
+
+Read-only: it opens the recorder database read-only and reads the registries; it writes
+nothing. Apply a proposal with ha-mcp (ha_set_device labels), never by editing .storage.
+Run on the Home Assistant host:  python3 -I tools/energy_phase_map.py [--all]
+"""
+
+import bisect
+import datetime
+import json
+import math
+import sqlite3
+import sys
+
+HA = "/usr/share/hassio/homeassistant"
+INSTALLED = datetime.datetime(2026, 12, 16, 13, 14)  # the Shelly's first reading
+PHASES = {"a": "phase_a", "b": "phase_b", "c": "phase_c"}  # the Shelly's own names, as labels
+PHASE_POWER = "sensor.corridor_phase_%s_power"
+HOUSE_ENERGY = "sensor.corridor_distribution_box_energy"
+GRID, LAG = 10, 60          # seconds: resampling grid, change window (sockets lag the Shelly)
+MIN_STEP, MIN_N = 15, 30
+MIN_SLOPE, MIN_R, MAX_OTHER = 0.4, 0.3, 0.15
+
+
+def load(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)["data"]
+
+
+def devices():
+    """(device_id, name, area, labels, power sensor) for every Energy-dashboard device and every
+    Powercalc light. A device's own power sensor is preferred over a Powercalc estimate."""
+    reg = [e for e in load(HA + "/.storage/core.entity_registry")["entities"] if not e.get("disabled_by")]
+    devs = {d["id"]: d for d in load(HA + "/.storage/core.device_registry")["devices"]}
+    areas = {a["id"]: a["name"] for a in load(HA + "/.storage/core.area_registry")["areas"]}
+    prefs = load(HA + "/.storage/energy")
+    cls = lambda e: e.get("device_class") or e.get("original_device_class")
+    by_id = {e["entity_id"]: e for e in reg}
+    power = {}
+    for e in reg:
+        if cls(e) == "power" and e["entity_id"].startswith("sensor.") and e.get("device_id"):
+            power.setdefault(e["device_id"], []).append(e)
+    wanted = set()
+    for d in prefs.get("device_consumption") or []:
+        e = by_id.get(d["stat_consumption"])
+        if d["stat_consumption"] != HOUSE_ENERGY and e and e.get("device_id"):
+            wanted.add(e["device_id"])
+    for e in reg:
+        if (e.get("platform") == "powercalc" and cls(e) == "power" and e.get("device_id")
+                and any(x["entity_id"].startswith("light.") for x in reg
+                        if x.get("device_id") == e["device_id"])):
+            wanted.add(e["device_id"])
+    out = []
+    for did in sorted(wanted):
+        cands = sorted(power.get(did, []), key=lambda e: (e.get("platform") == "powercalc", len(e["entity_id"])))
+        if not cands:
+            continue
+        d = devs.get(did, {})
+        out.append((did, d.get("name_by_user") or d.get("name") or did, areas.get(d.get("area_id"), "-"),
+                    [l for l in d.get("labels") or [] if l in PHASES.values()], cands[0]["entity_id"]))
+    return out
+
+
+def classify(f, n):
+    """The label for a device whose fits per phase are f ({'a': (slope, r, n) or None, ...}), or
+    None. One phase must follow the device and both others must not."""
+    if n < MIN_N:
+        return None
+    for p, v in f.items():
+        others = [f[o] for o in PHASES if o != p]
+        if (v and v[0] >= MIN_SLOPE and v[1] >= MIN_R
+                and all(o and abs(o[0]) < MAX_OTHER for o in others)):
+            return PHASES[p]
+    return None
+
+
+def selftest():
+    """Shapes from the first wave (2026-12-16), each straddling one part of the rule."""
+    flat = (0.0, 0.0, 50)
+    cases = [
+        ("TV socket: B follows 1:1", dict(a=flat, b=(0.93, 0.54, 213), c=flat), 213, "phase_b"),
+        ("a busy circuit: slope above 1 is still the phase", dict(a=flat, b=(1.28, 0.52, 36), c=flat), 36, "phase_b"),
+        ("too few changes", dict(a=flat, b=(0.93, 0.54, 29), c=flat), 29, None),
+        ("a desk where every phase moves", dict(a=(-1.01, -0.17, 75), b=(0.76, 0.28, 75), c=(1.99, 0.17, 75)), 75, None),
+        ("an AC the phases ignore: high r, no slope", dict(a=(0.01, 0.51, 25), b=(0.2, 0.31, 25), c=flat), 30, None),
+        ("a weak correlation", dict(a=flat, b=(0.9, 0.29, 80), c=flat), 80, None),
+        ("another phase moves a little too much", dict(a=(0.15, 0.1, 80), b=(0.9, 0.5, 80), c=flat), 80, None),
+        ("just under the slope bar", dict(a=flat, b=(0.39, 0.5, 80), c=flat), 80, None),
+        ("C, not B", dict(a=flat, b=flat, c=(1.0, 0.6, 80)), 80, "phase_c"),
+    ]
+    wrong = ["%s: expected %s, got %s" % (name, want, classify(f, n))
+             for name, f, n, want in cases if classify(f, n) != want]
+    for w in wrong:
+        print("SELF-TEST " + w)
+    return not wrong
+
+
+def main():
+    if not selftest():
+        sys.exit(1)
+    if "--selftest" in sys.argv:
+        print("self-test passed")
+        return
+    db = sqlite3.connect("file:%s/home-assistant_v2.db?mode=ro" % HA, uri=True, timeout=30)
+    start = INSTALLED.timestamp()
+
+    def series(eid):
+        rows = db.execute("select s.last_updated_ts, s.state from states s join states_meta m "
+                          "on s.metadata_id = m.metadata_id where m.entity_id = ? and "
+                          "s.last_updated_ts >= ? order by s.last_updated_ts", (eid, start))
+        out = []
+        for t, v in rows:
+            try:
+                out.append((t, float(v)))
+            except (TypeError, ValueError):
+                pass
+        return out
+
+    phase = {k: series(PHASE_POWER % k) for k in PHASES}
+    end = max(t for t, _ in phase["a"])
+    grid = [start + i * GRID for i in range(int((end - start) / GRID))]
+    k = LAG // GRID
+
+    def changes(s):
+        ts = [t for t, _ in s]
+        v = []
+        for t in grid:
+            i = bisect.bisect_right(ts, t) - 1
+            v.append(s[i][1] if i >= 0 else None)
+        return [(v[i] - v[i - k]) if v[i] is not None and v[i - k] is not None else None
+                for i in range(k, len(v))]
+
+    dphase = {p: changes(s) for p, s in phase.items()}
+
+    def fit(x, y):
+        pts = [(a, b) for a, b in zip(x, y) if a is not None and b is not None and abs(a) >= MIN_STEP]
+        if len(pts) < 3:
+            return None
+        slope = sum(a * b for a, b in pts) / sum(a * a for a, _ in pts)
+        ax = sum(a for a, _ in pts) / len(pts)
+        ay = sum(b for _, b in pts) / len(pts)
+        vx = sum((a - ax) ** 2 for a, _ in pts)
+        vy = sum((b - ay) ** 2 for _, b in pts)
+        r = sum((a - ax) * (b - ay) for a, b in pts) / math.sqrt(vx * vy) if vx and vy else 0.0
+        return slope, r, len(pts)
+
+    print("data: %s to %s (%.1f h)\n" % (INSTALLED, datetime.datetime.fromtimestamp(end),
+                                        (end - start) / 3600))
+    rows = []
+    for did, name, area, labels, power in devices():
+        d = changes(series(power))
+        f = {p: fit(d, dphase[p]) for p in PHASES}
+        n = max((v[2] for v in f.values() if v), default=0)
+        verdict = classify(f, n)
+        rows.append((area, name, did, labels, verdict, n, f))
+    for area, name, did, labels, verdict, n, f in sorted(rows):
+        have = labels[0] if labels else None
+        if verdict and have == verdict:
+            state = "labelled"
+        elif verdict and have:
+            state = "CONFLICT (labelled %s)" % have
+        elif verdict:
+            state = "PROPOSE"
+        elif have:
+            state = "labelled, not re-confirmed"
+        else:
+            state = "unknown"
+        if verdict or have or "--all" in sys.argv:
+            ev = "  ".join("%s:%s" % (p.upper(), "-" if not v else "%+.2f/%.2f" % v[:2])
+                           for p, v in f.items())
+            print("%-22s %-34s %-9s %-26s n=%-5d %s  [%s]" % (area[:22], name[:34], verdict or "-",
+                                                            state, n, ev, did))
+    print("\nby area (labelled or proposed):")
+    seen = {}
+    for area, name, did, labels, verdict, n, f in rows:
+        ph = verdict or (labels[0] if labels else None)
+        if ph:
+            seen.setdefault(area, set()).add(ph)
+    for area in sorted(seen):
+        print("  %-22s %s" % (area, ", ".join(sorted(seen[area]))))
+
+
+if __name__ == "__main__":
+    main()

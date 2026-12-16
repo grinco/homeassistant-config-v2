@@ -34,7 +34,7 @@ booked as returned before that stays in the meter's counter, harmlessly, because
   reading writes **-1**, outside the measurement's range, so a measured 0 stays a day (review
   2026-12-16 #2 F1). The helper also starts at its minimum, -1, so a fresh one reads as no reading.
   `house_id` in the digest must be the dashboard's grid meter (`wiring.py`).
-- **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (L1-L3, each
+- **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (A, B, C, each
   phase's watts in the legend); *House yesterday* replaces *Metered yesterday* once there is a
   house day.
 - **Built-in Energy dashboard's devices** (operator, 2026-12-16): *Whole house* (the house meter)
@@ -43,6 +43,18 @@ booked as returned before that stays in the meter's counter, harmlessly, because
   the devices once each device's phase is known (inferred from a few days of data); beside the
   devices they would count the same energy twice. The digest's device list is the house's
   children (`wiring.py` `digest_meters`); the house itself is read apart, as `house_id`.
+- **Which phase each device is on** (operator, 2026-12-16): mapped in waves, as labels on the
+  device: *Phase A*, *Phase B*, *Phase C*. The names are the Shelly's own; its three phase
+  sub-devices carry the same labels, so a label's page lists that phase's meter and everything on
+  it, and patterns by room show up there. `tools/energy_phase_map.py` (read-only, on the HA host)
+  compares each device's 60-second power changes with each phase's and proposes a label only when
+  one phase follows the device (slope at least 0.4, correlation at least 0.3, 30 changes or more)
+  and neither other phase does (slope under 0.15). A slope above 1 is allowed: other loads on the
+  circuit switch with it. Its self-test pins the rule with the first wave's shapes. A proposal is
+  applied by hand with ha-mcp; the tool also flags a label the data now contradicts. Wave 1
+  (7.5 h of data): TV socket, media corner, Janka's desk and the mini rack are on B, which carried
+  92% of that day's energy. The ACs, the small loads and the lights wait for more activity. The
+  devices move under their phases on the built-in dashboard only once every device has one.
 
 What follows is the history: how the house was measured before the meter.
 

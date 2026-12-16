@@ -50,19 +50,19 @@
      "entities": [
       {
        "entity": "sensor.corridor_phase_a_power",
-       "name": "L1",
+       "name": "A",
        "color": "#8d6e63",
        "show_legend_state": true
       },
       {
        "entity": "sensor.corridor_phase_b_power",
-       "name": "L2",
+       "name": "B",
        "color": "#546e7a",
        "show_legend_state": true
       },
       {
        "entity": "sensor.corridor_phase_c_power",
-       "name": "L3",
+       "name": "C",
        "color": "#26a69a",
        "show_legend_state": true
       }
