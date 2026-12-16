@@ -85,10 +85,18 @@ def classify(f, n):
         return None
     for p, v in f.items():
         others = [f[o] for o in PHASES if o != p]
-        if (v and v[0] >= MIN_SLOPE and v[1] >= MIN_R
+        if (v and v[2] >= MIN_N and v[0] >= MIN_SLOPE and v[1] >= MIN_R
                 and all(o and abs(o[0]) < MAX_OTHER for o in others)):
             return PHASES[p]
     return None
+
+
+def contradicts(f, label):
+    """Enough changes, and the labelled phase does not move with the device (review 2026-12-16
+    F5): unlike too little data, this is evidence against the label."""
+    p = next(k for k, v in PHASES.items() if v == label)
+    v = f.get(p)
+    return bool(v) and v[2] >= MIN_N and abs(v[0]) < MAX_OTHER
 
 
 def selftest():
@@ -104,9 +112,22 @@ def selftest():
         ("another phase moves a little too much", dict(a=(0.15, 0.1, 80), b=(0.9, 0.5, 80), c=flat), 80, None),
         ("just under the slope bar", dict(a=flat, b=(0.39, 0.5, 80), c=flat), 80, None),
         ("C, not B", dict(a=flat, b=flat, c=(1.0, 0.6, 80)), 80, "phase_c"),
+        # Exactly on each bar, so a tightened threshold fails too (review 2026-12-16 F2).
+        ("slope exactly at the bar", dict(a=flat, b=(0.4, 0.5, 80), c=flat), 80, "phase_b"),
+        ("r exactly at the bar", dict(a=flat, b=(0.9, 0.3, 80), c=flat), 80, "phase_b"),
+        ("another phase just inside the bar", dict(a=(0.14, 0.1, 80), b=(0.9, 0.5, 80), c=flat), 80, "phase_b"),
+        ("exactly enough changes", dict(a=flat, b=(0.9, 0.5, 30), c=flat), 30, "phase_b"),
+        # The count is the proposed phase's own (F4): a big count elsewhere does not lend it.
+        ("the proposed phase has too few changes", dict(a=(0.0, 0.0, 90), b=(0.9, 0.5, 12), c=flat), 90, None),
     ]
     wrong = ["%s: expected %s, got %s" % (name, want, classify(f, n))
              for name, f, n, want in cases if classify(f, n) != want]
+    for name, f, label, want in (
+            ("labelled B, B ignores it over many changes", dict(a=flat, b=(0.02, 0.0, 80), c=flat), "phase_b", True),
+            ("labelled B, too little data to say", dict(a=flat, b=(0.02, 0.0, 20), c=flat), "phase_b", False),
+            ("labelled B, B follows it", dict(a=flat, b=(0.9, 0.5, 80), c=flat), "phase_b", False)):
+        if contradicts(f, label) != want:
+            wrong.append("%s: contradicts expected %s" % (name, want))
     for w in wrong:
         print("SELF-TEST " + w)
     return not wrong
@@ -134,6 +155,10 @@ def main():
         return out
 
     phase = {k: series(PHASE_POWER % k) for k in PHASES}
+    for k, v in phase.items():
+        if not v:
+            sys.exit("no readings for %s since %s: renamed, or the recorder excludes it"
+                     % (PHASE_POWER % k, INSTALLED))
     end = max(t for t, _ in phase["a"])
     grid = [start + i * GRID for i in range(int((end - start) / GRID))]
     k = LAG // GRID
@@ -178,6 +203,8 @@ def main():
             state = "CONFLICT (labelled %s)" % have
         elif verdict:
             state = "PROPOSE"
+        elif have and contradicts(f, have):
+            state = "CONTRADICTED (labelled %s)" % have
         elif have:
             state = "labelled, not re-confirmed"
         else:
