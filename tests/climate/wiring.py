@@ -95,22 +95,62 @@ def digest_meters(prefs_path=ENERGY):
 
     The digest copies the list because an automation cannot read the Energy preferences. A meter
     added to the dashboard and not to the digest would be missing from every daily total, silently.
-    A meter the dashboard counts inside another (`included_in_stat`) is not a separate use.
+    A meter the dashboard counts inside another (`included_in_stat`) is not a separate use,
+    except inside the whole-house meter, which holds them all (2026-12-16).
     """
     import io
     import json
     with io.open(prefs_path, encoding="utf-8") as fh:
         prefs = json.load(fh)["data"]
+    # 2026-12-16: the house meter is the top device; a device under it is a separate use, the
+    # house itself is not (the digest reads it apart, as house_id).
     want = [d["stat_consumption"] for d in prefs.get("device_consumption") or []
-            if not d.get("included_in_stat")]
-    ids = harness.load_expressions(DIGEST_ID).get("ids")
-    if ids is None:
-        import yaml
-        with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
-            auto = [a for a in yaml.safe_load(fh) if str(a.get("id")) == DIGEST_ID][0]
-        ids = next(a["variables"]["ids"] for a in auto["actions"]
-                   if isinstance(a.get("variables"), dict) and "ids" in a["variables"])
+            if d["stat_consumption"] != HOUSE_METER
+            and d.get("included_in_stat") in (None, "", HOUSE_METER)]
+    ids = _digest_ids()
     return sorted(set(want) - set(ids)), sorted(set(ids) - set(want))
+
+
+def _digest_ids():
+    import io
+    import yaml
+    with io.open(harness.AUTOMATIONS, encoding="utf-8") as fh:
+        auto = [a for a in yaml.safe_load(fh) if str(a.get("id")) == DIGEST_ID][0]
+    return next(a["variables"]["ids"] for a in auto["actions"]
+                if isinstance(a.get("variables"), dict) and "ids" in a["variables"])
+
+
+def digest_meters_selftest():
+    """2026-12-16 (operator): the house meter is the Energy dashboard's top device and every other
+    device hangs under it. A device directly under the house is still a separate use; the house
+    itself is not one (the digest reads it apart, as house_id); a device under a socket is not."""
+    import json
+    import os
+    import tempfile
+    ids = _digest_ids()
+    if not isinstance(ids, list):
+        return ["the digest's ids are not a literal list"]
+    if len(ids) < 2:
+        return ["the digest names fewer than two meters"]
+    tree = ([{"stat_consumption": HOUSE_METER}]
+            + [{"stat_consumption": i, "included_in_stat": HOUSE_METER} for i in ids]
+            + [{"stat_consumption": "sensor.selftest_nested", "included_in_stat": ids[0]}])
+    flat = [{"stat_consumption": i} for i in ids]
+    wrong = []
+    for name, devices, expect in (("under the house", tree, ([], [])),
+                                  ("flat, no house", flat, ([], [])),
+                                  ("a device missing under the house", tree[:-2] + tree[-1:],
+                                   ([], [ids[-1]]))):
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as fh:
+            json.dump({"data": {"device_consumption": devices}}, fh)
+        try:
+            got = digest_meters(path)
+        finally:
+            os.unlink(path)
+        if tuple(got) != expect:
+            wrong.append("%s: expected %s, got %s" % (name, expect, got))
+    return wrong
 
 
 def sockets_on_energy(prefs_path=ENERGY):
@@ -2164,6 +2204,9 @@ def mould_line_selftest():
     return wrong
 
 def main():
+    for w in digest_meters_selftest():
+        print("  SELF-TEST      digest_meters: %s" % w)
+        return 1
     missing, extra = digest_meters()
     for m in missing:
         print("  DIGEST MISSES  %s is on the Energy dashboard but not in the digest" % m)

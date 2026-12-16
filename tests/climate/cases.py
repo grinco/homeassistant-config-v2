@@ -3328,6 +3328,7 @@ B_LVL = "states(e)"
 E_T = "states('input_number.energy_yesterday')"
 E_A = "states('input_number.energy_yesterday_ac')"
 E_M = "states('input_number.energy_yesterday_meters')"
+E_H = "states('input_number.energy_yesterday_house')"
 QUIET = {B_LOW: "'none'", B_SIL: "'none'", B_LEFT: "'none'", B_RISK: "false",
          B_NAME: "none", B_LVL: "'0'"}
 
@@ -3358,13 +3359,29 @@ A(brief("the health roll-up is pointed to, not re-derived", "attention",
 for _s in ("unknown", "unavailable", ""):
     A(brief("a roll-up that is %r says nothing" % _s, "attention", "[]",
             {B_LOW: "'%s'" % _s, B_SIL: "'%s'" % _s, B_LEFT: "'%s'" % _s}))
+# 2026-12-16 (operator): the briefing reports the whole-house meter's day; the device sum is the
+# fallback for a day the house meter has no whole reading (-1).
+BH = "2026-12-16 operator: the briefing reports the house meter's day"
+A(brief("yesterday's house day with the AC share", "energy",
+        "Yesterday the house used 22.0 kWh, the ACs 10% of it.",
+        {E_H: "'22.0'", E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH))
+A(brief("a house day with no device meter: no AC share", "energy",
+        "Yesterday the house used 22.0 kWh.",
+        {E_H: "'22.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'0.0'"},
+        finding=BH + "; with no device meter the AC share is unknown, not 0%"))
+A(brief("a measured house day of zero is reported", "energy",
+        "Yesterday the house used 0.0 kWh.",
+        {E_H: "'0.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'3.0'"}, finding=BH + "; -1 is no reading, 0 is a day"))
 A(brief("yesterday's energy with the AC share", "energy",
         "Yesterday the metered devices used 6.85 kWh, the ACs 32% of it.",
-        {E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}))
+        {E_H: "'-1.0'", E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH + "; no house day: the device sum"))
 A(brief("no meter reported: no energy line", "energy", "",
-        {E_T: "'0.0'", E_A: "'0.0'", E_M: "'0.0'"}, finding=BR + "; a zero is not a measurement"))
+        {E_H: "'-1.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'0.0'"}, finding=BR + "; a zero is not a measurement"))
+A(brief("house helper unavailable: the device sum", "energy",
+        "Yesterday the metered devices used 6.85 kWh, the ACs 32% of it.",
+        {E_H: "'unavailable'", E_T: "'6.85'", E_A: "'2.2'", E_M: "'14.0'"}, finding=BH))
 A(brief("nothing used at all: no division by zero", "energy",
-        "Yesterday the metered devices used 0.0 kWh.", {E_T: "'0.0'", E_A: "'0.0'", E_M: "'3.0'"}))
+        "Yesterday the metered devices used 0.0 kWh.", {E_H: "'-1.0'", E_T: "'0.0'", E_A: "'0.0'", E_M: "'3.0'"}))
 A(brief("the message leads with what needs doing", "message",
         "Batteries to replace: Leak 15%\nYesterday the metered devices used 6.85 kWh.",
         given=dict(attention=["Batteries to replace: Leak 15%"],

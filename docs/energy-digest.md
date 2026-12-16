@@ -36,8 +36,13 @@ booked as returned before that stays in the meter's counter, harmlessly, because
   `house_id` in the digest must be the dashboard's grid meter (`wiring.py`).
 - **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (L1-L3, each
   phase's watts in the legend); *House yesterday* replaces *Metered yesterday* once there is a
-  house day. The phases stay off the built-in Energy dashboard: as devices beside the socket meters
-  they would count the same energy twice.
+  house day.
+- **Built-in Energy dashboard's devices** (operator, 2026-12-16): *Whole house* (the house meter)
+  is the top device and every other device hangs under it (`included_in_stat`), so the Sankey
+  shows what is untracked. The three phase meters are enabled and will sit between the house and
+  the devices once each device's phase is known (inferred from a few days of data); beside the
+  devices they would count the same energy twice. The digest's device list is the house's
+  children (`wiring.py` `digest_meters`); the house itself is read apart, as `house_id`.
 
 What follows is the history: how the house was measured before the meter.
 
@@ -128,7 +133,8 @@ reports again, never a double count.
   draws, so the digest and the dashboard cannot disagree about a day. The meter list has to be
   copied into the automation, because an automation cannot read the Energy preferences.
   `tests/climate/wiring.py` fails if the two lists differ, in either direction. A meter the
-  dashboard counts inside another (`included_in_stat`) is left out of both.
+  dashboard counts inside another (`included_in_stat`) is left out of both, except inside the
+  whole-house meter (2026-12-16), which holds them all.
 - **It also runs at Home Assistant start**, so a restart over 00:10 does not leave the day
   before yesterday's figures standing; running twice recomputes the same day. Day boundaries are
   local midnight on DST days too: `today_at() - timedelta(days=1)` is zone-aware (checked on
@@ -138,7 +144,7 @@ reports again, never a double count.
   many reported. A day with no meter at all reads 0 meters, and the briefing then says nothing
   about energy instead of "0 kWh".
 - **Shown on the Energy tab** (*Load now*: "Metered yesterday", "ACs yesterday"), and in the
-  morning briefing (`docs/house-briefing.md`).
+  morning briefing (`docs/house-briefing.md`), which reports the house meter's day since 2026-12-16.
 - Seeded on creation with 2026-10-20: 6.85 kWh over 14 meters, ACs 2.20 kWh. The values were
   computed by rendering the automation's own expressions against a live `get_statistics`
   response; the automation was not triggered.
