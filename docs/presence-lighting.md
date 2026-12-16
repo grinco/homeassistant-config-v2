@@ -605,6 +605,16 @@ table above says presence switches it on; add it when a room gets presence light
   each one making the light groups briefly unavailable). The operator disabled the IPP entry; nothing
   in Home Assistant used it. Re-enabling it brings the reloads back unless the device leaves the area.
 
+### The new FP2 dropped off HomeKit (2026-12-16, evening)
+
+The household came home at 19:38 and the office stayed dark. The new FP2 had gone `unavailable` at
+18:07 and Home Assistant had not reconnected in the 1 h 40 min since. No error was logged. With no
+presence there was no empty-to-occupied edge, so Magic Areas lit nothing; the lights came on at
+19:40 by voice. Disabling and re-enabling the FP2's HomeKit entry brought every zone and the light
+level back at once, so the fault was in the HomeKit connection, not in the sensor or the network.
+No watchdog exists yet. If the FP2 stays unavailable again, the next step is a watchdog that
+reloads its HomeKit entry after a few minutes.
+
 ## Sleeping here: presence lighting pauses (2026-11-27)
 
 Operator: "the lights might turn on as well while people are sleeping". It makes sense for visitors
@@ -832,3 +842,55 @@ takes; the branches are single equality tests on the action name.
 
 Tests: 18 cases in `tests/climate/cases.py` ("desk cube:"), 4 mutations. The cube's own payloads
 and the lamp's response are not covered by any test; first hand check pending (2026-12-13).
+
+## Magic Areas: local patches and upstream status (2026-12-16)
+
+### Away left the living-room lamps switched off
+
+The same evening, the living-room lamps (The Moon and Aurora) stayed off when the household came
+home. Only Beam Lights came on.
+
+- **What happened.** The Away routine (`automation.house_away`, 18:30) switches the room's
+  `light_control` off, then turns the lights off. The room was still occupied, so Magic Areas took the switch-off as a manual change and
+  set the lamp group to `controlling: false` (the manual latch, see "One darkness for the open
+  space"). The room emptied at 18:56, and the latch should have been released then. Magic Areas
+  4.4.2 returns from its area-state handler before the release step whenever `light_control` is
+  off, so the release never ran. On return the switch came back on with the latch still set, and the next occupancy
+  lit nothing in that group. Beam Lights came on: their group read `controlling: true` at 19:40
+  (measured). Why it escaped the latch was not traced.
+- **Who else hits it.** Everything that turns `light_control` off and then changes lights: Away
+  (every room it pauses), and *Sleeping here*, if someone switches a light while paused.
+- **Fix: a local patch to `custom_components/magic_areas/light.py`.** When light control is off and
+  the room clears, the patch releases the latch and still switches nothing. The original is at
+  `/config/magic_areas_light.py.orig-4.4.2`. Upstream: jseidl/magic-areas #659, whose test
+  `test_light_group_control_resets_when_area_clears_with_light_control_off` (`tests/test_light.py`)
+  failed 3 of 3 runs without the fix and passed 3 of 3 with it, run locally; upstream CI has not
+  run it yet. Upstream's unreleased light-group
+  rework (branch `feature/light-group-rework`) already releases the latch on clear regardless of
+  `light_control`.
+- **A latch set before the patch is not undone by it.** The living-room group stayed latched until
+  the room next emptied.
+
+### Magic Areas problems we work around
+
+| Problem | Our workaround | Upstream | Action |
+|---|---|---|---|
+| Light groups and the presence sensor leak listeners on every reload, so old configurations keep acting (2026-10-14) | Local patch, identical to upstream #635 | #635 merged into `main` 2026-09-09; not in any release (4.4.2 is 2026-09-05) | Never reinstall 4.4.2 from HACS; drop the patch at the first release that has #635 |
+| The latch survives a room clearing while `light_control` is off (above) | Local patch | #659 (ours) for `main`; the rework fixes it | Wait for #659 or the rework |
+| Any registry update to a device in the area reloads the whole area (the printer, ~500 reloads in three days) | IPP entry disabled | #658 (open, by another contributor) ignores device updates that do not change area or enabled state; the rework still reloads | Review and back #658 |
+| A group that reads `on` is not switched on, so a light left on by a failed Zigbee OFF blocks its whole group (2026-10-25) | `automation.lights_retry_an_off_that_did_not_take` (1792300000003) | Unchanged on `main` and in the rework; upstream's docs change #650 calls it intended | Open an issue if it recurs despite the retry |
+| An occupied room turning bright switches every category group off, even one with no states (2026-12-01) | Desk lamps sit in no category group and follow their own automation | The rework replaces this with a per-group `turn_off_when` | None until the rework ships |
+| Magic Areas takes every entity of a device into the device's area, ignoring an entity's own area (EVO192 zones) | `exclude_entities` on the Corridor | #651 respects entity-level areas, merged into the rework only | None until the rework ships |
+| Saving Magic Areas options can turn a room's paused `light_control` back on; renaming an area recreates its switches off | Check the switches after an options save or a rename | Not reported; not checked against the rework | Check once the rework ships |
+
+**Every local patch is lost on a HACS reinstall or update of Magic Areas, 4.4.2 included.** Before
+updating, check the release notes for #635 and #659 (or the rework); if either is missing,
+re-apply the patches and restart. Dropping a patch that a release has made redundant is a
+manual step: the check sees only whether the fix is present, not where it came from. Recovery after an update has already overwritten them: check
+the installed version's notes for the two fixes, re-apply only what is missing against that
+version's own files (`.orig-4.4.2` is the base for 4.4.2 only), restart, and run `wiring.py`.
+
+**Detection:** `tests/climate/wiring.py` (`ma_local_patches`) reads the running Magic Areas code
+and fails when either patch is missing, so a reinstall that drops one shows up at the next wiring
+run.
+
