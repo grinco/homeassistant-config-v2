@@ -3304,8 +3304,10 @@ A(digest("a house meter that went offline before midnight gives no house day", "
          dict(house_id="sensor.house", day=_DAY, day_end=_END,
               hstats=_hs(0.5, 0.75, end="2026-12-15T08:00:00+00:00")),
          finding="review 2026-12-16 F4: the tail of the day is missing, not the start"))
-A(digest("a meter that ran to midnight across a gap gives the day", "house", "1.25",
-         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 0.75)),
+# Two rows for a 24-hour day: the hours between are missing, and the last row's change carries
+# their energy (2.75 of it), so the day is whole.
+A(digest("a meter that ran to midnight across a gap gives the day", "house", "3.25",
+         dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats=_hs(0.5, 2.75)),
          finding="review 2026-12-16 F4: a gap mid-day is carried by the next hour's change"))
 A(digest("a house meter with no hours gives no house day", "house", "-1",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats={"statistics": {}}), finding=HM))

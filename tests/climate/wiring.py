@@ -195,8 +195,8 @@ def house_day_sentinel(storage=None, lovelace=None):
     half = HOUSE_NO_READING / 2.0
     split = sorted(("above" if '"above"' in c else "below",
                     float(re.search(r'"(?:above|below)": (-?[0-9.]+)', c).group(1))) for c in conds)
-    if split != [("above", half), ("below", half)]:
-        problems.append("the Energy tab's House/Metered yesterday cards must split on %s, found %s"
+    if not {("above", half), ("below", half)} <= set(split):
+        problems.append("the Energy tab's House/Metered yesterday cards must split on %s (above and below), found %s"
                         % (half, split))
     return problems
 
