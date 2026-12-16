@@ -8,7 +8,45 @@ A daily line, "the house used X kWh, the AC was Y % of it", and an anomaly flag,
 9 h today against about 3 h typical". Read-only, on the meters the house already has. Any
 anomaly threshold measured from history first, not guessed.
 
-## There is no whole-house meter
+## The whole-house meter (2026-12-16)
+
+A Shelly Pro 3EM in the distribution box (in HA, "Distribution Box" in the corridor) now meters all
+three phases. It is the Energy dashboard's grid: `sensor.corridor_distribution_box_energy`, import
+only. Nothing in the house can export (the Solix is not grid-tied and sits behind the mini rack
+plug), so the meter's *energy returned* is not wired as export. On the day it was installed, phase A
+read −67 W at PF 0.85: a reversed current clamp, not export. Phase A is set to reversed in the
+Shelly's own settings (`EM.SetConfig` `reverse.a`, operator 2026-12-16, then a reboot). The 0.15 kWh
+booked as returned before that stays in the meter's counter, harmlessly, because nothing reads it.
+
+- **The made-up grid is frozen, not removed.** `sensor.metered_grid_import` stays a second grid
+  source, so the days before the meter still balance. Its trigger list is gone and its state is a
+  literal, the last reading at the cutover (14:00 on 2026-12-16, the Shelly's first whole hour). It
+  can never rise again. Still counting, it would add the device meters on top of a house meter
+  that already holds them. `tests/climate/wiring.py` checks both: the two grid sources, and a
+  frozen sensor with no trigger. The `metered_total` macro and its tests went with the triggers.
+- **Untracked use is now real**: the house meter less the device meters is the oven, the hob, the
+  unmetered lights and outlets.
+- **The digest also reads the house day**, into `input_number.energy_yesterday_house`, from the
+  meter's hourly statistics. A day counts only if its hours run from midnight to midnight: the
+  install day, or a day the meter dropped out before midnight and stayed out, would read low as if
+  it were whole (review 2026-12-16 F4). A gap inside the day is fine: the meter's counter keeps
+  running, so the next hour's change carries what the gap missed. A day without a
+  reading writes **-1**, outside the measurement's range, so a measured 0 stays a day (review
+  2026-12-16 #2 F1). The helper also starts at its minimum, -1, so a fresh one reads as no reading.
+  `house_id` in the digest must be the dashboard's grid meter (`wiring.py`).
+- **Energy tab**: *Whole house* power graph on top of *Load now*, then *By phase* (L1-L3, each
+  phase's watts in the legend); *House yesterday* replaces *Metered yesterday* once there is a
+  house day.
+- **Built-in Energy dashboard's devices** (operator, 2026-12-16): *Whole house* (the house meter)
+  is the top device and every other device hangs under it (`included_in_stat`), so the Sankey
+  shows what is untracked. The three phase meters are enabled and will sit between the house and
+  the devices once each device's phase is known (inferred from a few days of data); beside the
+  devices they would count the same energy twice. The digest's device list is the house's
+  children (`wiring.py` `digest_meters`); the house itself is read apart, as `house_id`.
+
+What follows is the history: how the house was measured before the meter.
+
+## Before 2026-12-16: there was no whole-house meter
 
 The Energy dashboard has **no grid source**, only 14 device meters: five AC units, the light
 model, seven sockets and the PoE switch. "The house used X kWh" cannot be measured. What can
@@ -54,12 +92,9 @@ adds only what it rose by:
 | below a tenth of last (a counter reset) | the reading | the reading |
 | otherwise lower (a group meter losing a member) | 0 | unchanged, so the recovery is not counted twice |
 
-Tests: `tests/energy/run.py` (19 cases against the deployed macro, both sides of the tenth),
-`tests/energy/mutate.py` (10 mutations). `tests/climate/wiring.py` fails if the template's meter
-list differs from the dashboard's device list (less any `included_in_stat` meter) in either
-direction, if anything other than this sensor is the dashboard's grid, if the sensor is not
-`total_increasing` kWh energy computed by `metered_step`, or if the repo's macro differs from
-the deployed one.
+Tests (retired with the macro on 2026-12-16, in git history): `tests/energy/run.py` (19 cases
+against the deployed macro, both sides of the tenth), `tests/energy/mutate.py` (10 mutations). Until then `tests/climate/wiring.py` also held the template's meter list to the
+dashboard's device list.
 
 **History is backfilled.** The sensor went live at 22:53 on 2026-11-15. Its hourly statistics
 before that (from 2026-09-17, where the device statistics stop being continuous) were imported
@@ -89,15 +124,18 @@ reports again, never a double count.
 
 | helper | |
 |---|---|
-| `input_number.energy_yesterday` | sum of every meter that reported, kWh |
+| `input_number.energy_yesterday` | sum of every meter that reported, kWh (the all-in class reads the house day instead since 2026-12-16) |
 | `input_number.energy_yesterday_ac` | the meters whose id ends `_ac_energy`, kWh |
 | `input_number.energy_yesterday_meters` | how many meters reported |
+| `input_number.energy_yesterday_house` | the house meter's day, kWh; -1 = no whole-day reading (since 2026-12-16). Read it through `sensor.energy_other_electricity_yesterday` or a `>= 0` / `above: -0.5` test, never averaged raw |
 
 - **One source per fact.** These are the long-term statistics the Energy dashboard itself
   draws, so the digest and the dashboard cannot disagree about a day. The meter list has to be
   copied into the automation, because an automation cannot read the Energy preferences.
   `tests/climate/wiring.py` fails if the two lists differ, in either direction. A meter the
-  dashboard counts inside another (`included_in_stat`) is left out of both.
+  dashboard counts inside another device (`included_in_stat`, the Solix AC charging inside the
+  mini rack) is left out of both. A device directly under the whole-house meter (2026-12-16) is a
+  separate use; the house holds them all and is not one.
 - **It also runs at Home Assistant start**, so a restart over 00:10 does not leave the day
   before yesterday's figures standing; running twice recomputes the same day. Day boundaries are
   local midnight on DST days too: `today_at() - timedelta(days=1)` is zone-aware (checked on
@@ -107,7 +145,7 @@ reports again, never a double count.
   many reported. A day with no meter at all reads 0 meters, and the briefing then says nothing
   about energy instead of "0 kWh".
 - **Shown on the Energy tab** (*Load now*: "Metered yesterday", "ACs yesterday"), and in the
-  morning briefing (`docs/house-briefing.md`).
+  morning briefing (`docs/house-briefing.md`), which reports the house meter's day since 2026-12-16.
 - Seeded on creation with 2026-10-20: 6.85 kWh over 14 meters, ACs 2.20 kWh. The values were
   computed by rendering the automation's own expressions against a live `get_statistics`
   response; the automation was not triggered.
