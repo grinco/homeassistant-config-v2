@@ -165,6 +165,42 @@ HOUSE_METER = "sensor.corridor_distribution_box_energy"
 FROZEN_GRID_KWH = "411.4265"
 
 
+HOUSE_DAY = "input_number.energy_yesterday_house"
+# The digest's no-reading value (review 2026-12-16 #2 F1). The helper's minimum must be it, or HA
+# clamps the -1 to 0 and a missing day reads as a measured zero (round 6 M1); the Energy tab's cards
+# split on half of it, so a measured 0 shows the house card (round 6 L2).
+HOUSE_NO_READING = -1
+
+
+def house_day_sentinel(storage=None, lovelace=None):
+    """The -1 no-reading value agrees everywhere: the digest writes it, the helper can hold it,
+    and the Energy tab's two cards split on -0.5. Returns a list of problems."""
+    import io
+    import json
+    import os
+    base = os.path.join(os.path.dirname(harness.AUTOMATIONS), ".storage")
+    problems = []
+    with io.open(storage or os.path.join(base, "input_number"), encoding="utf-8") as fh:
+        items = [i for i in json.load(fh)["data"]["items"] if "input_number." + i["id"] == HOUSE_DAY]
+    if len(items) != 1 or float(items[0].get("min", 0)) != HOUSE_NO_READING:
+        problems.append("%s must exist with min %s, or HA clamps the digest's no-reading to a value"
+                        % (HOUSE_DAY, HOUSE_NO_READING))
+    house = harness.load_expressions(DIGEST_ID).get("house") or ""
+    if not house.rstrip().endswith("{%% else %%}%s{%% endif %%}" % HOUSE_NO_READING):
+        problems.append("the digest's house day must write %s for no reading" % HOUSE_NO_READING)
+    with io.open(lovelace or os.path.join(base, "lovelace.lovelace"), encoding="utf-8") as fh:
+        text = fh.read()
+    conds = [c for c in re.findall(r'\{[^{}]*"entity": "%s"[^{}]*\}' % re.escape(HOUSE_DAY), text)
+             if '"condition": "numeric_state"' in c]
+    half = HOUSE_NO_READING / 2.0
+    split = sorted(("above" if '"above"' in c else "below",
+                    float(re.search(r'"(?:above|below)": (-?[0-9.]+)', c).group(1))) for c in conds)
+    if split != [("above", half), ("below", half)]:
+        problems.append("the Energy tab's House/Metered yesterday cards must split on %s, found %s"
+                        % (half, split))
+    return problems
+
+
 def grid_meters(prefs_path=ENERGY):
     """The Energy dashboard's grid is the house meter, plus the frozen made-up grid before it.
 
@@ -2138,7 +2174,7 @@ def main():
         return 1
     print("  the energy digest sums exactly the Energy dashboard's meters")
 
-    problems = grid_meters()
+    problems = grid_meters() + house_day_sentinel()
     for p in problems:
         print("  GRID WIRING    %s" % p)
     if problems:
