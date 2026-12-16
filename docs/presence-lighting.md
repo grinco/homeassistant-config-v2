@@ -583,9 +583,9 @@ Actuation only, so no suite case; the map was checked against live state with `h
 
 "The office lights did not come on when I came in." Three causes, found together:
 
-- **The office never emptied.** The old FP2's zones reached Home Assistant through HomeKit
-  unreliably from 2026-12-12: the desk zone never reported, and the "general" zone stuck `on` for
-  over three hours. Magic Areas lights only on an empty-to-occupied edge, so there was none. The
+- **The office never emptied.** From 2026-12-12 the old FP2's zones reached Home Assistant
+  unreliably through HomeKit. The desk zone never reported. The "general" zone stuck `on` for over
+  three hours. Magic Areas lights only on an empty-to-occupied edge, so there was none. The
   operator replaced the sensor with a new FP2 with four zones: the whole room (`_1`), the operator's
   desk (`_2`), the second desk (`_3`) and the bed (`_4`), all `binary_sensor.office_office_fp2_presence_sensor_N`.
   Magic Areas picks them up from the area by itself. The desk automation now follows `_2`, the
@@ -597,10 +597,10 @@ Actuation only, so no suite case; the map was checked against live state with `h
   rooms ("presence never switches the ceiling light on"), so `wiring.py` does not forbid it in
   general: `PRESENCE_LIT` lists the lights presence must switch on, with their states, and
   `ma_groups_have_states` fails when one is missing.
-- **The office reloaded every few minutes.** The network printer's device sat in the office area,
-  and its IPP entry reloaded on every mDNS announcement from the print server, which announces on
-  several networks with a different address each time. Each reload updated the device registry,
-  and Magic Areas' `reload_on_registry_change` reloaded the office (about 500 times in three days,
+- **The office reloaded every few minutes.** The print server announces over mDNS on several
+  networks, each time with a different address, and each announcement reloaded the printer's IPP
+  entry. The printer's device sat in the office area; each reload updated the device registry, and
+  Magic Areas' `reload_on_registry_change` reloaded the office (about 500 times in three days,
   each one making the light groups briefly unavailable). The operator disabled the IPP entry; nothing
   in Home Assistant used it. Re-enabling it brings the reloads back unless the device leaves the area.
 

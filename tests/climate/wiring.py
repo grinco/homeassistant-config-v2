@@ -1612,8 +1612,8 @@ PRESENCE_LIT = {"light.office_main": ("occupied", "extended")}
 def ma_groups_have_states(entries=None, expect=None):
     """Each light in PRESENCE_LIT sits in a Magic Areas category group that lights in its states.
 
-    2026-12-16: the office's overhead group held Office Main with overhead_lights_states [] from at
-    least 30.11, against the design (occupied + extended). Magic Areas then only ever switched the
+    2026-12-16: the office's overhead group held Office Main with `overhead_lights_states: []` from
+    at least 2026-11-30, against docs/presence-lighting.md (occupied + extended). Magic Areas then only ever switched the
     light off with the area, and nothing reported it. Read from the LIVE config entries.
     Returns a list of problems.
     """
@@ -1639,7 +1639,7 @@ def ma_groups_have_states(entries=None, expect=None):
         if light not in found:
             problems.append("%s is in no Magic Areas light group" % light)
         elif not set(states) <= found[light]:
-            problems.append("%s lights in %s, the design says %s"
+            problems.append("%s lights in %s, PRESENCE_LIT says %s"
                             % (light, sorted(found[light]) or "no state", list(states)))
     return problems
 
@@ -2382,7 +2382,7 @@ def main():
         print("  MA GROUP STATES  %s" % p)
     if gs:
         return 1
-    print("  the lights presence must switch on have their Magic Areas states")
+    print("  every PRESENCE_LIT light lights in its Magic Areas states")
     placed = ["self-test: " + w for w in presence_inputs_placed_selftest()] or presence_inputs_placed()
     for p in placed:
         print("  UNPLACED INPUT  %s" % p)
