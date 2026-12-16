@@ -3235,7 +3235,7 @@ A(door("a jammed lock says so: the door may not be locked", "what", "left jammed
 
 
 # ---------------------------------------------------------------- energy: yesterday's digest (issue #8, 2026-10-20)
-# There is no whole-house meter, so the digest says what the METERED devices used: the Energy
+# The digest says what the METERED devices used (and, since 2026-12-16, the house meter's day): the Energy
 # dashboard's own device list, summed from the same long-term statistics it draws, read with
 # recorder.get_statistics just after midnight. The AC share is the meters whose id ends
 # `_ac_energy`. A meter with no statistics for the day (offline) is left out and counted out.
@@ -4040,7 +4040,7 @@ A(en("no annual figure: not enough data", EK, "not enough data", {EK_E: "'unknow
 # All-in (operator 2026-12-05): the class counts gas and AC only, yet every other appliance's
 # electricity ends up as heat indoors and displaces gas. The all-in figure adds the metered devices
 # other than the ACs (already in the heating figure), annualised from a 28-day time-weighted mean of
-# the daily digest. There is no whole-house meter: unmetered loads are still missing, so it is a floor.
+# the daily digest. Until 2026-12-16 there was no whole-house meter and this was a floor.
 EO = "Energy other electricity yesterday"
 EO_T, EO_A, EO_N = ("states('input_number.energy_yesterday_house')", "states('input_number.energy_yesterday_ac')",
                     "states('input_number.energy_yesterday_meters')")
