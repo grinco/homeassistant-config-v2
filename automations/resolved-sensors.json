@@ -540,7 +540,7 @@
    "title": "Energy other electricity yesterday",
    "options": {
     "name": "Energy other electricity yesterday",
-    "state": "{% set t = states('input_number.energy_yesterday') %}{% set a = states('input_number.energy_yesterday_ac') %}{{ ([0, t | float - a | float] | max) | round(2) if is_number(t) and is_number(a) and states('input_number.energy_yesterday_meters') | float(0) > 0 else none }}",
+    "state": "{% set t = states('input_number.energy_yesterday_house') %}{% set a = states('input_number.energy_yesterday_ac') %}{{ ([0, t | float - a | float] | max) | round(2) if is_number(t) and t | float >= 0 and is_number(a) and states('input_number.energy_yesterday_meters') | float(0) > 0 else none }}",
     "state_class": "measurement",
     "template_type": "sensor",
     "unit_of_measurement": "kWh"
