@@ -1,0 +1,31 @@
+{
+ "id": "1797300000001",
+ "alias": "Office Echo: re-arm stop overlay",
+ "description": "Clears the 'voice stopped' flag when the satellite goes idle or a new request starts listening, so the Stop/Mute overlay shows again next time.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.vaca_3b916c3cd",
+   "to": [
+    "idle",
+    "listening"
+   ]
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "state",
+   "entity_id": "input_boolean.office_echo_voice_stopped",
+   "state": "on"
+  }
+ ],
+ "actions": [
+  {
+   "action": "input_boolean.turn_off",
+   "target": {
+    "entity_id": "input_boolean.office_echo_voice_stopped"
+   }
+  }
+ ],
+ "mode": "queued"
+}
