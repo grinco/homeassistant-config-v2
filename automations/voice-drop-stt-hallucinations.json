@@ -1,0 +1,40 @@
+{
+ "id": "1797700000001",
+ "alias": "Voice — drop speech-to-text hallucinations",
+ "description": "Answers, with no speech, the phrases Whisper transcribes from room noise after a false wake word (\"you\", \"thank you for watching\"), and filler that carries neither a request nor an answer (\"hmm\", \"um\", \"bye\"). Never yes/no/okay: a matched trigger hides the text from the LLM, so follow-up answers would be lost. Without it the LLM answered them, and a reply ending in a question re-opened the microphone. Sentence triggers run before the conversation agent in every pipeline run. Design: docs/voice-assistant-design.md; cases: tests/voice/.",
+ "triggers": [
+  {
+   "trigger": "conversation",
+   "command": [
+    "you",
+    "thank you",
+    "thank you for watching",
+    "thank you so much for watching",
+    "thanks for watching",
+    "please subscribe",
+    "subtitles by the amara.org community",
+    "subtitles by the amara org community",
+    "hmm",
+    "hm",
+    "mm",
+    "mmm",
+    "mm hmm",
+    "mmhmm",
+    "um",
+    "umm",
+    "uh",
+    "oh",
+    "bye",
+    "bye bye"
+   ]
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "set_conversation_response": ""
+  }
+ ],
+ "mode": "parallel",
+ "max": 10
+}
