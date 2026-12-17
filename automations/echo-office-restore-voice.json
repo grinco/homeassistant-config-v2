@@ -1,0 +1,67 @@
+{
+ "id": "1797300000002",
+ "alias": "Office Echo: restore voice after stop",
+ "description": "After the Stop button silenced the Office Echo Show (voice volume 0, old value saved), put the volume back once the satellite has been idle for 2 s, so a question that re-opens the mic stays silent. Also runs at startup in case HA restarted mid-episode.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.vaca_3b916c3cd",
+   "to": "idle",
+   "for": {
+    "seconds": 2
+   }
+  },
+  {
+   "trigger": "homeassistant",
+   "event": "start"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.vaca_3b916c3cd_connected",
+   "to": "on",
+   "for": {
+    "seconds": 10
+   }
+  },
+  {
+   "trigger": "state",
+   "entity_id": "input_number.office_echo_voice_volume_to_restore",
+   "for": {
+    "seconds": 3
+   }
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "numeric_state",
+   "entity_id": "input_number.office_echo_voice_volume_to_restore",
+   "above": 0
+  },
+  {
+   "condition": "state",
+   "entity_id": "assist_satellite.vaca_3b916c3cd",
+   "state": "idle"
+  }
+ ],
+ "actions": [
+  {
+   "action": "number.set_value",
+   "target": {
+    "entity_id": "number.vaca_3b916c3cd_voice_volume"
+   },
+   "data": {
+    "value": "{{ states('input_number.office_echo_voice_volume_to_restore') | int }}"
+   }
+  },
+  {
+   "action": "input_number.set_value",
+   "target": {
+    "entity_id": "input_number.office_echo_voice_volume_to_restore"
+   },
+   "data": {
+    "value": 0
+   }
+  }
+ ],
+ "mode": "single"
+}
