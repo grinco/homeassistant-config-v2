@@ -260,8 +260,23 @@ is off. The runner asks Home Assistant's recognition-only debug command first an
 sentence only when a sentence trigger is what matched, so no intent is ever executed
 against the real house (§10).
 
-This catches the commonest hallucinations, not every one. The real fix for false wakes
-is a second opinion on the wake word itself (backlog), and better wake word models (§4).
+**Filler (2026-12-17).** The same trigger drops transcripts that carry neither a request
+nor an answer: hesitation sounds ("hmm", "mm-hmm", "um", "uh", "oh"), the stray "now", and
+"bye" / "bye-bye" (also a Whisper noise hallucination). A wrong drop there costs what Lara
+ending the conversation costs. **"Yes", "no", "okay" and "yeah" are deliberately not on
+the list**, and cases lock that in. Once a sentence trigger matches, Home Assistant
+answers with the trigger's response, or "Done" if the automation's conditions fail, and
+the text never reaches the LLM (`conversation/default_agent.py`, `_handle_trigger_result`;
+read 2026-12-17). No trigger variable tells a follow-up turn from a fresh wake, so
+dropping "yes" would swallow the answer to Lara's own question.
+
+**What this stage cannot do.** It runs after the wake, so the Echo still lights and chimes
+on a false wake. It only stops Lara answering. The wake word itself cannot be re-checked on
+VACA 0.14.1 as it is. The stream starts after the detection (measured 2026-12-16), and all
+three engines (openwakeword, openwakeword_rt, microwakeword) run on the device, with no
+server-side wake mode. The operator ruled out changing VACA (2026-12-17), so the
+on-device models (§4) are the lever for the chime. `docs/wake-word-verification-design.md`
+holds the options.
 
 ## 10. Testing (write the test first)
 
