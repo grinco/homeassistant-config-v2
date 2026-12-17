@@ -381,7 +381,7 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     card of the left section, a `custom:button-card` with `position: fixed`, dims the page
     and floats two tiles over about 84 % of the screen: red **Stop**
     (`script.echo_office_stop_talking`) and yellow **Mute** (`script.echo_office_mute`).
-    The reading pills gained a sixth: *Mic on*, or red *Muted*; a tap toggles the mute
+    The reading pills gained a fifth: *Mic on*, or red *Muted*; a tap toggles the mute
     switch.
     - **What VACA can and cannot do, measured that day.** Its *Interrupt* button only
       forwards a custom action to the closed-source app. Pressed while the reply played, a
