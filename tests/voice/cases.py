@@ -31,7 +31,8 @@ CASES = [
     dict(text="um", silent=True, finding="filler: hesitation sound"),
     dict(text="Uh...", silent=True, finding="filler: trailing dots"),
     dict(text="Oh.", silent=True, finding="filler: interjection"),
-    dict(text="Now.", silent=True, finding="filler: stray word, the office Echo woke on 'no'/'now'"),
+    dict(text="Now.", silent=False, finding="review 2026-12-17 F1: answers 'now or later?'"),
+    dict(text="Oh, that one.", silent=False, finding="review 2026-12-17 F2: 'oh' opening an answer is not a whole-transcript match"),
     dict(text="Bye.", silent=True, finding="Whisper's noise hallucination; silence ends the conversation anyway"),
     dict(text="Bye-bye.", silent=True, finding="Whisper's noise hallucination"),
     # Follow-up answers: once a trigger matches, Home Assistant answers 'Done' and the

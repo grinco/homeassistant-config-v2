@@ -261,18 +261,25 @@ sentence only when a sentence trigger is what matched, so no intent is ever exec
 against the real house (§10).
 
 **Filler (2026-12-17).** The same trigger drops transcripts that carry neither a request
-nor an answer: hesitation sounds ("hmm", "mm-hmm", "um", "uh", "oh"), the stray "now", and
-"bye" / "bye-bye" (also a Whisper noise hallucination). A wrong drop there costs what Lara
-ending the conversation costs. **"Yes", "no", "okay" and "yeah" are deliberately not on
-the list**, and cases lock that in. Once a sentence trigger matches, Home Assistant
-answers with the trigger's response, or "Done" if the automation's conditions fail, and
-the text never reaches the LLM (`conversation/default_agent.py`, `_handle_trigger_result`;
-read 2026-12-17). No trigger variable tells a follow-up turn from a fresh wake, so
-dropping "yes" would swallow the answer to Lara's own question.
+nor an answer: hesitation sounds ("hmm", "mm-hmm", "um", "uh") and a bare "oh". "Bye" and
+"bye-bye" are on the list for a different reason: Whisper transcribes them from room noise.
+A real "bye" from the user is an accepted drop, because the conversation ends either way.
+"Oh" is also an accepted risk: a bare "Oh." answers nothing, and "Oh, that one" is not a
+whole-transcript match.
 
-**What this stage cannot do.** It runs after the wake, so the Echo still lights and chimes
-on a false wake. It only stops Lara answering. The wake word itself cannot be re-checked on
-VACA 0.14.1 as it is. The stream starts after the detection (measured 2026-12-16), and all
+**Words deliberately left off the list:** "yes", "no", "okay", "yeah" and "now" (review
+2026-12-17: "now" answers "now or later?"). Cases lock all five in. Once a sentence trigger
+matches, Home Assistant answers with the trigger's response (or "Done" if the automation's
+conditions fail), and the text never reaches the LLM (`conversation/default_agent.py`,
+`_handle_trigger_result`; read 2026-12-17). The trigger's variables (`conversation/trigger.py`:
+`sentence`, `slots`, `device_id`, `satellite_id`, and `user_input` with `conversation_id`)
+include nothing that marks a follow-up turn. Every run gets a `conversation_id`, a fresh one
+included, as the pipeline's debug runs show. So dropping "yes" would swallow the answer to
+Lara's own question.
+
+**What this stage cannot do.** It stops Lara answering a false wake; it does not stop the
+wake itself. The Echo lights and chimes before any audio reaches the server. The wake word itself cannot be re-checked on
+the VACA voice assistant (0.14.1) as it is. The stream starts after the detection (measured 2026-12-16), and all
 three engines (openwakeword, openwakeword_rt, microwakeword) run on the device, with no
 server-side wake mode. The operator ruled out changing VACA (2026-12-17), so the
 on-device models (§4) are the lever for the chime. `docs/wake-word-verification-design.md`
