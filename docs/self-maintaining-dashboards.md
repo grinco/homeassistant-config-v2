@@ -396,7 +396,9 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
       voice after stop* (`automations/echo-office-restore-voice.json`) puts the volume back
       once the satellite has been `idle` for 2 s, so a reply that ends in a question and
       re-opens the mic stays silent too. It also runs at start, on reconnect, and 3 s after
-      the saved value changes. A saved value of 0 means nothing to restore. Mute is the
+      the saved value changes. A saved value of 0 means nothing to restore. If the volume
+      is no longer 0 when it runs (set by hand while silenced), the hand-set value wins and
+      only the saved value is cleared (companion review, 2026-12-17). Mute is the
       mute switch plus Stop. *Office Echo: re-arm stop overlay* clears the flag on `idle` or
       a new `listening`. **Silencing is not cancelling:** a request Lara heard is still
       carried out.
@@ -404,11 +406,23 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
       the reply finished, so the satellite can stay `responding` until HA's TTS fallback
       timer fires (78 s seen). The overlay must not wait for that, and the voice ring
       still does.
-    - **Tested:** the volume round trip, on the live device while it was idle (2 → 0, back to
-      2 after about 3 s). **Not yet tested:** that volume 0 cuts a sentence already
+    - **Tested:** on the live device while it was idle, the volume round trip (2 → 0, back
+      to 2 after about 3 s) and a hand-set 3 during the silence surviving the restore.
+      **Not yet tested:** that volume 0 cuts a sentence already
       playing. Ask a long question, tap Stop mid-answer, and the voice should stop at once.
       To render the overlay, add `idle` to its first visibility condition, render, and put
       it back.
+
+  - **Clipped reply endings: a local VACA patch** (2026-12-17). Lara's replies lost their
+    last syllable, worst on short ones. The VACA app (0.14.1) stops its speaker the moment
+    HA's audio stream ends, without letting the buffer play out (upstream
+    msp1974/ViewAssist_Companion_App #393, also reported on an Echo Show 5). HA cannot make
+    the app drain, so `custom_components/vaca/assist_satellite.py` is patched on the
+    instance: `_stream_tts` appends 0.4 s of silence to every reply, and the app clips the
+    silence instead. The original is kept at `/config/vaca_assist_satellite.py.orig-0.14.1`.
+    **A HACS update of VACA overwrites the patch:** check the release notes for a fix to #393
+    first, re-apply if there is none, and drop the patch once upstream drains properly. Each
+    reply now ends 0.4 s later. Not yet confirmed by ear.
 
   - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
     else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
