@@ -236,6 +236,55 @@ pushes a room past 3 s, that room moves to option A.
   will often miss 3 s. The target is for answers without a Vornik tool; memory answers get
   their own number, measured in P5.
 
+### 9.1 False wakes do not chain (built 2026-12-16)
+
+A false wake word activation hands Whisper room noise, and Whisper transcribes phrases
+nobody said: "you", "thank you", "thanks for watching". On the office Echo Show
+(2026-12-15) the LLM answered them, its reply ended in a question, and the question
+re-opened the microphone: a chain of answers to nothing.
+
+Automation `Voice — drop speech-to-text hallucinations` (1797700000001,
+`automations/voice-drop-stt-hallucinations.json`) has a conversation trigger on those
+whole transcripts and answers with empty speech. Sentence triggers are checked before
+the conversation agent in every pipeline run whose agent is not Home Assistant's own, as
+Lara's Ollama agent is not (Home Assistant's `assist_pipeline/default_pipeline.py`, "Sentence
+triggers override conversation agent"; read 2026-12-16), so the LLM never sees them, nothing is spoken and nothing re-opens the microphone. Only
+the whole transcript matches: "you know what…" or "thank you, and…" still reach Lara.
+Mode `parallel`, so two satellites at once are both answered. An empty transcript
+already ends the run in the speech-to-text stage (`stt-no-text-recognized`, same file).
+No condition scopes the automation: typed text gets the same filter, and a typed "you" on
+its own asks nothing.
+
+Cases: `tests/voice/run.py`, with `mutate.py` showing they fail when the automation
+is off. The runner asks Home Assistant's recognition-only debug command first and runs a
+sentence only when a sentence trigger is what matched, so no intent is ever executed
+against the real house (§10).
+
+**Filler (2026-12-17).** The same trigger drops transcripts that carry neither a request
+nor an answer: hesitation sounds ("hmm", "mm-hmm", "um", "uh") and a bare "oh". "Bye" and
+"bye-bye" are on the list for a different reason: Whisper transcribes them from room noise.
+A real "bye" from the user is an accepted drop, because the conversation ends either way.
+"Oh" is also an accepted risk: a bare "Oh." answers nothing, and "Oh, that one" is not a
+whole-transcript match.
+
+**Words deliberately left off the list:** "yes", "no", "okay", "yeah" and "now" (review
+2026-12-17: "now" answers "now or later?"). Cases lock all five in. Once a sentence trigger
+matches, Home Assistant answers with the trigger's response (or "Done" if the automation's
+conditions fail), and the text never reaches the LLM (`conversation/default_agent.py`,
+`_handle_trigger_result`; read 2026-12-17). The trigger's variables (`conversation/trigger.py`:
+`sentence`, `slots`, `device_id`, `satellite_id`, and `user_input` with `conversation_id`)
+include nothing that marks a follow-up turn. Every run gets a `conversation_id`, a fresh one
+included, as the pipeline's debug runs show. So dropping "yes" would swallow the answer to
+Lara's own question.
+
+**What this stage cannot do.** It stops Lara answering a false wake; it does not stop the
+wake itself. The Echo lights and chimes before any audio reaches the server. The wake word itself cannot be re-checked on
+the VACA voice assistant (0.14.1) as it is. The stream starts after the detection (measured 2026-12-16), and all
+three engines (openwakeword, openwakeword_rt, microwakeword) run on the device, with no
+server-side wake mode. The operator ruled out changing VACA (2026-12-17), so the
+on-device models (§4) are the lever for the chime. `docs/wake-word-verification-design.md`
+holds the options.
+
 ## 10. Testing (write the test first)
 
 `tests/voice/`, following the repo's rule:
