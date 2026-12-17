@@ -374,6 +374,56 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     recorder (on 09:50–15:48 that day), not tested: press mute on the Echo and the red band
     should appear within a second.
 
+  - **Stop and Mute overlay** (2026-12-17). The operator needed a fast way to silence the
+    Echo when it wakes on a meeting conversation, and the Echo's hardware mute key does
+    nothing under VACA. While the satellite is `listening`, `processing` or `responding`
+    (and `input_boolean.office_echo_voice_stopped` and the mute switch are off), the last
+    card of the left section, a `custom:button-card` with `position: fixed`, dims the page
+    and floats two tiles over about 84 % of the screen: red **Stop**
+    (`script.echo_office_stop_talking`) and yellow **Mute** (`script.echo_office_mute`).
+    The reading pills gained a fifth: *Mic on*, or red *Muted*; a tap toggles the mute
+    switch.
+    - **What VACA can and cannot do, measured that day.** Its *Interrupt* button only
+      forwards a custom action to the closed-source app. Pressed while the reply played, a
+      ~140-character reply still ran its full 9.4 s. Pressed while the Echo was still
+      listening or thinking, it had nothing to stop. VACA's mute switch is an app setting
+      too: it never reaches HA's Wyoming `_muted_changed`, the one path in HA that cancels a
+      running pipeline. **Nothing in HA can cancel a VACA request in flight.**
+    - **So Stop silences instead of cancelling.** It saves VACA's *Voice volume*
+      (`number.vaca_3b916c3cd_voice_volume`, the Android stream her speech plays on) into
+      `input_number.office_echo_voice_volume_to_restore` and sets it to 0, then sets the
+      flag (which hides the overlay) and presses Interrupt anyway. *Office Echo: restore
+      voice after stop* (`automations/echo-office-restore-voice.json`) puts the volume back
+      once the satellite has been `idle` for 2 s, so a reply that ends in a question and
+      re-opens the mic stays silent too. It also runs at start, on reconnect, and 3 s after
+      the saved value changes. A saved value of 0 means nothing to restore. If the volume
+      is no longer 0 when it runs (set by hand while silenced), the hand-set value wins and
+      only the saved value is cleared (companion review, 2026-12-17). Mute is the
+      mute switch plus Stop. *Office Echo: re-arm stop overlay* clears the flag on `idle` or
+      a new `listening`. **Silencing is not cancelling:** a request Lara heard is still
+      carried out.
+    - **Why a flag and not the satellite state.** After an interrupt the app never reports
+      the reply finished, so the satellite can stay `responding` until HA's TTS fallback
+      timer fires (78 s seen). The overlay must not wait for that, and the voice ring
+      still does.
+    - **Tested:** on the live device while it was idle, the volume round trip (2 → 0, back
+      to 2 after about 3 s) and a hand-set 3 during the silence surviving the restore.
+      **Not yet tested:** that volume 0 cuts a sentence already
+      playing. Ask a long question, tap Stop mid-answer, and the voice should stop at once.
+      To render the overlay, add `idle` to its first visibility condition, render, and put
+      it back.
+
+  - **Clipped reply endings: a local VACA patch** (2026-12-17). Lara's replies lost their
+    last syllable, worst on short ones. The VACA app (0.14.1) stops its speaker the moment
+    HA's audio stream ends, without letting the buffer play out (upstream
+    msp1974/ViewAssist_Companion_App #393, also reported on an Echo Show 5). HA cannot make
+    the app drain, so `custom_components/vaca/assist_satellite.py` is patched on the
+    instance: `_stream_tts` appends 0.4 s of silence to every reply, and the app clips the
+    silence instead. The original is kept at `/config/vaca_assist_satellite.py.orig-0.14.1`.
+    **A HACS update of VACA overwrites the patch:** check the release notes for a fix to #393
+    first, re-apply if there is none, and drop the patch once upstream drains properly. Each
+    reply now ends 0.4 s later. Not yet confirmed by ear.
+
   - **Naming rule: a wall-screen dashboard's URL path starts with `echo-`, and nothing
     else's does.** Dashboards sit at the root (`/echo-office/office`, not under `/lovelace/`). The script's path check is the only scope it has, and nothing enforces the rule
     (`lint.py` does not read these dashboards). Getting it wrong fails in two directions. A

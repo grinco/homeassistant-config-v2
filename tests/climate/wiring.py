@@ -104,9 +104,11 @@ def digest_meters(prefs_path=ENERGY):
         prefs = json.load(fh)["data"]
     # 2026-12-16: the house meter is the top device; a device under it is a separate use, the
     # house itself is not (the digest reads it apart, as house_id).
+    # A phase meter under it is not one either; a device under a phase is (2026-12-16).
+    whole = (HOUSE_METER,) + PHASE_METERS
     want = [d["stat_consumption"] for d in prefs.get("device_consumption") or []
-            if d["stat_consumption"] != HOUSE_METER
-            and d.get("included_in_stat") in (None, "", HOUSE_METER)]
+            if d["stat_consumption"] not in whole
+            and d.get("included_in_stat") in (None, "") + whole]
     ids = _digest_ids()
     return sorted(set(want) - set(ids)), sorted(set(ids) - set(want))
 
@@ -136,8 +138,17 @@ def digest_meters_selftest():
             + [{"stat_consumption": i, "included_in_stat": HOUSE_METER} for i in ids]
             + [{"stat_consumption": "sensor.selftest_nested", "included_in_stat": ids[0]}])
     flat = [{"stat_consumption": i} for i in ids]
+    # 2026-12-16 (operator): the phases sit between the house and the devices, partly mapped.
+    pa, pb = PHASE_METERS[0], PHASE_METERS[1]
+    phased = ([{"stat_consumption": HOUSE_METER}]
+              + [{"stat_consumption": p, "included_in_stat": HOUSE_METER} for p in PHASE_METERS]
+              + [{"stat_consumption": ids[0], "included_in_stat": pb},
+                 {"stat_consumption": ids[1], "included_in_stat": pa}]
+              + [{"stat_consumption": i, "included_in_stat": HOUSE_METER} for i in ids[2:]]
+              + [{"stat_consumption": "sensor.selftest_nested", "included_in_stat": ids[0]}])
     wrong = []
-    for name, devices, expect in (("under the house", tree, ([], [])),
+    for name, devices, expect in (("phases between the house and the devices", phased, ([], [])),
+                                  ("under the house", tree, ([], [])),
                                   ("flat, no house", flat, ([], [])),
                                   ("a device missing under the house", tree[:-2] + tree[-1:],
                                    ([], [ids[-1]]))):
@@ -151,6 +162,56 @@ def digest_meters_selftest():
         if tuple(got) != expect:
             wrong.append("%s: expected %s, got %s" % (name, expect, got))
     return wrong
+
+
+def phase_tree(prefs=None, labels=None):
+    """A device labelled Phase A/B/C hangs under that phase's meter on the Energy dashboard, and a
+    device under a phase meter carries that phase's label (operator 2026-12-16: mapped in waves,
+    tools/energy_phase_map.py). prefs: the device_consumption list; labels: {energy meter: the
+    phase labels of its device}. Returns a list of problems."""
+    import io
+    import json
+    meter = dict(zip(("phase_a", "phase_b", "phase_c"), PHASE_METERS))
+    if prefs is None:
+        with io.open(ENERGY, encoding="utf-8") as fh:
+            prefs = json.load(fh)["data"].get("device_consumption") or []
+    if labels is None:
+        reg = harness.ENTRIES.replace("core.config_entries", "core.entity_registry")
+        dreg = harness.ENTRIES.replace("core.config_entries", "core.device_registry")
+        with io.open(reg, encoding="utf-8") as fh:
+            dev_of = {e["entity_id"]: e.get("device_id") for e in json.load(fh)["data"]["entities"]}
+        with io.open(dreg, encoding="utf-8") as fh:
+            dl = {d["id"]: d.get("labels") or [] for d in json.load(fh)["data"]["devices"]}
+        labels = {d["stat_consumption"]: [l for l in dl.get(dev_of.get(d["stat_consumption"]), [])
+                                          if l in meter]
+                  for d in prefs}
+    out = []
+    for d in prefs:
+        sc, parent = d["stat_consumption"], d.get("included_in_stat")
+        if sc in PHASE_METERS or sc == HOUSE_METER:
+            continue
+        mine = labels.get(sc) or []
+        if len(mine) > 1:
+            out.append("%s carries %d phase labels" % (sc, len(mine)))
+        elif mine and parent != meter[mine[0]]:
+            out.append("%s is labelled %s but hangs under %s" % (sc, mine[0], parent))
+        elif not mine and parent in PHASE_METERS:
+            out.append("%s hangs under %s but has no phase label" % (sc, parent))
+    return out
+
+
+def phase_tree_selftest():
+    pb = PHASE_METERS[1]
+    good = [{"stat_consumption": "sensor.x", "included_in_stat": pb},
+            {"stat_consumption": "sensor.y", "included_in_stat": HOUSE_METER},
+            {"stat_consumption": "sensor.z", "included_in_stat": "sensor.x"}]
+    cases = [("labelled and nested", good, {"sensor.x": ["phase_b"]}, 0),
+             ("labelled, left under the house", good, {"sensor.x": ["phase_b"], "sensor.y": ["phase_a"]}, 1),
+             ("nested, label gone", good, {}, 1),
+             ("labelled with the wrong phase", good, {"sensor.x": ["phase_c"]}, 1),
+             ("two phase labels", good, {"sensor.x": ["phase_b", "phase_c"]}, 1)]
+    return ["%s: expected %d problem(s), got %s" % (n, k, phase_tree(p, l))
+            for n, p, l, k in cases if len(phase_tree(p, l)) != k]
 
 
 def sockets_on_energy(prefs_path=ENERGY):
@@ -200,6 +261,8 @@ GRID_ID = "metered_grid_import"
 
 
 HOUSE_METER = "sensor.corridor_distribution_box_energy"
+# The Shelly's phase meters: on the Energy dashboard they sit between the house and the devices.
+PHASE_METERS = tuple("sensor.shellypro3em_5c013b05ab44_phase_%s_energy" % p for p in "abc")
 # The made-up grid's reading at the cutover, 2026-12-16 14:00 (review 2026-12-16 F1): any other
 # literal means someone re-based it, which would book a jump on the dashboard.
 FROZEN_GRID_KWH = "411.4265"
@@ -1602,6 +1665,212 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
     return problems
 
 
+
+# Lights presence must switch on, with the Magic Areas states they must light in. Source:
+# docs/presence-lighting.md, the area table and "The FP2 replaced; Office Main had stopped switching
+# on". Groups with no states are deliberate elsewhere (see that section), so this is a list, not a rule.
+PRESENCE_LIT = {"light.office_main": ("occupied", "extended")}
+
+
+def ma_groups_have_states(entries=None, expect=None):
+    """Each light in PRESENCE_LIT sits in a Magic Areas category group that lights in its states.
+
+    2026-12-16: the office's overhead group held Office Main with `overhead_lights_states: []` from
+    at least 2026-11-30, against docs/presence-lighting.md (occupied + extended). Magic Areas then only ever switched the
+    light off with the area, and nothing reported it. States are pooled per LIGHT across the
+    categories it sits in: Magic Areas switches the light on if any of its groups lights in the
+    current state. Reads the LIVE config entries on purpose, like every check in this file: the
+    live instance is authoritative and automations/magic-areas.json is only its export (AGENTS.md).
+    Returns a list of problems.
+    """
+    import io
+    import json
+    expect = PRESENCE_LIT if expect is None else expect
+    if entries is None:
+        try:
+            with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+                entries = json.load(fh)["data"]["entries"]
+        except (OSError, ValueError, KeyError) as exc:
+            return ["cannot read the live config entries: %s" % exc]
+    found = {}
+    for e in entries:
+        if e.get("domain") != "magic_areas":
+            continue
+        groups = ((e.get("options") or {}).get("features") or {}).get("light_groups") or {}
+        for cat in MA_CATEGORIES:
+            for light in groups.get(cat) or []:
+                found.setdefault(light, set()).update(groups.get(cat + "_states") or [])
+    problems = []
+    for light, states in sorted(expect.items()):
+        if light not in found:
+            problems.append("%s is in no Magic Areas light group" % light)
+        elif not found[light]:
+            problems.append("%s is in a Magic Areas group with NO states, so presence never "
+                            "switches it on; PRESENCE_LIT says %s" % (light, list(states)))
+        elif not set(states) <= found[light]:
+            problems.append("%s lights only in %s, PRESENCE_LIT says %s"
+                            % (light, sorted(found[light]), list(states)))
+    return problems
+
+
+# Magic Areas runs with local patches (docs/presence-lighting.md, "Magic Areas: local patches and
+# upstream status").
+MA_DIR = os.environ.get("HA_MAGIC_AREAS", os.path.join(
+    os.path.dirname(harness.AUTOMATIONS), "custom_components", "magic_areas"))
+
+
+def _ma_func(src, name):
+    """The source of method `name`, up to the next def at an indent of 4 or less (the next method or
+    function), or None."""
+    m = re.search(r"^( *)def %s\(.*?(?=^ {0,4}def |\Z)" % re.escape(name), src, re.M | re.S)
+    return m.group(0) if m else None
+
+
+def ma_local_patches(light_src=None, presence_src=None):
+    """Both Magic Areas local patches are in the running code.
+
+    #635 (2026-10-14, listener leak): each area-state dispatcher subscription in light.py and
+    binary_sensor/presence.py is wrapped in self.async_on_remove(...), or every reload leaves the
+    old light groups acting on their old configuration.
+    #659 (2026-12-16, Away latch): when light control is off, area_state_changed still calls
+    reset_control() on CLEAR before returning, or a manual override set while control was off
+    outlives the room emptying. Upstream's light-group rework resets unconditionally
+    (_manual_mode_reset before any control check), which also passes.
+    Returns a list of problems.
+    """
+    if light_src is None:
+        with io.open(os.path.join(MA_DIR, "light.py"), encoding="utf-8") as fh:
+            light_src = fh.read()
+    if presence_src is None:
+        with io.open(os.path.join(MA_DIR, "binary_sensor", "presence.py"), encoding="utf-8") as fh:
+            presence_src = fh.read()
+    out = []
+    for name, src in (("light.py", light_src), ("binary_sensor/presence.py", presence_src)):
+        subs = [prev for prev, sig in re.findall(
+                    r"(\S+)\s*async_dispatcher_connect\(\s*[^,]+,\s*([^,]+),", src)
+                if "AREA_STATE_CHANGED" in sig]
+        if not subs:
+            out.append("%s subscribes to no area-state dispatcher: the code changed, re-check #635" % name)
+        elif any(prev != "self.async_on_remove(" for prev in subs):
+            out.append("%s has a dispatcher subscription outside async_on_remove: the #635 listener "
+                       "leak is back" % name)
+    fn = _ma_func(light_src, "area_state_changed")
+    if fn is None:
+        out.append("light.py has no area_state_changed: the code changed, re-check #659")
+    elif "_manual_mode_reset()" in fn:
+        # the rework: the reset on CLEAR must come before anything that checks light control
+        reset = re.search(r"if AreaStates\.CLEAR in new_states:\s*\n\s*self\._manual_mode_reset\(\)", fn)
+        control = re.search(r"control_enabled|_should_turn_(off|on)\(", fn)
+        if reset is None or (control is not None and control.start() < reset.start()):
+            out.append("light.py area_state_changed resets the override only after a light control "
+                       "check: the #659 Away latch is back")
+    else:
+        guard = re.search(r"if not automatic_control:(.*?)return False", fn, re.S)
+        if guard is None:
+            out.append("light.py area_state_changed has no 'if not automatic_control' guard: the code "
+                       "changed, re-check #659")
+        elif not re.match(r"(\s*#[^\n]*)*\s*(\w+,\s*\w+\s*=\s*states_tuple\s*)?"
+                          r"if AreaStates\.CLEAR in \w+:\s*self\.reset_control\(\)", guard.group(1)):
+            out.append("light.py area_state_changed returns without reset_control() while light control "
+                       "is off: the #659 Away latch is back")
+    return out
+
+
+def ma_local_patches_selftest():
+    """The check fails on the unpatched shapes and passes on the patched ones."""
+    leak_ok = ("        self.async_on_remove(\n            async_dispatcher_connect(\n"
+               "                self.hass, EVENT_MAGICAREAS_AREA_STATE_CHANGED, self.area_state_changed\n"
+               "            )\n        )\n")
+    leak_bad = "        async_dispatcher_connect(self.hass, MagicAreasEvents.AREA_STATE_CHANGED, self.cb)\n"
+    head = "    def area_state_changed(self, area_id, states_tuple):\n        automatic_control = self.is_control_enabled()\n"
+    unpatched = head + ("        if not automatic_control:\n            self.logger.debug('skip')\n"
+                        "            return False\n        return True\n")
+    patched = head + ("        if not automatic_control:\n            new_states, _lost = states_tuple\n"
+                      "            if AreaStates.CLEAR in new_states:\n                self.reset_control()\n"
+                      "            return False\n        return True\n")
+    rework = ("    def area_state_changed(self, area_id, states_tuple):\n        new_states, lost = states_tuple\n"
+              "        if AreaStates.CLEAR in new_states:\n            self._manual_mode_reset()\n")
+    out = []
+    if ma_local_patches(leak_ok + patched, leak_ok):
+        out.append("the patched shape was flagged: %s" % ma_local_patches(leak_ok + patched, leak_ok))
+    if ma_local_patches(leak_ok + rework, leak_ok):
+        out.append("upstream's rework shape was flagged")
+    late = ("    def area_state_changed(self, area_id, states_tuple):\n        new_states, lost = states_tuple\n"
+            "        if not self._is_control_enabled():\n            return\n"
+            "        if AreaStates.CLEAR in new_states:\n            self._manual_mode_reset()\n")
+    if not any("#659" in p for p in ma_local_patches(leak_ok + late, leak_ok)):
+        out.append("a rework that resets only after a light control check was not flagged")
+    other = "        async_dispatcher_connect(self.hass, SIGNAL_REGISTRY_UPDATED, self.reload)\n"
+    if ma_local_patches(leak_ok + other + patched, leak_ok):
+        out.append("an unwrapped subscription to another signal was flagged as the #635 leak")
+    if not any("#659" in p for p in ma_local_patches(leak_ok + unpatched, leak_ok)):
+        out.append("the 4.4.2 manual latch (no reset while light control is off) was not flagged")
+    acts_first = head + ("        if not automatic_control:\n            self.state_change_secondary(states_tuple)\n"
+                         "            if AreaStates.CLEAR in new_states:\n                self.reset_control()\n"
+                         "            return False\n        return True\n")
+    if not any("#659" in p for p in ma_local_patches(leak_ok + acts_first, leak_ok)):
+        out.append("a guard that acts before its reset was not flagged")
+    if not any("#635" in p and "light.py" in p for p in ma_local_patches(leak_bad + patched, leak_ok)):
+        out.append("an unwrapped light.py subscription was not flagged")
+    if not any("presence.py" in p for p in ma_local_patches(leak_ok + patched, leak_bad)):
+        out.append("an unwrapped presence.py subscription was not flagged")
+    return out
+
+
+def ma_groups_have_states_selftest():
+    """The check must flag a missing state and a missing light, and pass the designed shape."""
+    def entry(states, lights=("light.x",)):
+        return [{"domain": "magic_areas", "entry_id": "t", "title": "T",
+                 "options": {"features": {"light_groups": {
+                     "overhead_lights": list(lights), "overhead_lights_states": states}}}}]
+    want = {"light.x": ("occupied", "extended")}
+    out = []
+    if "NO states" not in " ".join(ma_groups_have_states(entry([]), want)):
+        out.append("a presence-lit light in a group with no states was not flagged as such")
+    if "lights only in" not in " ".join(ma_groups_have_states(entry(["occupied"]), want)):
+        out.append("a missing 'extended' was not flagged as such")
+    if "in no Magic Areas light group" not in " ".join(
+            ma_groups_have_states(entry(["occupied", "extended"], lights=()), want)):
+        out.append("a light in no group was not flagged as such")
+    if ma_groups_have_states(entry(["occupied", "extended"]), want):
+        out.append("the designed shape was flagged")
+    if ma_groups_have_states(entry(["occupied", "extended", "sleep"]), want):
+        out.append("a light lighting in MORE states than required was flagged (not a subset test)")
+    return out
+
+LIGHTS_RETRY_ID = "1792300000003"
+
+
+def retry_members_resolve():
+    """The OFF retry must look at each LIGHT, not at the room's Magic Areas group.
+
+    2026-12-15: it iterated expand('light.magic_areas_light_groups_<area>_all_lights'), and expand()
+    of a Magic Areas group returns the group itself, so a single lamp reversed by its poll was judged
+    by the group's last_changed. cases.py substitutes the member list, so only a live render sees
+    this. Renders the automation's own member expression for every area that has an all-lights group
+    and compares it with the group's entity_id attribute. Returns a list of problems.
+    """
+    exprs = harness.load_expressions(LIGHTS_RETRY_ID)
+    m = re.search(r"\{%\s*for s in (.+?)\s*%\}", exprs.get("stuck", ""))
+    if not m:
+        return ["the retry's 'stuck' expression has no `for s in ... %}` loop: the shape changed"]
+    member_expr = m.group(1)
+    tpl = ("{%% for g in states.light | selectattr('entity_id', 'search', "
+           "'^light\\.magic_areas_light_groups_.+_all_lights$') %%}"
+           "{%% set area = g.entity_id[31:-11] %%}{# 31 = len('light.magic_areas_light_groups_'), 11 = len('_all_lights') #}"
+           "{{ g.entity_id }}={{ ((%s) | map(attribute='entity_id') | sort | join(',')) "
+           "== ((g.attributes.entity_id or []) | sort | join(',')) }};{%% endfor %%}" % member_expr)
+    out = harness.evaluate(tpl).strip()
+    rows = [r for r in out.split(";") if r]
+    if not rows:
+        return ["no Magic Areas all-lights group found to probe: the check would prove nothing"]
+    if any("=" not in r for r in rows):
+        return ["the member probe did not render: %r" % out[:160]]
+    retry_members_resolve.probed = len(rows)
+    return ["%s: the retry's member expression does not give the group's lights" % r.split("=")[0]
+            for r in rows if r.split("=")[1] != "True"]
+
+
 def _ma_inputs(opts):
     """Every entity a Magic Areas entry names: included sensors and light-group members."""
     names = set(opts.get("include_entities") or [])
@@ -2217,7 +2486,8 @@ def main():
         return 1
     print("  the energy digest sums exactly the Energy dashboard's meters")
 
-    problems = grid_meters() + house_day_sentinel()
+    problems = (grid_meters() + house_day_sentinel()
+                + ["self-test: " + w for w in phase_tree_selftest()] + phase_tree())
     for p in problems:
         print("  GRID WIRING    %s" % p)
     if problems:
@@ -2317,6 +2587,18 @@ def main():
         return 1
     print("  the desk lamps are in no Magic Areas category group; self-switched lights are excluded")
 
+    mp = ["self-test: " + w for w in ma_local_patches_selftest()] or ma_local_patches()
+    for p in mp: print("  MA PATCH       %s" % p)
+    if mp:
+        print("\nRe-apply the Magic Areas local patches (docs/presence-lighting.md) and restart.")
+        return 1
+    print("  both Magic Areas local patches are in the running code")
+    gs = ["self-test: " + w for w in ma_groups_have_states_selftest()] or ma_groups_have_states()
+    for p in gs:
+        print("  MA GROUP STATES  %s" % p)
+    if gs:
+        return 1
+    print("  every PRESENCE_LIT light lights in its Magic Areas states")
     placed = ["self-test: " + w for w in presence_inputs_placed_selftest()] or presence_inputs_placed()
     for p in placed:
         print("  UNPLACED INPUT  %s" % p)
@@ -2427,6 +2709,14 @@ def main():
     if scald:
         return 1
     print("  every 65 C hot-water event is announced (no mixer): the shock, and the Wed/Sun cycle at 18:30 and its flush at 20:45")
+
+    rm = retry_members_resolve()
+    for p in rm:
+        print("  LIGHTS RETRY    %s" % p)
+    if rm:
+        return 1
+    print("  the OFF retry looks at every light in each room's all-lights group, not at the group (%d rooms)"
+          % retry_members_resolve.probed)
 
     refs, skipped = referenced()
     if not refs:

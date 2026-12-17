@@ -1752,7 +1752,7 @@ _hw("False", "unknown", "30", "on", out="false",
 # room just under the slider at dusk lights itself bright, switches its lamps off, and loops.
 # A dead FP2 defers to the outdoor daylight sensor.
 OF_B = "Lighting office bright"
-OF_LUX = "states('sensor.guest_room_office_fp2_light_sensor_light_level')"
+OF_LUX = "states('sensor.office_office_fp2_light_sensor_light_level')"
 OF_SL = "states('input_number.lighting_office_dark_below_lux')"
 
 
@@ -3592,13 +3592,23 @@ A(vac("started by this automation yesterday: today is allowed", "start", last="'
 LIGHTS = "1792300000003"
 L_CTRL = "states('switch.magic_areas_light_groups_' ~ area ~ '_light_control')"
 L_AREA = "states('binary_sensor.magic_areas_presence_tracking_' ~ area ~ '_area_state')"
-L_MEMBERS = "expand('light.magic_areas_light_groups_' ~ area ~ '_all_lights')"
+# 2026-12-15: expand() of a Magic Areas group returns the GROUP, not its lights (it is no HA group
+# helper). The members come from the group's entity_id attribute; wiring.py checks that live.
+L_MEMBERS = "expand(state_attr('light.magic_areas_light_groups_' ~ area ~ '_all_lights', 'entity_id') or [])"
 L_CLEARED = "as_timestamp(trigger.to_state.last_changed)"
 L_T0 = 1795000000  # the moment the room cleared
 
+# Who made a light's last change. A person (UI, app) leaves a user_id, an automation or script a
+# parent_id. A device or poll report (Govee local reading back the lamp it never switched off) has
+# neither.
+BY_PERSON = {"id": "c1", "user_id": "u1", "parent_id": None}
+BY_AUTOMATION = {"id": "c2", "user_id": None, "parent_id": "c0"}
+BY_DEVICE = {"id": "c3", "user_id": None, "parent_id": None}
 
-def lt(entity, state, changed):
-    return {"entity_id": entity, "state": state, "last_changed": changed}
+
+def lt(entity, state, changed, context=None):
+    return {"entity_id": entity, "state": state, "last_changed": changed,
+            "context": context or BY_PERSON}
 
 
 def stuck(name, expect, members, ctrl="'on'", now_="'off'", finding=""):
@@ -3633,6 +3643,29 @@ A(stuck("a light that changed in the same second as the clear is not stuck", "[]
         finding="review #48: the boundary is strict; MA's own batch can land on the clear stamp"))
 A(stuck("a room with no light group has nothing stuck", "[]", [],
         finding="review #48: closet/shower/stairs-style areas, or a renamed group"))
+
+# 2026-12-15 office desk lamp: MA sent OFF at 17:45:40, HA showed it off, and 26 s later the Govee local
+# poll reported it ON again (the lamp never got the command). Its last change was then AFTER the clear,
+# so it read as somebody's choice and stayed on all evening. A report with no person and no automation
+# behind it, within 60 s of the clear, is the OFF not taking.
+_T26, _T60, _T61 = ("2026-11-18T11:07:06+00:00", "2026-11-18T11:07:40+00:00",
+                    "2026-11-18T11:07:41+00:00")
+A(stuck("a device report undoing the OFF 26 s after the clear is stuck", "['light.corridor_light']",
+        [lt("light.corridor_light", "on", _T26, BY_DEVICE)],
+        finding="2026-12-15: the office desk lamp's poll reversed MA's OFF"))
+A(stuck("a person switching a light on 26 s after the clear is left alone", "[]",
+        [lt("light.corridor_light", "on", _T26, BY_PERSON)], finding="a user_id is somebody's choice"))
+A(stuck("an automation switching a light on 26 s after the clear is left alone", "[]",
+        [lt("light.corridor_light", "on", _T26, BY_AUTOMATION)],
+        finding="a parent_id is an automation's choice (the desk-lamp zone automation)"))
+A(stuck("a device report at 60 s after the clear is still stuck", "['light.corridor_light']",
+        [lt("light.corridor_light", "on", _T60, BY_DEVICE)], finding="the window straddled from inside"))
+A(stuck("a device report at 61 s after the clear is left alone", "[]",
+        [lt("light.corridor_light", "on", _T61, BY_DEVICE)],
+        finding="the window straddled from outside: a wall switch flipped later is a person"))
+A(stuck("only the reversed light is retried, not one a person turned on", "['light.entrance_light']",
+        [lt("light.corridor_light", "on", _T26, BY_PERSON), lt("light.entrance_light", "on", _T26, BY_DEVICE)],
+        finding="per light, not per room"))
 # Leak meter (operator 2026-11-23): "we lose temperature very fast when heating is off". Away sets
 # every room to 16 C within ~30 min, so from one hour into Away until it ends the flat cools
 # unheated. Per room: the % of its indoor-outdoor gap lost per hour (k). Per CO2 room: air changes
