@@ -6,7 +6,7 @@
   {
    "trigger": "state",
    "entity_id": [
-    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
+    "binary_sensor.office_office_fp2_presence_sensor_2"
    ],
    "to": "on",
    "id": "here"
@@ -14,7 +14,7 @@
   {
    "trigger": "state",
    "entity_id": [
-    "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3"
+    "binary_sensor.office_office_fp2_presence_sensor_2"
    ],
    "to": "off",
    "for": "00:05:00",
@@ -75,7 +75,7 @@
  ],
  "variables": {
   "desks": {
-   "binary_sensor.guest_room_office_fp2_presence_sensor_fp2_5041_presence_sensor_3": "light.h60b1"
+   "binary_sensor.office_office_fp2_presence_sensor_2": "light.h60b1"
   },
   "lamp": "{{ desks[trigger.entity_id] }}"
  },

@@ -1,0 +1,49 @@
+{
+ "alias": "Office Echo: stop talking",
+ "description": "Silence the Office Echo Show for the rest of this voice episode: voice volume to 0 at once (VACA's interrupt does not cut playing speech, and nothing in HA cancels a running pipeline on a VACA device), remembering the old volume. Automation 'Office Echo: restore voice after stop' puts it back once the satellite has been idle for 2 s.",
+ "icon": "mdi:hand-back-right",
+ "mode": "single",
+ "sequence": [
+  {
+   "if": [
+    {
+     "condition": "numeric_state",
+     "entity_id": "number.vaca_3b916c3cd_voice_volume",
+     "above": 0
+    }
+   ],
+   "then": [
+    {
+     "action": "input_number.set_value",
+     "target": {
+      "entity_id": "input_number.office_echo_voice_volume_to_restore"
+     },
+     "data": {
+      "value": "{{ states('number.vaca_3b916c3cd_voice_volume') | int }}"
+     }
+    },
+    {
+     "action": "number.set_value",
+     "target": {
+      "entity_id": "number.vaca_3b916c3cd_voice_volume"
+     },
+     "data": {
+      "value": 0
+     }
+    }
+   ]
+  },
+  {
+   "action": "input_boolean.turn_on",
+   "target": {
+    "entity_id": "input_boolean.office_echo_voice_stopped"
+   }
+  },
+  {
+   "action": "button.press",
+   "target": {
+    "entity_id": "button.vaca_3b916c3cd_interrupt"
+   }
+  }
+ ]
+}

@@ -41,7 +41,7 @@
        "sensor.vadim_s_desk_energy",
        "sensor.hugo_energy",
        "sensor.office_main_energy",
-       "sensor.presence_sensor_fp2_5041_energy",
+       "sensor.presence_sensor_fp2_7f7f_energy",
        "sensor.guest_room_solix_c2000_gen_2_solix_solar_energy"
       ],
       "sub": [

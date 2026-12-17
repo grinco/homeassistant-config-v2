@@ -1,0 +1,17 @@
+{
+ "alias": "Office Echo: mute now",
+ "description": "Silence the current episode (same as Stop) and mute the Office Echo Show's microphone until unmuted from the Muted pill.",
+ "icon": "mdi:microphone-off",
+ "mode": "single",
+ "sequence": [
+  {
+   "action": "switch.turn_on",
+   "target": {
+    "entity_id": "switch.vaca_3b916c3cd_mute"
+   }
+  },
+  {
+   "action": "script.echo_office_stop_talking"
+  }
+ ]
+}
