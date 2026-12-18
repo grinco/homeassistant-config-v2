@@ -324,15 +324,19 @@ def ac_energy_from_power_selftest():
     swapped = dict(good_o, e_rb=dict(std, source="sensor.rc_ac_power"))
     trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
     watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
+    per_second = dict(good_o, e_ra=dict(good_o["e_ra"], unit_time="s"))
+    no_sub = dict(good_o, e_ra=dict(good_o["e_ra"], max_sub_interval=None))
     missing = {k: v for k, v in good_e.items() if "rc" not in k}
     cases = [("every AC integrates its own power", good_e, good_o, 0),
-             ("the vendor counter is back", old, good_o, 1),
+             ("the vendor counter is back under the plain id", old, good_o, 1),
              ("a helper integrates another room's power", good_e, swapped, 1),
              ("one room has no energy sensor", missing, good_o, 1),
              ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
                                                               ("derivative", "e_ra")}), good_o, 1),
              ("a trapezoidal sum", good_e, trapezoid, 1),
-             ("Wh, not kWh", good_e, watt_hours, 1)]
+             ("Wh, not kWh", good_e, watt_hours, 1),
+             ("kW-seconds, not kWh", good_e, per_second, 1),
+             ("no sub-interval: a steady draw stops counting", good_e, no_sub, 1)]
     return ["%s: expected %d problem(s), got %s" % (n, k, ac_energy_from_power(e, o, powers))
             for n, e, o, k in cases if len(ac_energy_from_power(e, o, powers)) != k]
 
