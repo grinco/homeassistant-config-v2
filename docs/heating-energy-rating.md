@@ -108,6 +108,14 @@ also splits the AC by day, like the degree-days (round 2, FA2): a day's AC incre
 cooling inside a mixed week never counts as heating. Over a winter interval that total's increase
 joins `ΣA_w`; `c = ΣA_w / ΣH_w` (kWh of electricity per K·day).
 
+**Corrected 2026-12-19.** Until 2026-12-18 the unit meters were the vendor counters, which ran
+about ten times the units' power (docs/energy-digest.md). `ΣA_w` was recalculated from the hourly
+statistics of `climate_ac_power_<room>` (0 while off), day by day over the counted intervals
+(14.11–11.12 and 14.12–18.12; every day below 13 °C): 110.49 → 13.673 kWh. The held 12–14.12
+record's `a` went 7.69 → 0.828 the same way. `energy_ac_heating_total` and the snapshot's `a`
+were left as they were: only their difference is read, and the next interval starts after the
+change. `c` went 0.217 → 0.027 kWh/K·day.
+
 ## The indicative class
 
 ```

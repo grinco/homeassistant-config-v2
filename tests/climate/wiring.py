@@ -277,7 +277,10 @@ def ac_power_sensors():
 
 
 def ac_energy_from_power(entities=None, entries=None, powers=None):
-    """Each <room>_ac_energy is an Integral (integration) helper whose source is <room>_ac_power.
+    """Each <room>_ac_energy is an Integral (integration) helper over a template sensor that reads
+    <room>_ac_power and gives 0 while the AC is off. The vendor power reads `unknown` while the unit
+    is off, and an Integral over it stays `unknown` until that unit first runs, which makes the
+    Energy AC total `unknown` and the digest book no AC at all (seen 2026-12-18).
     entities: {entity_id: (platform, config_entry_id)}; entries: {entry_id: options};
     powers: the AC power sensors. Returns the problems."""
     import io
@@ -298,38 +301,51 @@ def ac_energy_from_power(entities=None, entries=None, powers=None):
         platform, entry = entities.get(eid, (None, None))
         if platform != "integration":
             out.append("%s is not an Integral helper (platform %s)" % (eid, platform))
-        else:
-            opt = entries.get(entry) or {}
-            if opt.get("source") != src:
-                out.append("%s integrates %s, not %s" % (eid, opt.get("source"), src))
-            # Left: the power holds its value until the next report. kWh: the digest and the
-            # Energy dashboard read kWh. The sub-interval keeps a steady draw counting.
-            got = (opt.get("method"), opt.get("unit_prefix"), opt.get("unit_time"),
-                   opt.get("max_sub_interval"))
-            if got != ("left", "k", "h", {"hours": 0, "minutes": 5, "seconds": 0}):
-                out.append("%s is not a left sum in kWh with a 5-minute sub-interval: %s"
-                           % (eid, got))
+            continue
+        opt = entries.get(entry) or {}
+        # Left: the power holds its value until the next report. kWh: the digest and the
+        # Energy dashboard read kWh. The sub-interval keeps a steady draw counting.
+        got = (opt.get("method"), opt.get("unit_prefix"), opt.get("unit_time"),
+               opt.get("max_sub_interval"))
+        if got != ("left", "k", "h", {"hours": 0, "minutes": 5, "seconds": 0}):
+            out.append("%s is not a left sum in kWh with a 5-minute sub-interval: %s"
+                       % (eid, got))
+        feed = opt.get("source")
+        f_platform, f_entry = entities.get(feed, (None, None))
+        tpl = (entries.get(f_entry) or {}).get("state") or ""
+        if f_platform != "template" or src not in tpl or "'off'" not in tpl:
+            out.append("%s integrates %s, not a template over %s that is 0 while the AC is off"
+                       % (eid, feed, src))
     return out
 
 
 def ac_energy_from_power_selftest():
     rooms = ("ra", "rb", "rc")
     powers = tuple("sensor.%s_ac_power" % r for r in rooms)
+    zero = lambda r: ("{%% set p = states('sensor.%s_ac_power') %%}{%% if states('climate.%s_ac') "
+                      "== 'off' and p in ['unknown', 'unavailable'] %%}0{%% else %%}{{ p }}{%% endif %%}"
+                      % (r, r))
     good_e = {"sensor.%s_ac_energy" % r: ("integration", "e_" + r) for r in rooms}
+    good_e.update({"sensor.zero_%s" % r: ("template", "z_" + r) for r in rooms})
     std = {"method": "left", "unit_prefix": "k", "unit_time": "h",
            "max_sub_interval": {"hours": 0, "minutes": 5, "seconds": 0}}
-    good_o = {"e_" + r: dict(std, source="sensor.%s_ac_power" % r) for r in rooms}
+    good_o = {"e_" + r: dict(std, source="sensor.zero_%s" % r) for r in rooms}
+    good_o.update({"z_" + r: {"state": zero(r)} for r in rooms})
     old = dict(good_e)
     old["sensor.ra_ac_energy"] = ("localthings", "lt")
-    swapped = dict(good_o, e_rb=dict(std, source="sensor.rc_ac_power"))
+    swapped = dict(good_o, e_rb=dict(std, source="sensor.zero_rc"))
+    raw = dict(good_o, e_ra=dict(std, source="sensor.ra_ac_power"))
+    no_off = dict(good_o, z_ra={"state": "{{ states('sensor.ra_ac_power') }}"})
     trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
     watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
     per_second = dict(good_o, e_ra=dict(good_o["e_ra"], unit_time="s"))
     no_sub = dict(good_o, e_ra=dict(good_o["e_ra"], max_sub_interval=None))
-    missing = {k: v for k, v in good_e.items() if "rc" not in k}
-    cases = [("every AC integrates its own power", good_e, good_o, 0),
+    missing = {k: v for k, v in good_e.items() if "rc_ac" not in k}
+    cases = [("every AC integrates its own zero-when-off power", good_e, good_o, 0),
              ("the vendor counter is back under the plain id", old, good_o, 1),
              ("a helper integrates another room's power", good_e, swapped, 1),
+             ("a helper integrates the raw power, unknown while off", good_e, raw, 1),
+             ("the feeding template does not give 0 when off", good_e, no_off, 1),
              ("one room has no energy sensor", missing, good_o, 1),
              ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
                                                               ("derivative", "e_ra")}), good_o, 1),
@@ -1233,8 +1249,13 @@ def leak_meter_heat():
         if not meters:
             continue
         if any(i.startswith("climate.") for i in ids):
-            if heat[room].get("ac") not in meters:
-                out.append("%s: its air conditioner's meter (%s) is not its ac" % (room, sorted(meters)[0]))
+            # Since 2026-12-18 an AC is measured by <room>_ac_energy, an Integral over its own
+            # <room>_ac_power (ac_energy_from_power); the vendor counter left on the device is not it.
+            own = {e["entity_id"][:-len("_power")] + "_energy" for e in mine
+                   if cls(e) == "power" and e["entity_id"].endswith("_ac_power")}
+            if heat[room].get("ac") not in own:
+                out.append("%s: its air conditioner's meter (%s) is not its ac"
+                           % (room, sorted(own or meters)[0]))
         elif (any(cls(e) == "power" and e["entity_id"].startswith("sensor.") for e in mine)
               and any(i.startswith("switch.") for i in ids)
               and not meters & set((heat[room].get("add") or []) + (heat[room].get("sub") or []))):
