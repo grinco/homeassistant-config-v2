@@ -64,14 +64,16 @@ data. Wave 1
   2026-12-16 the dashboard ran *Whole house* → *Phase A/B/C* → the devices with a phase label, with
   unmapped devices left directly under *Whole house*. The three phases add up to the house, so
   every unmapped device was counted twice. The house's *untracked* went negative on both the
-  *Energy flow* and the *Current power flow* cards, by −2.23 kWh on the morning of 2026-12-18.
-  Two devices can never sit under a single phase: the light group spans several phases, and the
-  ACs are not mapped yet. So the phase meters are off the dashboard and every device hangs
+  *Energy flow* card (−2.23 kWh by noon on 2026-12-18) and the *Current power flow* card. The
+  light group spans several phases and will never sit under one, and the ACs are not mapped
+  yet. So the phase meters are off the dashboard and every device hangs
   directly under *Whole house* again. The phase labels stay on the devices, and the Energy tab's
-  *By phase* graph stays. The layer comes back once every device has a phase. `wiring.py`
+  *By phase* graph stays. `tools/energy_phase_map.py` still checks the labels against the data
+  (it flags a label the data contradicts). The layer comes back once every device has a phase. `wiring.py`
   `phase_layer` fails while a phase meter, or anything under one, is on the dashboard.
-  `digest_meters` still counts a device under the house or under a phase as a use, so the layer
-  can come back without touching the digest.
+  `digest_meters` still takes the house and the phase meters alike as parents (its self-test case
+  *phases between the house and the devices*), so the layer can come back without touching the
+  digest.
 
 What follows is the history: how the house was measured before the meter.
 
