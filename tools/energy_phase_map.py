@@ -21,7 +21,8 @@ Read-only: it opens the recorder database read-only and reads the registries; it
 nothing. Apply a proposal with ha-mcp (ha_set_device labels), never by editing .storage.
 Run on the Home Assistant host:  python3 -I tools/energy_phase_map.py [--all] [--since WHEN]
 
-It reads from --since (YYYY-MM-DD or YYYY-MM-DDTHH:MM, local time), by default from CT_A_FIXED.
+It reads from --since (YYYY-MM-DD or YYYY-MM-DDTHH:MM), by default from 2026-12-18 00:05, just after
+the clamp was fixed (CT_A_FIXED). Times are the host's local time, which is the house's.
 Before that the Phase A clamp sat on Phase C's conductor (docs/energy-digest.md), so A and C
 moved together and every A or C slope from those days is wrong.
 """
@@ -35,7 +36,9 @@ import sys
 
 HA = "/usr/share/hassio/homeassistant"
 INSTALLED = datetime.datetime(2026, 12, 16, 13, 14)  # the Shelly's first reading
-CT_A_FIXED = datetime.datetime(2026, 12, 18, 0, 0)    # the Phase A clamp moved onto its own wire
+# The Phase A clamp moved onto its own wire: A's apparent power mirrors C's until 00:00 and leaves
+# it at 00:02 (recorder). 00:05 keeps the one false A step of the move out of the data.
+CT_A_FIXED = datetime.datetime(2026, 12, 18, 0, 5)
 PHASES = {"a": "phase_a", "b": "phase_b", "c": "phase_c"}  # the Shelly's own names, as labels
 PHASE_POWER = "sensor.corridor_phase_%s_power"
 HOUSE_ENERGY = "sensor.corridor_distribution_box_energy"
@@ -108,17 +111,20 @@ def contradicts(f, label):
 
 def since(argv):
     """Where the data starts: --since WHEN or --since=WHEN, else CT_A_FIXED. ValueError when WHEN
-    is missing, not a date, or before the Shelly's first reading."""
-    when = None
+    is missing, not a date, before the Shelly's first reading or in the future, or given twice."""
+    given = []
     for i, a in enumerate(argv):
         if a == "--since":
             if i + 1 >= len(argv):
                 raise ValueError("--since needs YYYY-MM-DD or YYYY-MM-DDTHH:MM")
-            when = argv[i + 1]
+            given.append(argv[i + 1])
         elif a.startswith("--since="):
-            when = a[len("--since="):]
-    if when is None:
+            given.append(a[len("--since="):])
+    if not given:
         return CT_A_FIXED
+    if len(given) > 1:
+        raise ValueError("--since given %d times: give it once" % len(given))
+    when = given[0]
     for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M"):
         try:
             t = datetime.datetime.strptime(when, fmt)
@@ -129,6 +135,8 @@ def since(argv):
         raise ValueError("--since %r: expected YYYY-MM-DD or YYYY-MM-DDTHH:MM" % when)
     if t < INSTALLED:
         raise ValueError("--since %s is before the Shelly's first reading (%s)" % (t, INSTALLED))
+    if t > datetime.datetime.now():
+        raise ValueError("--since %s is in the future" % t)
     return t
 
 
@@ -164,19 +172,24 @@ def selftest():
     dt = datetime.datetime
     for name, argv, want in (
             ("no --since: from the CT A fix", [], CT_A_FIXED),
-            ("a day", ["--since", "2026-12-19"], dt(2026, 12, 19)),
-            ("a day and a time", ["--since", "2026-12-19T06:30"], dt(2026, 12, 19, 6, 30)),
-            ("the = form", ["--all", "--since=2026-12-19"], dt(2026, 12, 19)),
+            ("a day", ["--since", "2026-12-18"], dt(2026, 12, 18)),
+            ("a day and a time", ["--since", "2026-12-17T06:30"], dt(2026, 12, 17, 6, 30)),
+            ("the = form", ["--all", "--since=2026-12-18"], dt(2026, 12, 18)),
             ("the bad CT A days can still be asked for", ["--since", "2026-12-17"], dt(2026, 12, 17)),
             ("before the Shelly existed", ["--since", "2026-12-16T13:13"], ValueError),
             ("not a date", ["--since", "yesterday"], ValueError),
-            ("no value", ["--since"], ValueError)):
+            ("no value", ["--since"], ValueError),
+            ("an empty value", ["--since="], ValueError),
+            ("the next option taken for the value", ["--since", "--all"], ValueError),
+            ("given twice: neither is guessed", ["--since", "2026-12-17", "--since=2026-12-18"], ValueError),
+            ("in the future", ["--since", "2099-01-01"], ValueError)):
         try:
             got = since(argv)
         except ValueError:
             got = ValueError
         if got != want:
-            wrong.append("since %s: expected %s, got %s" % (name, want, got))
+            show = lambda v: "an error" if v is ValueError else v
+            wrong.append("since %s: expected %s, got %s" % (name, show(want), show(got)))
     for w in wrong:
         print("SELF-TEST " + w)
     return not wrong
@@ -213,9 +226,11 @@ def main():
     phase = {k: series(PHASE_POWER % k) for k in PHASES}
     for k, v in phase.items():
         if not v:
-            sys.exit("no readings for %s since %s: renamed, or the recorder excludes it"
+            sys.exit("no readings for %s since %s: too recent, renamed, or the recorder excludes it"
                      % (PHASE_POWER % k, first))
     end = max(t for t, _ in phase["a"])
+    if end - start < 2 * LAG:
+        sys.exit("only %.0f s of readings since %s: nothing to compare" % (end - start, first))
     grid = [start + i * GRID for i in range(int((end - start) / GRID))]
     k = LAG // GRID
 
