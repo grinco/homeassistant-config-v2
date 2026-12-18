@@ -207,7 +207,7 @@ def main():
         sys.exit(str(e))
     if first < CT_A_FIXED:
         print("WARNING: before %s Phase A measured Phase C's conductor: A and C slopes are wrong\n"
-              % CT_A_FIXED)
+              % CT_A_FIXED, file=sys.stderr)
     db = sqlite3.connect("file:%s/home-assistant_v2.db?mode=ro" % HA, uri=True, timeout=30)
     start = first.timestamp()
 
