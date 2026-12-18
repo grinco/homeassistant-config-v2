@@ -75,6 +75,21 @@ data. Wave 1
   *phases between the house and the devices*), so the layer can come back without touching the
   digest.
 
+- **The AC energy is calculated from each unit's power** (operator, 2026-12-18). The AC
+  integration's own energy counters ran 8 to 10 times what the units' power sensors add up to,
+  every day and for all five (since 2026-11-20 the living-room unit counted 15.5 kWh against 1.6).
+  The house meter backs the power sensors: on 2026-12-18 05:20-06:35 the living-room counter
+  climbed at 1.6 kWh an hour while the whole house drew about 0.4 kW, and the AC's start showed as
+  about +50 W on one phase. Each `<room>_ac_energy` is now an Integral helper over
+  `<room>_ac_power` (left Riemann sum, a 5-minute maximum sub-interval, kWh). The vendor counters
+  were renamed `<room>_ac_energy_counter`, hidden, and took their history with them, so the Energy
+  dashboard, the digest, the leak meter and *Energy AC total* kept their ids and read the new
+  counters without an edit. A power sensor reads `unknown` while its unit is off, so a new counter
+  stays `unknown` until its unit first runs. Every AC figure before 2026-12-18, including the
+  degree-day AC-heating total, came from the old counters and is about ten times too high.
+  `wiring.py` `ac_energy_from_power` fails if any of the five is not an Integral over its own
+  unit's power.
+
 What follows is the history: how the house was measured before the meter.
 
 ## Before 2026-12-16: there was no whole-house meter
