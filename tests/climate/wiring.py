@@ -263,6 +263,84 @@ HOUSE_DAY = "input_number.energy_yesterday_house"
 HOUSE_NO_READING = -1
 
 
+# The five AC units (one outdoor unit). Their integration's own energy counters run 8-10x what
+# their power sensors add up to, and the house meter backs the power (2026-12-18), so each
+# <room>_ac_energy is an Integral helper over <room>_ac_power. The old counters were renamed to
+# <room>_ac_energy_counter; every reader kept the id. The kids' rooms come from the local map.
+AC_POWER_PUBLIC = ("sensor.living_room_ac_power", "sensor.office_ac_power",
+                   "sensor.bedroom_ac_power")
+
+
+def ac_power_sensors():
+    rooms = harness.load_rooms()
+    return AC_POWER_PUBLIC + tuple(rooms[a]["ac_power"] for a in ("kid1", "kid2"))
+
+
+def ac_energy_from_power(entities=None, entries=None, powers=None):
+    """Each <room>_ac_energy is an Integral (integration) helper whose source is <room>_ac_power.
+    entities: {entity_id: (platform, config_entry_id)}; entries: {entry_id: options};
+    powers: the AC power sensors. Returns the problems."""
+    import io
+    import json
+    if entities is None:
+        reg = harness.ENTRIES.replace("core.config_entries", "core.entity_registry")
+        with io.open(reg, encoding="utf-8") as fh:
+            entities = {e["entity_id"]: (e.get("platform"), e.get("config_entry_id"))
+                        for e in json.load(fh)["data"]["entities"]}
+    if entries is None:
+        with io.open(harness.ENTRIES, encoding="utf-8") as fh:
+            entries = {e["entry_id"]: e.get("options") or {}
+                       for e in json.load(fh)["data"]["entries"]}
+    out = []
+    for src in ac_power_sensors() if powers is None else powers:
+        # The convention: <room>_ac_power and <room>_ac_energy.
+        eid = src[:-len("_power")] + "_energy"
+        platform, entry = entities.get(eid, (None, None))
+        if platform != "integration":
+            out.append("%s is not an Integral helper (platform %s)" % (eid, platform))
+        else:
+            opt = entries.get(entry) or {}
+            if opt.get("source") != src:
+                out.append("%s integrates %s, not %s" % (eid, opt.get("source"), src))
+            # Left: the power holds its value until the next report. kWh: the digest and the
+            # Energy dashboard read kWh. The sub-interval keeps a steady draw counting.
+            got = (opt.get("method"), opt.get("unit_prefix"), opt.get("unit_time"),
+                   opt.get("max_sub_interval"))
+            if got != ("left", "k", "h", {"hours": 0, "minutes": 5, "seconds": 0}):
+                out.append("%s is not a left sum in kWh with a 5-minute sub-interval: %s"
+                           % (eid, got))
+    return out
+
+
+def ac_energy_from_power_selftest():
+    rooms = ("ra", "rb", "rc")
+    powers = tuple("sensor.%s_ac_power" % r for r in rooms)
+    good_e = {"sensor.%s_ac_energy" % r: ("integration", "e_" + r) for r in rooms}
+    std = {"method": "left", "unit_prefix": "k", "unit_time": "h",
+           "max_sub_interval": {"hours": 0, "minutes": 5, "seconds": 0}}
+    good_o = {"e_" + r: dict(std, source="sensor.%s_ac_power" % r) for r in rooms}
+    old = dict(good_e)
+    old["sensor.ra_ac_energy"] = ("localthings", "lt")
+    swapped = dict(good_o, e_rb=dict(std, source="sensor.rc_ac_power"))
+    trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
+    watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
+    per_second = dict(good_o, e_ra=dict(good_o["e_ra"], unit_time="s"))
+    no_sub = dict(good_o, e_ra=dict(good_o["e_ra"], max_sub_interval=None))
+    missing = {k: v for k, v in good_e.items() if "rc" not in k}
+    cases = [("every AC integrates its own power", good_e, good_o, 0),
+             ("the vendor counter is back under the plain id", old, good_o, 1),
+             ("a helper integrates another room's power", good_e, swapped, 1),
+             ("one room has no energy sensor", missing, good_o, 1),
+             ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
+                                                              ("derivative", "e_ra")}), good_o, 1),
+             ("a trapezoidal sum", good_e, trapezoid, 1),
+             ("Wh, not kWh", good_e, watt_hours, 1),
+             ("kW-seconds, not kWh", good_e, per_second, 1),
+             ("no sub-interval: a steady draw stops counting", good_e, no_sub, 1)]
+    return ["%s: expected %d problem(s), got %s" % (n, k, ac_energy_from_power(e, o, powers))
+            for n, e, o, k in cases if len(ac_energy_from_power(e, o, powers)) != k]
+
+
 def house_day_sentinel(storage=None, lovelace=None):
     """The -1 no-reading value agrees everywhere: the digest writes it, the helper can hold it,
     and the Energy tab's two cards split on -0.5. Returns a list of problems."""
@@ -2475,7 +2553,9 @@ def main():
     print("  the energy digest sums exactly the Energy dashboard's meters")
 
     problems = (grid_meters() + house_day_sentinel()
-                + ["self-test: " + w for w in phase_layer_selftest()] + phase_layer())
+                + ["self-test: " + w for w in phase_layer_selftest()] + phase_layer()
+                + ["self-test: " + w for w in ac_energy_from_power_selftest()]
+                + ac_energy_from_power())
     for p in problems:
         print("  GRID WIRING    %s" % p)
     if problems:
