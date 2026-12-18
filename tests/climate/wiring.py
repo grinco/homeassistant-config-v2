@@ -164,54 +164,42 @@ def digest_meters_selftest():
     return wrong
 
 
-def phase_tree(prefs=None, labels=None):
-    """A device labelled Phase A/B/C hangs under that phase's meter on the Energy dashboard, and a
-    device under a phase meter carries that phase's label (operator 2026-12-16: mapped in waves,
-    tools/energy_phase_map.py). prefs: the device_consumption list; labels: {energy meter: the
-    phase labels of its device}. Returns a list of problems."""
+def phase_layer(prefs=None):
+    """The phase meters are not on the Energy dashboard while the phase map is incomplete
+    (operator 2026-12-18). The three phases add up to the house, so an unmapped device beside
+    them counts twice and the house's untracked turns negative, on the energy flow and the power
+    flow alike. Phase labels stay on the devices (tools/energy_phase_map.py); the layer comes
+    back once every device has one. prefs: the device_consumption list. Returns the problems."""
     import io
     import json
-    meter = dict(zip(("phase_a", "phase_b", "phase_c"), PHASE_METERS))
     if prefs is None:
         with io.open(ENERGY, encoding="utf-8") as fh:
             prefs = json.load(fh)["data"].get("device_consumption") or []
-    if labels is None:
-        reg = harness.ENTRIES.replace("core.config_entries", "core.entity_registry")
-        dreg = harness.ENTRIES.replace("core.config_entries", "core.device_registry")
-        with io.open(reg, encoding="utf-8") as fh:
-            dev_of = {e["entity_id"]: e.get("device_id") for e in json.load(fh)["data"]["entities"]}
-        with io.open(dreg, encoding="utf-8") as fh:
-            dl = {d["id"]: d.get("labels") or [] for d in json.load(fh)["data"]["devices"]}
-        labels = {d["stat_consumption"]: [l for l in dl.get(dev_of.get(d["stat_consumption"]), [])
-                                          if l in meter]
-                  for d in prefs}
     out = []
     for d in prefs:
-        sc, parent = d["stat_consumption"], d.get("included_in_stat")
-        if sc in PHASE_METERS or sc == HOUSE_METER:
-            continue
-        mine = labels.get(sc) or []
-        if len(mine) > 1:
-            out.append("%s carries %d phase labels" % (sc, len(mine)))
-        elif mine and parent != meter[mine[0]]:
-            out.append("%s is labelled %s but hangs under %s" % (sc, mine[0], parent))
-        elif not mine and parent in PHASE_METERS:
-            out.append("%s hangs under %s but has no phase label" % (sc, parent))
+        if d["stat_consumption"] in PHASE_METERS:
+            out.append("%s is on the Energy dashboard: the phase layer is off until every device "
+                       "has a phase" % d["stat_consumption"])
+        if d.get("included_in_stat") in PHASE_METERS:
+            out.append("%s hangs under %s" % (d["stat_consumption"], d["included_in_stat"]))
     return out
 
 
-def phase_tree_selftest():
-    pb = PHASE_METERS[1]
-    good = [{"stat_consumption": "sensor.x", "included_in_stat": pb},
-            {"stat_consumption": "sensor.y", "included_in_stat": HOUSE_METER},
+def phase_layer_selftest():
+    pa, pb = PHASE_METERS[0], PHASE_METERS[1]
+    flat = [{"stat_consumption": HOUSE_METER},
+            {"stat_consumption": "sensor.x", "included_in_stat": HOUSE_METER},
             {"stat_consumption": "sensor.z", "included_in_stat": "sensor.x"}]
-    cases = [("labelled and nested", good, {"sensor.x": ["phase_b"]}, 0),
-             ("labelled, left under the house", good, {"sensor.x": ["phase_b"], "sensor.y": ["phase_a"]}, 1),
-             ("nested, label gone", good, {}, 1),
-             ("labelled with the wrong phase", good, {"sensor.x": ["phase_c"]}, 1),
-             ("two phase labels", good, {"sensor.x": ["phase_b", "phase_c"]}, 1)]
-    return ["%s: expected %d problem(s), got %s" % (n, k, phase_tree(p, l))
-            for n, p, l, k in cases if len(phase_tree(p, l)) != k]
+    cases = [("devices under the house", flat, 0),
+             ("a phase meter under the house", flat + [{"stat_consumption": pa,
+                                                        "included_in_stat": HOUSE_METER}], 1),
+             ("a device under a phase meter", [{"stat_consumption": HOUSE_METER},
+                                               {"stat_consumption": "sensor.x",
+                                                "included_in_stat": pb}], 1),
+             ("the 2026-12-18 tree", [{"stat_consumption": pb, "included_in_stat": HOUSE_METER},
+                                      {"stat_consumption": "sensor.x", "included_in_stat": pb}], 2)]
+    return ["%s: expected %d problem(s), got %s" % (n, k, phase_layer(p))
+            for n, p, k in cases if len(phase_layer(p)) != k]
 
 
 def sockets_on_energy(prefs_path=ENERGY):
@@ -2487,7 +2475,7 @@ def main():
     print("  the energy digest sums exactly the Energy dashboard's meters")
 
     problems = (grid_meters() + house_day_sentinel()
-                + ["self-test: " + w for w in phase_tree_selftest()] + phase_tree())
+                + ["self-test: " + w for w in phase_layer_selftest()] + phase_layer())
     for p in problems:
         print("  GRID WIRING    %s" % p)
     if problems:

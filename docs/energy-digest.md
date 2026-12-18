@@ -60,15 +60,18 @@ The 0.15 kWh booked as returned stays in the meter's counter, harmlessly, becaus
 data. Wave 1
   (7.5 h of data): TV socket, media corner, Janka's desk and the mini rack are on B, which carried
   92% of that day's energy. The ACs, the small loads and the lights wait for more activity.
-- **Phases on the built-in Energy dashboard** (operator, 2026-12-16, partial on purpose): *Whole
-  house* → *Phase A/B/C* (the Shelly's phase meters) → the devices with a phase label; a device
-  with no label yet stays directly under *Whole house*. Until every device is mapped, those
-  unmapped devices sit beside the phases that already hold their energy, so the house's children
-  add up to more than the house: accepted, it shrinks with every wave. `wiring.py` `phase_tree`
-  holds the label and the parent together (a labelled device under its phase, a device under a
-  phase labelled), and `digest_meters` counts a device under the house or a phase as a use, the
-  house and the phases as none. A new wave is: label the devices, then move them under their
-  phase in Settings → Energy (or ha-mcp), then run `wiring.py`.
+- **No phase layer on the built-in Energy dashboard, for now** (operator, 2026-12-18). From
+  2026-12-16 the dashboard ran *Whole house* → *Phase A/B/C* → the devices with a phase label, with
+  unmapped devices left directly under *Whole house*. The three phases add up to the house, so
+  every unmapped device was counted twice. The house's *untracked* went negative on both the
+  *Energy flow* and the *Current power flow* cards, by −2.23 kWh on the morning of 2026-12-18.
+  Two devices can never sit under a single phase: the light group spans several phases, and the
+  ACs are not mapped yet. So the phase meters are off the dashboard and every device hangs
+  directly under *Whole house* again. The phase labels stay on the devices, and the Energy tab's
+  *By phase* graph stays. The layer comes back once every device has a phase. `wiring.py`
+  `phase_layer` fails while a phase meter, or anything under one, is on the dashboard.
+  `digest_meters` still counts a device under the house or under a phase as a use, so the layer
+  can come back without touching the digest.
 
 What follows is the history: how the house was measured before the meter.
 
