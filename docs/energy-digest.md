@@ -82,13 +82,16 @@ data. Wave 1
   climbed at 1.6 kWh an hour while the whole house drew about 0.4 kW, and the AC's start showed as
   about +50 W on one phase. Each `<room>_ac_energy` is now an Integral helper over
   `<room>_ac_power` (left Riemann sum, a 5-minute maximum sub-interval, kWh). The vendor counters
-  were renamed `<room>_ac_energy_counter`, hidden, and took their history with them, so the Energy
-  dashboard, the digest, the leak meter and *Energy AC total* kept their ids and read the new
-  counters without an edit. A power sensor reads `unknown` while its unit is off, so a new counter
-  stays `unknown` until its unit first runs. Every AC figure before 2026-12-18, including the
-  degree-day AC-heating total, came from the old counters and is about ten times too high.
-  `wiring.py` `ac_energy_from_power` fails if any of the five is not an Integral over its own
-  unit's power.
+  were renamed `<room>_ac_energy_counter` and hidden, and their statistics moved with them (checked
+  in the recorder). So the Energy dashboard, the digest, the leak meter and *Energy AC total* kept
+  their ids, and each id now reads the Integral helper without an edit. A power sensor reads
+  `unknown` while its unit is off, so a new helper stays `unknown` until its unit first runs.
+  2026-12-18 is a cutover day: the digest leaves out a meter with no statistics yet, and the 23:59
+  degree-day run clamps the drop from the old total to 0 and skips an `unknown` total, so that
+  day's AC heating is lost and the next day counts normally. Every AC figure before 2026-12-18,
+  including the degree-day AC-heating total, came from the old counters and is about ten times
+  too high. `wiring.py` `ac_energy_from_power` fails unless each of the five is a left sum in kWh,
+  with a 5-minute sub-interval, over its own unit's power.
 
 What follows is the history: how the house was measured before the meter.
 

@@ -292,14 +292,23 @@ def ac_energy_from_power(entities=None, entries=None, powers=None):
             entries = {e["entry_id"]: e.get("options") or {}
                        for e in json.load(fh)["data"]["entries"]}
     out = []
-    for src in powers or ac_power_sensors():
+    for src in ac_power_sensors() if powers is None else powers:
+        # The convention: <room>_ac_power and <room>_ac_energy.
         eid = src[:-len("_power")] + "_energy"
         platform, entry = entities.get(eid, (None, None))
         if platform != "integration":
             out.append("%s is not an Integral helper (platform %s)" % (eid, platform))
-        elif (entries.get(entry) or {}).get("source") != src:
-            out.append("%s integrates %s, not %s"
-                       % (eid, (entries.get(entry) or {}).get("source"), src))
+        else:
+            opt = entries.get(entry) or {}
+            if opt.get("source") != src:
+                out.append("%s integrates %s, not %s" % (eid, opt.get("source"), src))
+            # Left: the power holds its value until the next report. kWh: the digest and the
+            # Energy dashboard read kWh. The sub-interval keeps a steady draw counting.
+            got = (opt.get("method"), opt.get("unit_prefix"), opt.get("unit_time"),
+                   opt.get("max_sub_interval"))
+            if got != ("left", "k", "h", {"hours": 0, "minutes": 5, "seconds": 0}):
+                out.append("%s is not a left sum in kWh with a 5-minute sub-interval: %s"
+                           % (eid, got))
     return out
 
 
@@ -307,17 +316,23 @@ def ac_energy_from_power_selftest():
     rooms = ("ra", "rb", "rc")
     powers = tuple("sensor.%s_ac_power" % r for r in rooms)
     good_e = {"sensor.%s_ac_energy" % r: ("integration", "e_" + r) for r in rooms}
-    good_o = {"e_" + r: {"source": "sensor.%s_ac_power" % r} for r in rooms}
+    std = {"method": "left", "unit_prefix": "k", "unit_time": "h",
+           "max_sub_interval": {"hours": 0, "minutes": 5, "seconds": 0}}
+    good_o = {"e_" + r: dict(std, source="sensor.%s_ac_power" % r) for r in rooms}
     old = dict(good_e)
     old["sensor.ra_ac_energy"] = ("localthings", "lt")
-    swapped = dict(good_o, e_rb={"source": "sensor.rc_ac_power"})
+    swapped = dict(good_o, e_rb=dict(std, source="sensor.rc_ac_power"))
+    trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
+    watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
     missing = {k: v for k, v in good_e.items() if "rc" not in k}
     cases = [("every AC integrates its own power", good_e, good_o, 0),
              ("the vendor counter is back", old, good_o, 1),
              ("a helper integrates another room's power", good_e, swapped, 1),
              ("one room has no energy sensor", missing, good_o, 1),
              ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
-                                                              ("derivative", "e_ra")}), good_o, 1)]
+                                                              ("derivative", "e_ra")}), good_o, 1),
+             ("a trapezoidal sum", good_e, trapezoid, 1),
+             ("Wh, not kWh", good_e, watt_hours, 1)]
     return ["%s: expected %d problem(s), got %s" % (n, k, ac_energy_from_power(e, o, powers))
             for n, e, o, k in cases if len(ac_energy_from_power(e, o, powers)) != k]
 
