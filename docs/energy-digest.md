@@ -85,13 +85,29 @@ data. Wave 1
   were renamed `<room>_ac_energy_counter` and hidden, and their statistics moved with them (checked
   in the recorder). So the Energy dashboard, the digest, the leak meter and *Energy AC total* kept
   their ids, and each id now reads the Integral helper without an edit. A power sensor reads
-  `unknown` while its unit is off, so a new helper stays `unknown` until its unit first runs.
-  2026-12-18 is a cutover day: the digest leaves out a meter with no statistics yet, and the 23:59
-  degree-day run clamps the drop from the old total to 0 and skips an `unknown` total, so that
-  day's AC heating is lost and the next day counts normally. Every AC figure before 2026-12-18,
-  including the degree-day AC-heating total, came from the old counters and is about ten times
-  too high. `wiring.py` `ac_energy_from_power` fails unless each of the five is a left sum in kWh,
-  with a 5-minute sub-interval, over its own unit's power.
+  `unknown` while its unit is off, so a helper over it stayed `unknown` until its unit first ran,
+  and *Energy AC total* (a `min_max` sum) stayed `unknown` until all five had: on 2026-12-18 the
+  digest booked no AC and the 23:59 run kept the old counters' 214.85 kWh as its midnight
+  baseline, which would have clamped the next day to 0 as well. Since 2026-12-19 each helper
+  integrates `climate_ac_power_<room>` instead, the existing template that passes the unit's power
+  through and reads 0 while the AC is `off` with no power reading. All five start at 0 at once, the
+  total is a number, and `energy_ac_at_midnight` was set to 0 to match. While a unit is on and
+  its power reads `unknown`, the template passes the `unknown` on: the Integral keeps its value
+  and stays available, it only does not count that stretch (a missing reading, not zero), and the
+  total stays a number. Only `unavailable` (the climate entity itself gone, as at a restart) makes
+  the Integral and so the total unavailable for that moment. If that falls on 23:59, the run books
+  nothing and keeps its midnight baseline, so the next cold night books both days at once; nothing
+  is lost. No guard can see AC drawn during a missing reading; it is simply not counted.
+  Every AC figure before 2026-12-18 came from the old counters and is about ten times too high.
+  The heating model's AC sums were recalculated on 2026-12-19 from the hourly power statistics
+  (docs/heating-energy-rating.md).
+  `wiring.py` `ac_energy_from_power` fails unless each of the five is a left sum in kWh,
+  with a 5-minute sub-interval, over a template that reads its own unit's power and is 0 while
+  the AC is off.
+- **The AC load moved no phase** (2026-12-19 00:40-00:50). Four units heating, their power
+  sensors summing to 310 W, and Phase A, B and C each stayed within about 40 W, the house
+  total too. Either the AC is fed outside the three clamps, or the units' power sensors (already
+  known to be estimates: three rooms report identical values) are wrong. Open; no phase label.
 
 What follows is the history: how the house was measured before the meter.
 
