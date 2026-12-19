@@ -50,6 +50,13 @@ ill-conditioned (F1, F2). Each term is measured where it is alone:
 
 - **`b` from summer intervals**: an interval whose HDD is 0 is all hot water: `b = ΣG_s / ΣD_s`.
   Until a summer interval exists, `b = 0`.
+  **Seeded 2026-12-19 from the supplier's bills** (operator): June–August 2025, 15 + 14 + 16 m³
+  over 92 days, no heating (May and September had some: 59 and 30 m³). `ΣG_s` = 45 × 10.89 =
+  490.05 kWh, `ΣD_s` = 92: `b` = 5.33 kWh/day. The flat has no other gas load, so this is hot water
+  and the boiler's summer standby. The hot-water schedule has changed since (a 65 °C cycle twice
+  a week from December 2026), so `b` may now be a little higher; real summer intervals add to the
+  same sums and dilute the seed. With `b` in place, `a` fell 3.41 → 3.08 kWh/K·day: hot water no
+  longer counts as heating.
 - **`a` from winter intervals**: `a = (ΣG_w − b · ΣD_w) / ΣH_w`, recomputed from the running sums
   whenever `b` improves, so the first summer corrects every winter estimate retroactively.
 
@@ -98,7 +105,11 @@ notification can never count a different week. A new flag replaces a pending rec
 push says that the earlier week was dropped: never a silent loss. A gap leaves a held week alone. A gap is not recoverable; that is
 accepted (FA5).
 
-Calorific value: `input_number.gas_kwh_per_m3`, 10.6 until the bill gives the real one.
+Calorific value: `input_number.gas_kwh_per_m3`, **10.89** since 2026-12-19, from the supplier's
+bills: gross calorific value 10.965998 kWh/m³ × volume coefficient 0.9933 = 10.8925 kWh per metered
+m³ (the helper's step is 0.01). It reproduces every billed row (480 m³ → 5,228.40 kWh). It was 10.6
+until then; the gas kWh already summed (`ΣG_w`, and the held record's `g`) were rescaled by
+10.89 / 10.6, so `a` did not jump: 3.32 → 3.41 kWh/K·day.
 
 ## AC
 
@@ -110,11 +121,16 @@ joins `ΣA_w`; `c = ΣA_w / ΣH_w` (kWh of electricity per K·day).
 
 **Corrected 2026-12-19.** Until 2026-12-18 the unit meters were the vendor counters, which ran
 about ten times the units' power (docs/energy-digest.md). `ΣA_w` was recalculated from the hourly
-statistics of `climate_ac_power_<room>` (0 while off), day by day over the counted intervals
+statistics of `climate_ac_power_<room>` (0 while off), each hour's time-weighted mean W ÷ 1000;
+HA leaves `unknown` stretches out of an hour's mean, and an hour with no number at all has no row
+and counts 0. Day by day over the counted intervals
 (14.11–11.12 and 14.12–18.12; every day below 13 °C): 110.49 → 13.673 kWh. The held 12–14.12
 record's `a` went 7.69 → 0.828 the same way. `energy_ac_heating_total` and the snapshot's `a`
-were left as they were: only their difference is read, and the next interval starts after the
-change. `c` went 0.217 → 0.027 kWh/K·day.
+were left unscaled: the gas-interval run reads them only as `energy_ac_heating_total − snapshot a`
+for the interval after the snapshot, which starts after the change; **Count it** adds the held
+record's own `a` to `ΣA_w` and compares it with nothing. These figures rest on the units' power
+sensors, which are estimates and which moved no phase of the house meter in a test
+(docs/energy-digest.md): the AC term may still be wrong, now in the other direction. `c` went 0.217 → 0.027 kWh/K·day.
 
 ## The indicative class
 

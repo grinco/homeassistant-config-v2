@@ -92,8 +92,12 @@ data. Wave 1
   integrates `climate_ac_power_<room>` instead, the existing template that passes the unit's power
   through and reads 0 while the AC is `off` with no power reading. All five start at 0 at once, the
   total is a number, and `energy_ac_at_midnight` was set to 0 to match. While a unit is on and
-  its power reads `unknown`, the template passes the `unknown` on and the helper does not count
-  that stretch: that is a missing reading, not zero.
+  its power reads `unknown`, the template passes the `unknown` on: the Integral keeps its value
+  and stays available, it only does not count that stretch (a missing reading, not zero), and the
+  total stays a number. Only `unavailable` (the climate entity itself gone, as at a restart) makes
+  the Integral and so the total unavailable for that moment. If that falls on 23:59, the run books
+  nothing and keeps its midnight baseline, so the next cold night books both days at once; nothing
+  is lost. No guard can see AC drawn during a missing reading; it is simply not counted.
   Every AC figure before 2026-12-18 came from the old counters and is about ten times too high.
   The heating model's AC sums were recalculated on 2026-12-19 from the hourly power statistics
   (docs/heating-energy-rating.md).

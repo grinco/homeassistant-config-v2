@@ -276,13 +276,24 @@ def ac_power_sensors():
     return AC_POWER_PUBLIC + tuple(rooms[a]["ac_power"] for a in ("kid1", "kid2"))
 
 
-def ac_energy_from_power(entities=None, entries=None, powers=None):
+def ac_climates():
+    """{AC power sensor: its unit's climate entity}."""
+    rooms = harness.load_rooms()
+    out = {p: "climate." + p[len("sensor."):-len("_power")] for p in AC_POWER_PUBLIC}
+    out.update({rooms[a]["ac_power"]: rooms[a]["ac_climate"] for a in ("kid1", "kid2")})
+    return out
+
+
+def ac_energy_from_power(entities=None, entries=None, powers=None, climates=None):
     """Each <room>_ac_energy is an Integral (integration) helper over a template sensor that reads
     <room>_ac_power and gives 0 while the AC is off. The vendor power reads `unknown` while the unit
     is off, and an Integral over it stays `unknown` until that unit first runs, which makes the
     Energy AC total `unknown` and the digest book no AC at all (seen 2026-12-18).
     entities: {entity_id: (platform, config_entry_id)}; entries: {entry_id: options};
-    powers: the AC power sensors. Returns the problems."""
+    powers: the AC power sensors; climates: {power: its unit's climate}. Returns the problems.
+    The template is checked by what it names: its own unit's power and climate, the 'off' state
+    and the 'unknown' reading it replaces with 0. A template that zeroes a real standby draw, or
+    keys on another unit's climate, fails; tests/climate/mutate.py covers the rest."""
     import io
     import json
     if entities is None:
@@ -294,6 +305,8 @@ def ac_energy_from_power(entities=None, entries=None, powers=None):
         with io.open(harness.ENTRIES, encoding="utf-8") as fh:
             entries = {e["entry_id"]: e.get("options") or {}
                        for e in json.load(fh)["data"]["entries"]}
+    if climates is None:
+        climates = ac_climates()
     out = []
     for src in ac_power_sensors() if powers is None else powers:
         # The convention: <room>_ac_power and <room>_ac_energy.
@@ -313,7 +326,9 @@ def ac_energy_from_power(entities=None, entries=None, powers=None):
         feed = opt.get("source")
         f_platform, f_entry = entities.get(feed, (None, None))
         tpl = (entries.get(f_entry) or {}).get("state") or ""
-        if f_platform != "template" or src not in tpl or "'off'" not in tpl:
+        if (f_platform != "template" or "'%s'" % src not in tpl
+                or "'%s'" % climates.get(src) not in tpl
+                or "'off'" not in tpl or "'unknown'" not in tpl):
             out.append("%s integrates %s, not a template over %s that is 0 while the AC is off"
                        % (eid, feed, src))
     return out
@@ -336,6 +351,10 @@ def ac_energy_from_power_selftest():
     swapped = dict(good_o, e_rb=dict(std, source="sensor.zero_rc"))
     raw = dict(good_o, e_ra=dict(std, source="sensor.ra_ac_power"))
     no_off = dict(good_o, z_ra={"state": "{{ states('sensor.ra_ac_power') }}"})
+    other_climate = dict(good_o, z_ra={"state": zero("ra").replace("climate.ra_ac", "climate.rb_ac")})
+    standby_zeroed = dict(good_o, z_ra={"state": "{% if states('climate.ra_ac') == 'off' %}0"
+                                                 "{% else %}{{ states('sensor.ra_ac_power') }}{% endif %}"})
+    climates = {"sensor.%s_ac_power" % r: "climate.%s_ac" % r for r in rooms}
     trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
     watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
     per_second = dict(good_o, e_ra=dict(good_o["e_ra"], unit_time="s"))
@@ -346,6 +365,8 @@ def ac_energy_from_power_selftest():
              ("a helper integrates another room's power", good_e, swapped, 1),
              ("a helper integrates the raw power, unknown while off", good_e, raw, 1),
              ("the feeding template does not give 0 when off", good_e, no_off, 1),
+             ("the template keys on another unit's climate", good_e, other_climate, 1),
+             ("the template zeroes a real standby draw", good_e, standby_zeroed, 1),
              ("one room has no energy sensor", missing, good_o, 1),
              ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
                                                               ("derivative", "e_ra")}), good_o, 1),
@@ -353,8 +374,9 @@ def ac_energy_from_power_selftest():
              ("Wh, not kWh", good_e, watt_hours, 1),
              ("kW-seconds, not kWh", good_e, per_second, 1),
              ("no sub-interval: a steady draw stops counting", good_e, no_sub, 1)]
-    return ["%s: expected %d problem(s), got %s" % (n, k, ac_energy_from_power(e, o, powers))
-            for n, e, o, k in cases if len(ac_energy_from_power(e, o, powers)) != k]
+    run = lambda e, o: ac_energy_from_power(e, o, powers, climates)
+    return ["%s: expected %d problem(s), got %s" % (n, k, run(e, o))
+            for n, e, o, k in cases if len(run(e, o)) != k]
 
 
 def house_day_sentinel(storage=None, lovelace=None):
@@ -1249,10 +1271,12 @@ def leak_meter_heat():
         if not meters:
             continue
         if any(i.startswith("climate.") for i in ids):
-            # Since 2026-12-18 an AC is measured by <room>_ac_energy, an Integral over its own
-            # <room>_ac_power (ac_energy_from_power); the vendor counter left on the device is not it.
+            # Since 2026-12-18 an AC is measured by <room>_ac_energy, an Integral helper (no device)
+            # fed from its own <room>_ac_power (ac_energy_from_power); the vendor counter left on
+            # the device is not it. The id must exist: a name built here proves nothing alone.
             own = {e["entity_id"][:-len("_power")] + "_energy" for e in mine
                    if cls(e) == "power" and e["entity_id"].endswith("_ac_power")}
+            own &= set(by_id)
             if heat[room].get("ac") not in own:
                 out.append("%s: its air conditioner's meter (%s) is not its ac"
                            % (room, sorted(own or meters)[0]))
