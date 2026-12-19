@@ -107,7 +107,7 @@ accepted (FA5).
 
 Calorific value: `input_number.gas_kwh_per_m3`, **10.89** since 2026-12-19, from the supplier's
 bills: gross calorific value 10.965998 kWh/m³ × volume coefficient 0.9933 = 10.8925 kWh per metered
-m³ (the helper's step is 0.01). It reproduces every billed row (480 m³ → 5,228.40 kWh). It was 10.6
+m³ (the helper's step is 0.01). The unrounded figure reproduces every billed row (480 m³ → 5,228.40 kWh); the stored 10.89 runs 0.02 % below the bills. It was 10.6
 until then; the gas kWh already summed (`ΣG_w`, and the held record's `g`) were rescaled by
 10.89 / 10.6, so `a` did not jump: 3.32 → 3.41 kWh/K·day.
 
