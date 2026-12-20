@@ -160,6 +160,11 @@ warns when asked for earlier data. Wave 1
   its counter. Room- and house-level helpers that happen to read one device today (room
   temperature, CO2, airing, brightness, presence) stay off devices by design.
 
+- **AC heat ratio: built 2026-12-20, removed 2026-12-21.** It divided each unit's daily heat
+  (vendor counter) by its daily electricity (power Integral). On 2026-12-21 the counters proved to
+  measure electricity, not heat (see above), and #180 pointed both meters at the same counter, so
+  the ratio read about 1. The ratio and its five heat-daily meters are deleted; nothing replaces it.
+
 What follows is the history: how the house was measured before the meter.
 
 ## Before 2026-12-16: there was no whole-house meter

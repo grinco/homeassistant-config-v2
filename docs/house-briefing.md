@@ -11,6 +11,7 @@ that re-derived its facts would do.
 |---|---|---|
 | Batteries to replace: names and levels | `sensor.any_low_battery` (entity ids, a last `+N more` item) | a threshold of its own |
 | Not reporting: names | `sensor.any_safety_sensor_silent` | |
+| Helpers stuck: names | `sensor.any_helper_stuck`, its `helpers` attribute | |
 | Lights on: names | `sensor.lighting_left_on`, its `lights` attribute | |
 | Damp, health or air-quality risk: see Home | `binary_sensor.climate_health_risk` | the AQI or humidity thresholds |
 | Yesterday the house used X kWh, the ACs Y % of it | `input_number.energy_yesterday_house` and `_ac` (`docs/energy-digest.md`) | an AC share when no device meter reported |
@@ -19,6 +20,16 @@ that re-derived its facts would do.
 A quiet house gets "Nothing needs attention." plus the energy line. A roll-up that is `unknown`
 or `unavailable` says nothing. A dead roll-up is the silent-sensor check's job, not a reason
 to tell the household about a problem nobody can name.
+
+**Helpers stuck** (2026-12-20). `sensor.any_helper_stuck` (YAML template, next to *Lighting left
+on*) counts every helper, i.e. every entity of the template, Integral, utility meter, min/max,
+derivative, statistics, threshold, filter, trend and history-stats integrations, that has been
+`unknown` or `unavailable` for 6 hours; its `helpers` attribute lists them. It was built after the
+2026-12-20 health check found the Solix battery charging and discharging templates `unknown` since
+2026-12-18 23:32 with nothing saying so. It also watches the roll-ups this briefing reads, since
+they are templates. Six hours, because a restart or a unit that is off for an evening is not a
+fault. A helper that is unknown by design carries the label `stuck_ok`. It never counts itself. A restart re-stamps
+`last_changed`, so a helper stuck across a restart reappears 6 hours later.
 
 ## Off by default
 
@@ -41,7 +52,7 @@ why.
 unknown roll-ups, the energy line with and without meters, and a quiet house. Since 2026-12-16
 the energy line is the whole-house meter's day: cases cover a measured zero, a house day with no
 device meter (no AC share), and the fallback to the device sum on -1 or an unavailable helper.
-There are seven mutations. Delivery is not reachable by a test. The message was checked by rendering the
+There are seven mutations, plus one for the stuck line and five for its sensor. Delivery is not reachable by a test. The message was checked by rendering the
 automation's expressions against live state:
 
 ```

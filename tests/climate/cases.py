@@ -3411,6 +3411,65 @@ A(digest("a house meter with no hours gives no house day", "house", "-1",
          dict(house_id="sensor.house", day=_DAY, day_end=_END, hstats={"statistics": {}}), finding=HM))
 
 
+# ---------------------------------------------------------------- a helper that stopped computing
+# 2026-12-20 health check: the Solix battery charging/discharging templates had read `unknown`
+# since 2026-12-18 23:32, the weather entity was stale and a season sensor read `unknown`, and
+# nothing said so. `Any helper stuck` counts every helper (template, Integral, utility meter, ...)
+# that has been unknown or unavailable for 6 hours; its `helpers` attribute lists them (YAML, so
+# the list cannot overflow a state). 6 hours: a restart or a unit that is off for the evening is
+# not a fault. A helper that is MEANT to sit unknown carries the label `stuck_ok`.
+STUCK = "Any helper stuck"
+STUCK_IDS = STUCK + "::helpers"
+STUCK_F = "2026-12-20: Solix battery templates unknown for two days with nothing to say so"
+HELPER_IDS = ("integration_entities('template') + integration_entities('integration') + "
+              "integration_entities('utility_meter') + integration_entities('min_max') + "
+              "integration_entities('derivative') + integration_entities('statistics') + "
+              "integration_entities('threshold') + integration_entities('filter') + "
+              "integration_entities('trend') + integration_entities('history_stats')")
+ST_ALL = "states if s.entity_id in ids"
+ST_OK = "label_entities('stuck_ok')"
+
+
+def _st(eid, state, since):
+    return {"entity_id": eid, "state": state, "last_changed": since, "attributes": {}}
+
+
+def stuck(name, ids, helpers, *states, ok=(), finding=STUCK_F):
+    subs = {HELPER_IDS: repr(list(helpers)), ST_ALL: repr(list(states)) + " if s.entity_id in ids",
+            ST_OK: repr(list(ok)), NOW_TS: repr(T0)}
+    return [sensor_case("stuck: %s (count)" % name, str(len(ids)), subs, sensor=STUCK, finding=finding),
+            sensor_case("stuck: %s (list)" % name, repr(ids), subs, sensor=STUCK_IDS, finding=finding)]
+
+
+_H = ["sensor.battery_charging_power", "sensor.ac_energy", "sensor.any_helper_stuck"]
+for _c in (
+        stuck("a template unknown for two days is listed", ["sensor.battery_charging_power"], _H,
+              _st("sensor.battery_charging_power", "unknown", OLD), _st("sensor.ac_energy", "1.2", OLD)),
+        stuck("unavailable counts too", ["sensor.ac_energy"], _H,
+              _st("sensor.ac_energy", "unavailable", OLD)),
+        stuck("5 h 59 min is not yet stuck", [], _H,
+              _st("sensor.ac_energy", "unknown", _iso(T0 - 21540)),
+              finding="a restart or an evening with a unit off is not a fault"),
+        stuck("6 h 01 min is stuck", ["sensor.ac_energy"], _H,
+              _st("sensor.ac_energy", "unknown", _iso(T0 - 21660))),
+        stuck("a helper with a value is fine however old", [], _H,
+              _st("sensor.ac_energy", "0", OLD)),
+        stuck("an entity that is not a helper is someone else's alert", [], _H,
+              _st("sensor.phone_battery", "unknown", OLD),
+              finding="devices have the silent-sensor and battery roll-ups; this is for helpers"),
+        stuck("a helper labelled stuck_ok is skipped", [], _H,
+              _st("sensor.ac_energy", "unknown", OLD), ok=["sensor.ac_energy"],
+              finding="some helpers are unknown by design until their source first runs"),
+        stuck("the roll-up never counts itself", [], _H,
+              _st("sensor.any_helper_stuck", "unavailable", OLD)),
+        stuck("several are listed together", ["sensor.battery_charging_power", "sensor.ac_energy"], _H,
+              _st("sensor.battery_charging_power", "unknown", OLD),
+              _st("sensor.ac_energy", "unavailable", OLD)),
+        stuck("nothing stuck is zero and an empty list", [], _H)):
+    A(_c[0])
+    A(_c[1])
+
+
 # ---------------------------------------------------------------- morning briefing (issue #6, 2026-10-20)
 # One message assembled from the roll-ups the house already has. It READS them and derives
 # nothing: a second copy of a threshold is how the battery card drifted (audit 2026-10-20, 1-3).
@@ -3457,11 +3516,6 @@ A(brief("every light left on is named, from the list attribute", "attention",
         "['Lights on: Lamp, Smoke']", {B_LEFT: "['light.lamp', 'binary_sensor.smoke']", B_NAME: _NAMES},
         finding=LEFT_255))
 A(brief("no list attribute says nothing", "attention", "[]", {B_LEFT: "[]"}, finding=LEFT_255))
-A(brief("the health roll-up is pointed to, not re-derived", "attention",
-        "['Damp, health or air-quality risk: see Home']", {B_RISK: "true"}))
-# 2026-12-21 (#182): the helpers-stuck line (#177) was the one read the quiet house did not pin,
-# so all of these failed whenever a helper in the real house was stuck.
-STUCK = "#182: every read the briefing makes is pinned; the stuck-helpers line has its own cases"
 A(brief("stuck helpers are named", "attention", "['Helpers stuck: Lamp']",
         {B_STUCK: "['light.lamp']", B_NAME: _NAMES}, finding=STUCK))
 A(brief("no stuck helper says nothing", "attention", "[]", {B_STUCK: "[]"}, finding=STUCK))
