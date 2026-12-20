@@ -1837,6 +1837,7 @@ _cp("False", ["binary_sensor.corridor_presence_presence"], listed=None,
 # LEDs are indicators, not lighting.  Both answer `none` when there is nothing to say, never "".
 LOWB = "Any low battery"
 LEFT = "Lighting left on"
+LEFT_255 = "2026-12-20 health check: lighting_left_on overflowed 255 chars with many lights on"
 ALL_S = "states.sensor"
 ALL_L = "states.light"
 SKIP_MA = "integration_entities('mobile_app')"
@@ -1910,26 +1911,37 @@ def _left(*lights):
     return {ALL_L: repr(list(lights))}
 
 
-A(sensor_case("left on: a lamp that is on is named by entity id", "light.lamp",
-              _left(_light("light.lamp", "on"), _light("light.other", "off")), sensor=LEFT,
-              finding="2026-10-12: nothing said what was left on when the house emptied"))
-A(sensor_case("left on: a group light is skipped, its members are listed", "light.gallery_left",
-              _left(_light("light.gallery", "on", group=True), _light("light.gallery_left", "on")),
-              sensor=LEFT, finding="a group would list every lamp twice and turn it off twice"))
-A(sensor_case("left on: a Zigbee2MQTT group is skipped, its bulbs are listed", "light.lr1",
-              _left({"entity_id": "light.living_room_main", "state": "on",
-                     "attributes": {"group_entities": ["light.lr1"]}},
-                    _light("light.lr1", "on")), sensor=LEFT,
-              finding="2026-10-14: Living Room Main and Gallery became Zigbee groups, which list "
-                      "members as group_entities, not entity_id - each lamp was named twice"))
-A(sensor_case("left on: a switch LED is an indicator", "none",
-              _left(_light("light.rack_switch_led", "on")), sensor=LEFT,
-              finding="UniFi switch LEDs are always on and are not lighting"))
-A(sensor_case("left on: an unavailable bulb is not on", "none",
-              _left(_light("light.hallway", "unavailable")), sensor=LEFT,
-              finding="a wall-switched bulb reads unavailable, not on"))
-A(sensor_case("left on: nothing on is the word none", "none", _left(), sensor=LEFT,
-              finding="an empty state reads unknown and would trigger the notification"))
+# 2026-12-20: the state was the comma-joined ids and overflowed 255 characters with 18 lights on
+# (LEFT_255). The state is now the COUNT and the ids are the `lights` attribute (YAML: a UI helper
+# has no attributes). The same filter feeds both, so each selection rule is checked on both.
+LEFT_IDS = LEFT + "::lights"
+for _name, _ids, _lights, _why in (
+        ("a lamp that is on is named by entity id", ["light.lamp"],
+         (_light("light.lamp", "on"), _light("light.other", "off")),
+         "2026-10-12: nothing said what was left on when the house emptied"),
+        ("a group light is skipped, its members are listed", ["light.gallery_left"],
+         (_light("light.gallery", "on", group=True), _light("light.gallery_left", "on")),
+         "a group would list every lamp twice and turn it off twice"),
+        ("a Zigbee2MQTT group is skipped, its bulbs are listed", ["light.lr1"],
+         ({"entity_id": "light.living_room_main", "state": "on",
+           "attributes": {"group_entities": ["light.lr1"]}}, _light("light.lr1", "on")),
+         "2026-10-14: Living Room Main and Gallery became Zigbee groups, which list "
+         "members as group_entities, not entity_id - each lamp was named twice"),
+        ("a switch LED is an indicator", [], (_light("light.rack_switch_led", "on"),),
+         "UniFi switch LEDs are always on and are not lighting"),
+        ("an unavailable bulb is not on", [], (_light("light.hallway", "unavailable"),),
+         "a wall-switched bulb reads unavailable, not on"),
+        ("nothing on is zero and an empty list", [], (),
+         "LEFT_255: the consumers read 0 as nothing to say")):
+    A(sensor_case("left on: " + _name + " (count)", str(len(_ids)), _left(*_lights), sensor=LEFT,
+                  finding=_why))
+    A(sensor_case("left on: " + _name + " (list)", repr(_ids), _left(*_lights), sensor=LEFT_IDS,
+                  finding=_why))
+_eighteen = [_light("light.lamp_%02d_in_a_long_room_name" % i, "on") for i in range(18)]
+A(sensor_case("left on: eighteen lights are counted, not lost to the 255-character limit", "18",
+              _left(*_eighteen), sensor=LEFT, finding=LEFT_255))
+A(sensor_case("left on: eighteen lights are all in the list", repr([l["entity_id"] for l in _eighteen]),
+              _left(*_eighteen), sensor=LEFT_IDS, finding=LEFT_255))
 
 
 # ---------------------------------------------------------------- night: the alarm is the house mode
@@ -3090,9 +3102,25 @@ for _a, _want in (("disarmed", "True"), ("armed_home", "True"), ("armed_night", 
                   ("unavailable", "False")):
     A(left("offer to arm from %s: %s" % (_a, _want), "offer_arm", _want, subs={ALARM: "'%s'" % _a},
            finding=EL + "; never offer over an alarm that is going off or already leaving"))
-A(left("lights on are worth saying", "has_left", "True", subs={LEFT_NOW: "'light.lamp'"}))
-for _s in ("none", "unavailable", "unknown"):
+A(left("lights on are worth saying", "has_left", "True", subs={LEFT_NOW: "'1'"}))
+for _s in ("0", "none", "unavailable", "unknown"):
     A(left("'%s' is not a light" % _s, "has_left", "False", subs={LEFT_NOW: "'%s'" % _s}))
+# 2026-12-20 health check: the state was the comma-joined entity ids. 18 lights on is over HA's
+# 255-character limit, so the state fell back to 'unknown' (96 times since 19.12) and the push said
+# nothing about lights exactly when most were on. The state is now the COUNT, the ids an attribute.
+A(left("eighteen lights on are still worth saying", "has_left", "True", subs={LEFT_NOW: "'18'"},
+       finding=LEFT_255))
+LEFT_IDS_NOW = "state_attr('sensor.lighting_left_on', 'lights')"
+LEFT_NAME = "state_attr(e, 'friendly_name')"
+A(left("the push names each light still on", "msg", "Still on: Lamp, Desk.",
+       given=dict(has_left=True, offer_arm=False),
+       subs={LEFT_IDS_NOW: "['light.lamp', 'light.desk']",
+             LEFT_NAME: "{'light.lamp': 'Lamp', 'light.desk': 'Desk'}.get(e)"}, finding=LEFT_255))
+A(left("a light with no name is named by its entity id, never 'None'", "msg",
+       "Still on: Lamp, light.gone.", given=dict(has_left=True, offer_arm=False),
+       subs={LEFT_IDS_NOW: "['light.lamp', 'light.gone']",
+             LEFT_NAME: "{'light.lamp': 'Lamp'}.get(e)"},
+       finding="review 2026-12-20 F3: a renamed or deleted light joined as 'None' in the push"))
 A(left("all buttons when all apply", "buttons", "['ARM_AWAY_HOUSE', 'HOME_OCCUPIED', 'LEFT_ON_OFF']",
        given=dict(offer_arm=True, has_left=True), finding="2026-11-24: the arm offer can also be answered 'no'"))
 A(left("no lights: arm, or someone is home", "buttons", "['ARM_AWAY_HOUSE', 'HOME_OCCUPIED']",
@@ -3321,7 +3349,7 @@ BRIEF = "1792200000001"
 BR = "issue #6: one line of 'here is the house', from the roll-ups, never re-derived"
 B_LOW = "states('sensor.any_low_battery')"
 B_SIL = "states('sensor.any_safety_sensor_silent')"
-B_LEFT = "states('sensor.lighting_left_on')"
+B_LEFT = "state_attr('sensor.lighting_left_on', 'lights')"
 B_RISK = "is_state('binary_sensor.climate_health_risk', 'on')"
 B_NAME = "state_attr(e, 'friendly_name')"
 B_LVL = "states(e)"
@@ -3329,7 +3357,7 @@ E_T = "states('input_number.energy_yesterday')"
 E_A = "states('input_number.energy_yesterday_ac')"
 E_M = "states('input_number.energy_yesterday_meters')"
 E_H = "states('input_number.energy_yesterday_house')"
-QUIET = {B_LOW: "'none'", B_SIL: "'none'", B_LEFT: "'none'", B_RISK: "false",
+QUIET = {B_LOW: "'none'", B_SIL: "'none'", B_LEFT: "none", B_RISK: "false",
          B_NAME: "none", B_LVL: "'0'"}
 
 
@@ -3353,12 +3381,16 @@ A(brief("the battery list's '+N more' is passed through", "attention",
 A(brief("a silent safety sensor is named", "attention", "['Not reporting: Smoke']",
         {B_SIL: "'binary_sensor.smoke'", B_NAME: _NAMES}))
 A(brief("lights left on overnight are named", "attention", "['Lights on: Lamp']",
-        {B_LEFT: "'light.lamp'", B_NAME: _NAMES}))
+        {B_LEFT: "['light.lamp']", B_NAME: _NAMES}))
+A(brief("every light left on is named, from the list attribute", "attention",
+        "['Lights on: Lamp, Smoke']", {B_LEFT: "['light.lamp', 'binary_sensor.smoke']", B_NAME: _NAMES},
+        finding=LEFT_255))
+A(brief("no list attribute says nothing", "attention", "[]", {B_LEFT: "[]"}, finding=LEFT_255))
 A(brief("the health roll-up is pointed to, not re-derived", "attention",
         "['Damp, health or air-quality risk: see Home']", {B_RISK: "true"}))
 for _s in ("unknown", "unavailable", ""):
     A(brief("a roll-up that is %r says nothing" % _s, "attention", "[]",
-            {B_LOW: "'%s'" % _s, B_SIL: "'%s'" % _s, B_LEFT: "'%s'" % _s}))
+            {B_LOW: "'%s'" % _s, B_SIL: "'%s'" % _s}))
 # 2026-12-16 (operator): the briefing reports the whole-house meter's day; the device sum is the
 # fallback for a day the house meter has no whole reading (-1).
 BH = "2026-12-16 operator: the briefing reports the house meter's day"
