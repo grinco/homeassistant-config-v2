@@ -31,6 +31,7 @@ import bisect
 import datetime
 import json
 import math
+import re
 import sqlite3
 import sys
 
@@ -54,9 +55,30 @@ def load(path):
         return json.load(fh)["data"]
 
 
+def owner(eid, ents, helpers, seen=()):
+    """The device an Energy-dashboard statistic measures. ents maps entity_id to its device_id (or
+    None); helpers maps a UI helper's entity_id to (domain, options). An entity on a device is its
+    own; a Riemann integral is its source's; a template is the device of the entities it reads,
+    when they are all on one device. Anything else, or a loop, is nobody's."""
+    if eid in seen:
+        return None
+    if ents.get(eid):
+        return ents[eid]
+    domain, opts = helpers.get(eid, (None, {}))
+    if domain == "integration":
+        return owner(opts.get("source"), ents, helpers, seen + (eid,))
+    if domain == "template":
+        found = {owner(r, ents, helpers, seen + (eid,))
+                 for r in re.findall(r"states\(\s*'([a-z_]+\.[a-z0-9_]+)'", opts.get("state", ""))}
+        found.discard(None)
+        return found.pop() if len(found) == 1 else None
+    return None
+
+
 def devices():
     """(device_id, name, area, labels, power sensor) for every Energy-dashboard device and every
-    Powercalc light. A device's own power sensor is preferred over a Powercalc estimate."""
+    Powercalc light. A device's own power sensor is preferred over a Powercalc estimate. A helper
+    on the dashboard (the ACs' integrals) counts as the device it measures (owner())."""
     reg = [e for e in load(HA + "/.storage/core.entity_registry")["entities"] if not e.get("disabled_by")]
     devs = {d["id"]: d for d in load(HA + "/.storage/core.device_registry")["devices"]}
     areas = {a["id"]: a["name"] for a in load(HA + "/.storage/core.area_registry")["areas"]}
@@ -67,11 +89,18 @@ def devices():
     for e in reg:
         if cls(e) == "power" and e["entity_id"].startswith("sensor.") and e.get("device_id"):
             power.setdefault(e["device_id"], []).append(e)
+    ents = {e["entity_id"]: e.get("device_id") for e in reg}
+    helpers = {}
+    entries = {c["entry_id"]: c for c in load(HA + "/.storage/core.config_entries")["entries"]}
+    for e in reg:
+        c = entries.get(e.get("config_entry_id"))
+        if c and c["domain"] in ("integration", "template"):
+            helpers[e["entity_id"]] = (c["domain"], c.get("options") or {})
     wanted = set()
     for d in prefs.get("device_consumption") or []:
-        e = by_id.get(d["stat_consumption"])
-        if d["stat_consumption"] not in WHOLE_HOUSE and e and e.get("device_id"):
-            wanted.add(e["device_id"])
+        did = owner(d["stat_consumption"], ents, helpers)
+        if d["stat_consumption"] not in WHOLE_HOUSE and did:
+            wanted.add(did)
     for e in reg:
         if (e.get("platform") == "powercalc" and cls(e) == "power" and e.get("device_id")
                 and any(x["entity_id"].startswith("light.") for x in reg
@@ -190,6 +219,29 @@ def selftest():
         if got != want:
             show = lambda v: "an error" if v is ValueError else v
             wrong.append("since %s: expected %s, got %s" % (name, show(want), show(got)))
+    # Since #173 an AC's energy is a Riemann helper over a template helper over the unit's own
+    # power sensor: none of the three is on a device until the chain is followed (2026-12-20).
+    ents = {"sensor.ac_energy": None, "sensor.ac_zero_off": None, "sensor.ac_power": "ac_unit",
+            "climate.ac": "ac_unit", "sensor.socket_energy": "socket", "sensor.desk_power": "desk",
+            "sensor.two_power": None, "sensor.loop_a": None, "sensor.loop_b": None}
+    helpers = {
+        "sensor.ac_energy": ("integration", {"source": "sensor.ac_zero_off"}),
+        "sensor.ac_zero_off": ("template", {"state": "{% set c = states('climate.ac') %}"
+                                            "{% set p = states('sensor.ac_power') %}{{ p }}"}),
+        "sensor.two_power": ("template", {"state": "{{ states('sensor.ac_power') | float(0)"
+                                          " + states('sensor.desk_power') | float(0) }}"}),
+        "sensor.loop_a": ("integration", {"source": "sensor.loop_b"}),
+        "sensor.loop_b": ("integration", {"source": "sensor.loop_a"}),
+    }
+    for name, eid, want in (
+            ("a socket is its own device", "sensor.socket_energy", "socket"),
+            ("an AC through the integral and the zero-when-off template", "sensor.ac_energy", "ac_unit"),
+            ("a template over two devices: neither is guessed", "sensor.two_power", None),
+            ("helpers that name each other end, unowned", "sensor.loop_a", None),
+            ("an unknown entity", "sensor.nothing", None)):
+        got = owner(eid, ents, helpers)
+        if got != want:
+            wrong.append("owner %s: expected %s, got %s" % (name, want, got))
     for w in wrong:
         print("SELF-TEST " + w)
     return not wrong

@@ -108,6 +108,23 @@ data. Wave 1
   sensors summing to 310 W, and Phase A, B and C each stayed within about 40 W, the house
   total too. Either the AC is fed outside the three clamps, or the units' power sensors (already
   known to be estimates: three rooms report identical values) are wrong. Open; no phase label.
+  Again on 2026-12-20 05:20-06:33 (morning warm-up, Bedroom and Living Room heating, their power
+  sensors at 100-200 W together): no phase stepped at either start or stop. Operator: inconclusive,
+  keep watching. `tools/energy_phase_map.py` sees the ACs again since that day: an Energy-dashboard
+  entry that is a helper counts as the device it measures (Integral → template → the unit's own
+  power sensor, on the unit's device). Over 2026-12-18 to 12-20 every AC's correlation with every
+  phase was under 0.16, so it proposes nothing.
+- **Which AC figure is right is open again** (2026-12-20). The case for the power sensors above
+  rests on the house meter, and that only holds if the AC is fed inside the clamps, which is the
+  question the phases have not answered. The same morning the living-room vendor counter rose
+  1.44 kWh (about 1 kW on average) against 0.15 kWh from its power sensor, the bedroom's 0.18
+  against 0.019: the same 9-10x. 1 kW is a plausible heat output for that warm-up and implausible
+  as consumption with nothing on any phase. The operator's reading: the vendor counter measures
+  heat moved, not electricity used. If so, neither figure is the AC's consumption seen by the house
+  meter, and the AC's supply (the single outdoor unit, which also feeds the indoor units) is
+  outside the clamps or so small it cannot be seen. To settle it: find the outdoor unit's breaker
+  relative to the Shelly's clamps, or compare the utility meter with the Shelly's import over a few
+  cold days. No figure is changed until then.
 
 What follows is the history: how the house was measured before the meter.
 
