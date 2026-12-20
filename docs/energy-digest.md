@@ -126,6 +126,10 @@ data. Wave 1
   template has the AC's device set in its options, and each `<room>_ac_energy` Integral inherits it
   from its source, so the device page shows the AC's energy and the phase map finds it directly.
   Entity ids unchanged; the display names are the device's plus *Power 0 if off* and *Energy*.
+  The same day the Solix's four derived templates (battery net, charge, discharge, DC load out)
+  went onto the Solix device, their two battery Integrals following, and the Geiger dose rate onto
+  its counter. Room- and house-level helpers that happen to read one device today (room
+  temperature, CO2, airing, brightness, presence) stay off devices by design.
 
 What follows is the history: how the house was measured before the meter.
 
