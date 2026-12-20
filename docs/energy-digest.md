@@ -108,6 +108,28 @@ data. Wave 1
   sensors summing to 310 W, and Phase A, B and C each stayed within about 40 W, the house
   total too. Either the AC is fed outside the three clamps, or the units' power sensors (already
   known to be estimates: three rooms report identical values) are wrong. Open; no phase label.
+  Again on 2026-12-20 05:20-06:33 (morning warm-up, Bedroom and Living Room heating, their power
+  sensors at 100-200 W together): no phase stepped at either start or stop. Operator: inconclusive,
+  keep watching. `tools/energy_phase_map.py` sees the ACs again since that day: an Energy-dashboard
+  entry that is a helper counts as the device it measures (now also attached directly, below) (Integral → template → the unit's own
+  power sensor, on the unit's device). Over 2026-12-18 to 12-20 every AC's correlation with every
+  phase was under 0.16, so it proposes nothing.
+- **The AC is inside the clamps; it is just efficient** (operator, 2026-12-20). The outdoor unit
+  (about 11 kW, one unit for all five rooms, which also feeds the indoor units) is on the main
+  breaker, so the Shelly measures it and the power sensors stand, as #173 chose. On a mild night it
+  draws too little to stand out from the rest of a phase; expect it to show on a freezing night or
+  in summer heat. The vendor counter is not electricity: on the 2026-12-20 warm-up the living-room
+  counter rose 1.44 kWh (about 1 kW average) against 0.15 kWh from its power sensor, the bedroom's
+  0.18 against 0.019, the same 9-10x as before. The operator's reading is that it counts heat moved;
+  1 kW is plausible as heat delivered, and implausible as electricity with no phase stepping.
+- **The AC helpers sit on their units' devices** (2026-12-20). Each `climate_ac_power_<room>`
+  template has the AC's device set in its options, and each `<room>_ac_energy` Integral inherits it
+  from its source, so the device page shows the AC's energy and the phase map finds it directly.
+  Entity ids unchanged; the display names are the device's plus *Power 0 if off* and *Energy*.
+  The same day the Solix's four derived templates (battery net, charge, discharge, DC load out)
+  went onto the Solix device, their two battery Integrals following, and the Geiger dose rate onto
+  its counter. Room- and house-level helpers that happen to read one device today (room
+  temperature, CO2, airing, brightness, presence) stay off devices by design.
 
 What follows is the history: how the house was measured before the meter.
 
