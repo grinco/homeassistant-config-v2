@@ -3110,6 +3110,17 @@ for _s in ("0", "none", "unavailable", "unknown"):
 # nothing about lights exactly when most were on. The state is now the COUNT, the ids an attribute.
 A(left("eighteen lights on are still worth saying", "has_left", "True", subs={LEFT_NOW: "'18'"},
        finding=LEFT_255))
+LEFT_IDS_NOW = "state_attr('sensor.lighting_left_on', 'lights')"
+LEFT_NAME = "state_attr(e, 'friendly_name')"
+A(left("the push names each light still on", "msg", "Still on: Lamp, Desk.",
+       given=dict(has_left=True, offer_arm=False),
+       subs={LEFT_IDS_NOW: "['light.lamp', 'light.desk']",
+             LEFT_NAME: "{'light.lamp': 'Lamp', 'light.desk': 'Desk'}.get(e)"}, finding=LEFT_255))
+A(left("a light with no name is named by its entity id, never 'None'", "msg",
+       "Still on: Lamp, light.gone.", given=dict(has_left=True, offer_arm=False),
+       subs={LEFT_IDS_NOW: "['light.lamp', 'light.gone']",
+             LEFT_NAME: "{'light.lamp': 'Lamp'}.get(e)"},
+       finding="review 2026-12-20 F3: a renamed or deleted light joined as 'None' in the push"))
 A(left("all buttons when all apply", "buttons", "['ARM_AWAY_HOUSE', 'HOME_OCCUPIED', 'LEFT_ON_OFF']",
        given=dict(offer_arm=True, has_left=True), finding="2026-11-24: the arm offer can also be answered 'no'"))
 A(left("no lights: arm, or someone is home", "buttons", "['ARM_AWAY_HOUSE', 'HOME_OCCUPIED']",

@@ -173,7 +173,13 @@ def load_sensor_templates():
             avail = (opts.get("additional_options") or {}).get("availability")
         if isinstance(avail, str):
             out[title + "::availability"] = avail
-    out.update(load_yaml_sensor_templates())
+    yaml_sensors = load_yaml_sensor_templates()
+    clash = sorted(set(out) & set(yaml_sensors))
+    if clash:
+        # Two definitions of one name means two entities fighting for one id in the house, and
+        # the suite would test only one of them (review 2026-12-20 F1).
+        raise ExtractionError("template sensor defined both as a UI helper and in YAML: %s" % clash)
+    out.update(yaml_sensors)
     return out
 
 
@@ -183,7 +189,8 @@ def load_yaml_sensor_templates():
     A sensor that needs `attributes:` cannot be a UI helper, so it lives in YAML; without this the
     suite would lose sight of it the day it moves. Each attribute is exposed as
     "<name>::<attribute>" and tested like the state. Trigger-based blocks are skipped: their
-    templates read `trigger`, which a state oracle cannot supply."""
+    templates read `trigger`, which a state oracle cannot supply. Only the modern `template:` list
+    is read; a legacy `sensor: - platform: template` block would be invisible here."""
     import yaml
 
     class _Loader(yaml.SafeLoader):
