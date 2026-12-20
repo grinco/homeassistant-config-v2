@@ -11,7 +11,7 @@ that re-derived its facts would do.
 |---|---|---|
 | Batteries to replace: names and levels | `sensor.any_low_battery` (entity ids, a last `+N more` item) | a threshold of its own |
 | Not reporting: names | `sensor.any_safety_sensor_silent` | |
-| Lights on: names | `sensor.lighting_left_on` | |
+| Lights on: names | `sensor.lighting_left_on`, its `lights` attribute | |
 | Damp, health or air-quality risk: see Home | `binary_sensor.climate_health_risk` | the AQI or humidity thresholds |
 | Yesterday the house used X kWh, the ACs Y % of it | `input_number.energy_yesterday_house` and `_ac` (`docs/energy-digest.md`) | an AC share when no device meter reported |
 | Yesterday the metered devices used X kWh, the ACs Y % of it | `input_number.energy_yesterday*`, only on a day the house meter has no whole reading (-1), or its helper is unavailable or unknown | |

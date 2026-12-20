@@ -1,7 +1,7 @@
 {
  "id": "1791800830017",
  "alias": "House — everyone left",
- "description": "Ten minutes after the last person leaves (zone.home counts all three phones, so a child home alone is not 'empty'), ONE note to both adults: which lights are still on (sensor.lighting_left_on), and - unless the alarm is already Away, arming or going off - an offer to arm Away (operator 2026-10-14). Nothing happens without a button. Arm Away is honoured only if the house is still empty when it is pressed. Each button press is awaited for up to two hours; after the lights button the arm offer stays open for another two. Someone coming home clears the note. Tests: tests/climate/cases.py (everyone left). Review 2026-10-14: L1 - the second wait re-reads the alarm live; L2 - once handled, the note is cleared on both phones. Operator 2026-10-14: a child can be home with a sitter and neither has a tracked phone. Names in input_text.house_untracked_people (comma-separated) turn the offer into a question - 'Is <name> with you?' - and the arm button into the yes. No answer is a no: the alarm is left as it is. Any future automatic (geofenced) arming must ask the same way. 2026-11-24 operator: the offer can be answered from the push either way - 'Arm Away' or '<name> is at home' / 'Someone is home', which clears the note on both phones and leaves the alarm and lights as they are; tapping the note opens the Security view.",
+ "description": "Ten minutes after the last person leaves (zone.home counts all three phones, so a child home alone is not 'empty'), ONE note to both adults: which lights are still on (the count is the state of sensor.lighting_left_on, the ids its `lights` attribute; since 2026-12-20, because the ids of 18 lights exceeded Home Assistant's 255-character state limit), and - unless the alarm is already Away, arming or going off - an offer to arm Away (operator 2026-10-14). Nothing happens without a button. Arm Away is honoured only if the house is still empty when it is pressed. Each button press is awaited for up to two hours; after the lights button the arm offer stays open for another two. Someone coming home clears the note. Tests: tests/climate/cases.py (everyone left). Review 2026-10-14: L1 - the second wait re-reads the alarm live; L2 - once handled, the note is cleared on both phones. Operator 2026-10-14: a child can be home with a sitter and neither has a tracked phone. Names in input_text.house_untracked_people (comma-separated) turn the offer into a question - 'Is <name> with you?' - and the arm button into the yes. No answer is a no: the alarm is left as it is. Any future automatic (geofenced) arming must ask the same way. 2026-11-24 operator: the offer can be answered from the push either way - 'Arm Away' or '<name> is at home' / 'Someone is home', which clears the note on both phones and leaves the alarm and lights as they are; tapping the note opens the Security view.",
  "triggers": [
   {
    "trigger": "numeric_state",
@@ -55,7 +55,7 @@
   {
    "variables": {
     "offer_arm": "{{ states('alarm_control_panel.home') in ['disarmed', 'armed_home', 'armed_night'] }}",
-    "has_left": "{{ states('sensor.lighting_left_on') not in ['none', 'unavailable', 'unknown'] }}",
+    "has_left": "{{ states('sensor.lighting_left_on') | int(0) > 0 }}",
     "ask_about": "{% set s = states('input_text.house_untracked_people') %}{{ [] if s in ['', 'unknown', 'unavailable'] else s.split(',') | map('trim') | reject('eq', '') | list }}"
    }
   },
@@ -78,7 +78,7 @@
   },
   {
    "variables": {
-    "msg": "{% set n = [] %}{% if has_left %}{% set n = n + ['Still on: ' ~ states('sensor.lighting_left_on').split(', ') | map('state_attr', 'friendly_name') | join(', ') ~ '.'] %}{% endif %}{% if offer_arm %}{% set n = n + [arm_line] %}{% endif %}{{ n | join(' ') }}",
+    "msg": "{% set ns = namespace(n=[], names=[]) %}{% if has_left %}{% for e in state_attr('sensor.lighting_left_on', 'lights') or [] %}{% set ns.names = ns.names + [state_attr(e, 'friendly_name') or e] %}{% endfor %}{% set ns.n = ns.n + ['Still on: ' ~ ns.names | join(', ') ~ '.'] %}{% endif %}{% if offer_arm %}{% set ns.n = ns.n + [arm_line] %}{% endif %}{{ ns.n | join(' ') }}",
     "acts": "{% set t = {'ARM_AWAY_HOUSE': arm_title, 'HOME_OCCUPIED': home_title, 'LEFT_ON_OFF': 'Turn the lights off'} %}{% set ns = namespace(l=[]) %}{% for b in buttons %}{% set ns.l = ns.l + [{'action': b, 'title': t[b]}] %}{% endfor %}{{ ns.l }}"
    }
   },
@@ -263,25 +263,16 @@
          {
           "if": [
            {
-            "condition": "not",
-            "conditions": [
-             {
-              "condition": "state",
-              "entity_id": "sensor.lighting_left_on",
-              "state": [
-               "none",
-               "unavailable",
-               "unknown"
-              ]
-             }
-            ]
+            "condition": "numeric_state",
+            "entity_id": "sensor.lighting_left_on",
+            "above": 0
            }
           ],
           "then": [
            {
             "action": "light.turn_off",
             "target": {
-             "entity_id": "{{ states('sensor.lighting_left_on').split(', ') }}"
+             "entity_id": "{{ state_attr('sensor.lighting_left_on', 'lights') or [] }}"
             }
            }
           ]

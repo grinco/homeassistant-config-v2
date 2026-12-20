@@ -186,9 +186,14 @@ the FP2 alone called a sunny noon dark.
   characters and ends `+N more`: Home Assistant rejects a longer state, and `unknown` would hide the note. `automation.battery_watchdog` notifies Vadim's phone at
   09:00 daily and the moment the first sensor drops under 20 %. An unavailable battery is a different
   alert and is NOT listed (a dead smoke/CO alarm battery reads unavailable today).
-- **`sensor.lighting_left_on`**: entity ids of the lights still on, `none` otherwise; group lights
-  (Home Assistant groups carry `entity_id`, Zigbee2MQTT groups `group_entities`) and the UniFi
-  `*_led` indicators are skipped.
+- **`sensor.lighting_left_on`**: how many lights are still on; their entity ids are the `lights`
+  attribute (an empty list when none). Group lights (Home Assistant groups carry `entity_id`,
+  Zigbee2MQTT groups `group_entities`) and the UniFi `*_led` indicators are skipped.
+  *(2026-12-20: the state used to be the comma-joined ids. With 18 lights on that passed Home
+  Assistant's 255-character state limit, the state fell back to `unknown`, and the push said nothing
+  about the lights exactly when most were on. A UI template helper cannot carry attributes, so the
+  sensor is now a `template:` sensor in configuration.yaml; `tests/climate/harness.py` reads those
+  too, so its filter stays under test.)*
   `automation.lights_left_on_when_everyone_leaves`: `zone.home` below 1 for 10 minutes -> both adults'
   phones get "Still on: …" with a **Turn them off** button; the button is honoured for two hours and
   turns off whatever the sensor lists at that moment. Nothing is switched without the tap.
