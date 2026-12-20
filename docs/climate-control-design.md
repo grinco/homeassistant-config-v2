@@ -3485,6 +3485,14 @@ command on record: a missing helper reads as epoch 0, which never counts as stil
 re-stamps the helper, so the check is quiet for 30 minutes after a restart. The Climate view's copy is
 a live card, so the same 20 s lag only shows there briefly. It is left as it is.
 
+The match with HA's command has no age limit, on purpose. The check guards against a valve a person
+set; what HA sends is the radiator automation's job and is tested there. Requiring HA's command to sit
+within target + trim would warn again whenever HA deliberately sends more, such as the Away floor
+above a frost night target. The residual blind spot is a radiator automation that stops
+re-commanding, so a valve stays at an old command above a lowered target. That belongs to a "radiator
+automation not running" watchdog, not this check. Exact equality holds because the helper records
+the value sent, in the valves' 0.5 °C steps.
+
 **Bedroom reference.** `sensor.climate_temp_bedroom` now prefers the Meter CO₂ (0.1 °C), then the
 VINDSTYRKA (whole degrees), the cold valve and the AC as before. The AC loop and the trim read the same
 room.
