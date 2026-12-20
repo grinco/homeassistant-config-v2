@@ -24,6 +24,7 @@ import urllib.request
 
 AUTOMATIONS = os.environ.get("HA_AUTOMATIONS", "/usr/share/hassio/homeassistant/automations.yaml")
 ENTRIES = os.environ.get("HA_ENTRIES", "/usr/share/hassio/homeassistant/.storage/core.config_entries")
+CONFIGURATION = os.environ.get("HA_CONFIGURATION", "/usr/share/hassio/homeassistant/configuration.yaml")
 AUTOMATION_ID = "1789725511503"          # climate -- maintain per-room targets
 PURIFIER_ID = "1789947000001"            # purifier -- run after the cat toilet
 HA_URL = os.environ.get("HA_URL", "http://localhost:8123")
@@ -172,6 +173,38 @@ def load_sensor_templates():
             avail = (opts.get("additional_options") or {}).get("availability")
         if isinstance(avail, str):
             out[title + "::availability"] = avail
+    out.update(load_yaml_sensor_templates())
+    return out
+
+
+def load_yaml_sensor_templates():
+    """The same, for state-based `template:` sensors in configuration.yaml (2026-12-20).
+
+    A sensor that needs `attributes:` cannot be a UI helper, so it lives in YAML; without this the
+    suite would lose sight of it the day it moves. Each attribute is exposed as
+    "<name>::<attribute>" and tested like the state. Trigger-based blocks are skipped: their
+    templates read `trigger`, which a state oracle cannot supply."""
+    import yaml
+
+    class _Loader(yaml.SafeLoader):
+        pass
+
+    # !include, !secret and friends: the value is irrelevant here, only the template text is.
+    _Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
+    with io.open(CONFIGURATION, encoding="utf-8") as fh:
+        conf = yaml.load(fh, Loader=_Loader) or {}
+    out = {}
+    for block in conf.get("template") or []:
+        if not isinstance(block, dict) or block.get("triggers") or block.get("trigger"):
+            continue
+        for sensor in block.get("sensor") or []:
+            name = sensor.get("name") or ""
+            if not name.startswith(SENSOR_PREFIXES) or not isinstance(sensor.get("state"), str):
+                continue
+            out[name] = sensor["state"]
+            for attr, tpl in (sensor.get("attributes") or {}).items():
+                if isinstance(tpl, str):
+                    out[name + "::" + attr] = tpl
     return out
 
 
