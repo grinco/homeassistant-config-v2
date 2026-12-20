@@ -2531,6 +2531,29 @@ A(case("config: a valve above target + trim is reported", "trv_above", "['Bedroo
 A(case("config: a valve in a room without a trim is compared with the target", "trv_above", "['Office']",
        {"rooms": [{"name": "Office", "trv_watch": "climate.v", "day_t": "input_number.d", "night_t": "sensor.n"}],
         "night": False}, subs={_SP: "20.5", _AT: "'20.0'"}, finding="v6.12: untrimmed zones keep the old rule"))
+# 2026-12-20, 21:00: the alarm went armed_night and the check ran 16 ms later, against valves still at
+# HA's own day command; the radiator automation moved all four to night by 21:00:20. The check now
+# judges only a valve that holds what HA did NOT send, once HA's last command has had 30 min to land.
+_ROOM_C = dict(_ROOM_T, rad_cmd="input_number.c")
+_CMD = "states(r.rad_cmd)"
+_CTS = "(states[r.rad_cmd].last_changed if states[r.rad_cmd] is not none else none)"
+_NOW = "now().timestamp()"
+_EDGE = {_SP: "22.5", _AT: "'21.0'", _TRS: "'-0.5'", _NOW: "1797796816.0"}
+A(case("config: a valve still at HA's own day command at the night edge is not reported", "trv_above", "[]",
+       {"rooms": [_ROOM_C], "night": True},
+       subs=dict(_EDGE, **{_CMD: "'22.5'", _CTS: "'2026-12-13T05:00:00+00:00'"}),
+       finding="2026-12-20: false 'valve above target' at 21:00 in all four valve rooms"))
+A(case("config: a valve not yet at HA's new night command is not reported", "trv_above", "[]",
+       {"rooms": [_ROOM_C], "night": True},
+       subs=dict(_EDGE, **{_CMD: "'20.5'", _CTS: "'2026-12-20T20:00:08+00:00'"}),
+       finding="2026-12-20: the command is sent before the valve reports it (Tado polls)"))
+A(case("config: a valve above HA's command 30 min after it was sent is reported", "trv_above", "['Bedroom']",
+       {"rooms": [_ROOM_C], "night": True},
+       subs=dict(_EDGE, **{_CMD: "'20.5'", _CTS: "'2026-12-20T19:29:59+00:00'", _NOW: "1797796800.0"}),
+       finding="2026-12-20: a valve set by hand is still reported"))
+A(case("config: a valve with no HA command on record is reported", "trv_above", "['Bedroom']",
+       {"rooms": [_ROOM_C], "night": True}, subs=dict(_EDGE, **{_CMD: "'unknown'", _CTS: "none"}),
+       finding="2026-12-20: a missing command helper must not hide the warning"))
 _D = "states(r.day_t)"
 _N = "states(r.night_t)"
 A(case("config: a day target 2.5 below the night target is fine", "trim_order_bad", "[]",

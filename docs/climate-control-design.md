@@ -3474,6 +3474,25 @@ room's current trim, and the message names the trim. `trim_order_bad` reports a 
 2.5 °C below the night target; `trim_stuck` reports a zone at its daily ceiling. Each is a list, so the
 cases test it directly. The Climate view's own copy of the valve-above-target check adds the trim too.
 
+**2026-12-20: the check judges only a valve HA did not set.** At 21:00 the alarm went `armed_night`
+and the check ran 16 ms later. It compared the night target with the four valves while they still held
+HA's day command, and posted a warning for every valve room. The radiator automation had all four at
+night by 21:00:20. Since this change `trv_above` skips a valve that holds HA's last command
+(`input_number.climate_rad_cmd_<room>`, the room key `rad_cmd`). It also skips any valve while that
+command is less than 30 minutes old, because Tado reports a new setpoint only after it polls. A valve set by
+hand, or held by Tado's schedule, is still reported once the command is older. So is a valve with no
+command on record: a missing helper reads as epoch 0, which never counts as still landing. A restart
+re-stamps the helper, so the check is quiet for 30 minutes after a restart. The Climate view's copy is
+a live card, so the same 20 s lag only shows there briefly. It is left as it is.
+
+The match with HA's command has no age limit, on purpose. The check guards against a valve a person
+set; what HA sends is the radiator automation's job and is tested there. Requiring HA's command to sit
+within target + trim would warn again whenever HA deliberately sends more, such as the Away floor
+above a frost night target. The residual blind spot is a radiator automation that stops
+re-commanding, so a valve stays at an old command above a lowered target. That belongs to a "radiator
+automation not running" watchdog, not this check. Exact equality holds because the helper records
+the value sent, in the valves' 0.5 °C steps.
+
 **Bedroom reference.** `sensor.climate_temp_bedroom` now prefers the Meter CO₂ (0.1 °C), then the
 VINDSTYRKA (whole degrees), the cold valve and the AC as before. The AC loop and the trim read the same
 room.
