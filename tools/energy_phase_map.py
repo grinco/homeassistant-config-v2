@@ -23,9 +23,9 @@ Run on the Home Assistant host:  python3 -I tools/energy_phase_map.py [--all] [-
 
 It reads from --since (YYYY-MM-DD or YYYY-MM-DDTHH:MM), by default from 2026-12-21 15:48, just after
 the clamps were re-installed (CLAMPS_FIXED). Times are the host's local time, which is the house's.
-Before 2026-12-18 the Phase A clamp sat on Phase C's conductor; until 2026-12-21 the clamps were
-in the wrong place (devices moved no phase), and from about 15:40 to 15:47 that day C read
-backwards until its reversal was set (docs/energy-digest.md). Every A or C slope from before
+Before 2026-12-18 the Phase A clamp sat on Phase C's conductor. Until 2026-12-21 the clamps were
+in the wrong place, so some devices moved no phase. From about 15:40 to 15:47 that day C read
+backwards, until its reversal was set (docs/energy-digest.md). Every A or C slope from before
 CLAMPS_FIXED is wrong.
 """
 
@@ -269,8 +269,8 @@ def main():
         print("WARNING: before %s Phase A measured Phase C's conductor: A and C slopes are wrong\n"
               % CT_A_FIXED, file=sys.stderr)
     elif first < CLAMPS_FIXED:
-        print("WARNING: before %s the clamps were in the wrong place: A and C slopes are wrong\n"
-              % CLAMPS_FIXED, file=sys.stderr)
+        print("WARNING: before %s the clamps were in the wrong place: A and C slopes are wrong;"
+              " leave out --since or start at %s or later\n" % (CLAMPS_FIXED, CLAMPS_FIXED.isoformat()[:16]), file=sys.stderr)
     db = sqlite3.connect("file:%s/home-assistant_v2.db?mode=ro" % HA, uri=True, timeout=30)
     start = first.timestamp()
 
