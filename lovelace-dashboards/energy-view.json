@@ -148,33 +148,20 @@
      ]
     },
     {
-     "type": "custom:mini-graph-card",
-     "entities": [
-      {
-       "entity": "sensor.ac_power_total",
-       "name": "All air conditioners",
-       "color": "#4caf50"
-      }
-     ],
-     "icon": "mdi:lightning-bolt",
-     "hours_to_show": 24,
-     "points_per_hour": 4,
-     "line_width": 2,
-     "height": 140,
-     "lower_bound": 0,
-     "show": {
-      "name": true,
-      "icon": true,
-      "state": true,
-      "labels": true,
-      "legend": false,
-      "fill": "fade",
-      "extrema": true
-     },
+     "type": "tile",
+     "entity": "sensor.ac_power_total",
+     "name": "Air conditioners",
+     "icon": "mdi:air-conditioner",
+     "color": "green",
      "grid_options": {
-      "columns": 12,
-      "rows": "auto"
-     }
+      "columns": 12
+     },
+     "features": [
+      {
+       "type": "trend-graph",
+       "hours_to_show": 24
+      }
+     ]
     },
     {
      "type": "tile",
@@ -190,179 +177,6 @@
        "hours_to_show": 24
       }
      ]
-    },
-    {
-     "type": "heading",
-     "heading": "Per air conditioner",
-     "heading_style": "subtitle",
-     "icon": "mdi:air-conditioner"
-    },
-    {
-     "type": "markdown",
-     "text_only": true,
-     "content": "All air conditioners are off.",
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.ac_power_total",
-       "below": 10
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_ac_power_living_room",
-     "name": "Living room",
-     "template": "vg_meter",
-     "variables": {
-      "max": 1500,
-      "tint": "orange"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "orange"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_living_room",
-       "above": 10
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_ac_power_office",
-     "name": "Office",
-     "template": "vg_meter",
-     "variables": {
-      "max": 1500,
-      "tint": "indigo"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "indigo"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_office",
-       "above": 10
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_ac_power_bedroom",
-     "name": "Bedroom",
-     "template": "vg_meter",
-     "variables": {
-      "max": 1500,
-      "tint": "purple"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "purple"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_bedroom",
-       "above": 10
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_ac_power_kid1",
-     "name": "Kids room 1",
-     "template": "vg_meter",
-     "variables": {
-      "max": 1500,
-      "tint": "pink"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "pink"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_kid1",
-       "above": 10
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_ac_power_kid2",
-     "name": "Kids room 2",
-     "template": "vg_meter",
-     "variables": {
-      "max": 1500,
-      "tint": "cyan"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "cyan"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.climate_ac_power_kid2",
-       "above": 10
-      }
-     ]
     }
    ]
   },
@@ -376,33 +190,20 @@
      "icon": "mdi:power-socket-de"
     },
     {
-     "type": "custom:mini-graph-card",
-     "entities": [
-      {
-       "entity": "sensor.socket_power_total",
-       "name": "All sockets",
-       "color": "#00bcd4"
-      }
-     ],
-     "icon": "mdi:lightning-bolt",
-     "hours_to_show": 24,
-     "points_per_hour": 4,
-     "line_width": 2,
-     "height": 140,
-     "lower_bound": 0,
-     "show": {
-      "name": true,
-      "icon": true,
-      "state": true,
-      "labels": true,
-      "legend": false,
-      "fill": "fade",
-      "extrema": true
-     },
+     "type": "tile",
+     "entity": "sensor.socket_power_total",
+     "name": "Sockets",
+     "icon": "mdi:power-socket-de",
+     "color": "cyan",
      "grid_options": {
-      "columns": 12,
-      "rows": "auto"
-     }
+      "columns": 12
+     },
+     "features": [
+      {
+       "type": "trend-graph",
+       "hours_to_show": 24
+      }
+     ]
     },
     {
      "type": "custom:auto-entities",
