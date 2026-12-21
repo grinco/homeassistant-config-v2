@@ -1040,8 +1040,10 @@ def m_ac_card_always_shown(d):
     """2026-11-13: an air conditioner's card shows at 0 W again."""
     doc = _cfg(d, LOV)
     en = [v for v in doc["data"]["config"]["views"] if v.get("path") == "energy"][0]
-    c = next(c for c in _walk(en["sections"]) if str(c.get("entity", "")).startswith("sensor.climate_ac_power_"))
-    c.pop("visibility", None)
+    # Since 2026-12-21 the Energy view has no per-unit cards, only the total's tile;
+    # the rule stays for the day one comes back, so the mutation brings one back bare.
+    en["sections"][0]["cards"].append({"type": "custom:button-card", "template": "vg_meter",
+                                       "entity": "sensor.climate_ac_power_office"})
     _save(d, LOV, doc)
     return "C46"
 
@@ -1243,19 +1245,28 @@ def _graph_of(doc, entity):
 
 
 def m_graph_unlabelled(d):
-    """The AC graph draws the socket total too, under the header "All air conditioners"."""
+    """The by-phase graph draws three lines with its legend off: which line is A?
+    (Until 2026-12-21 this drew the socket total into the AC graph; both totals are
+    single-line tiles since then.)"""
     doc = _cfg(d, LOV)
-    ac = _graph_of(doc, "sensor.ac_power_total")
-    ac["entities"] += _graph_of(doc, "sensor.socket_power_total")["entities"]
+    g = _graph_of(doc, "sensor.corridor_phase_a_power")
+    g["show"]["legend"] = False
     _save(d, LOV, doc)
     return "C37"
 
 
+def _tile_of(doc, entity):
+    for v in doc["data"]["config"]["views"]:
+        for c in _walk(v.get("sections") or []):
+            if isinstance(c, dict) and c.get("type") == "tile" and c.get("entity") == entity:
+                return c
+    raise SystemExit("no tile of %s to mutate" % entity)
+
+
 def m_total_graph_hand_lists(d):
-    """The socket total graph also charts one plug by name: a hand-listed device."""
+    """The socket total tile charts one plug by name instead: a hand-listed device."""
     doc = _cfg(d, LOV)
-    g = _graph_of(doc, "sensor.socket_power_total")
-    g["entities"].append({"entity": "sensor.living_room_tv_socket_power"})
+    _tile_of(doc, "sensor.socket_power_total")["entity"] = "sensor.living_room_tv_socket_power"
     _save(d, LOV, doc)
     return "C13"
 
