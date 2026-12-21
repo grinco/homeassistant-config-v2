@@ -45,7 +45,7 @@
      ],
      "sequence": [
       {
-       "action": "notify.mobile_app_vadims_iphone_17",
+       "action": "notify.mobile_app_adult_phone_1",
        "data": {
         "title": "Hot cycle tonight: scald risk",
         "message": "The tank heats to 65 °C until 21:00 and stays hot overnight. No mixer: an adult runs the kids' shower or bath. Cold first, then hot, check by hand.",
@@ -65,7 +65,7 @@
      ],
      "sequence": [
       {
-       "action": "notify.mobile_app_vadims_iphone_17",
+       "action": "notify.mobile_app_adult_phone_1",
        "data": {
         "title": "Flush the pipes",
         "message": "Hot cycle is running (65 °C setpoint until 21:00). Kids out of the bath first. Then run every hot tap and the shower on full hot for 2-3 minutes.",

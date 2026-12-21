@@ -308,7 +308,7 @@ BUGS = [
  # 2026-10-11: the night bridge must mirror the schedule, not invert or ignore it.
  # 2026-10-12: batteries and lights left on.
  ("left on: Zigbee2MQTT groups are listed with their bulbs", "sensor", "Lighting left on",
-  lambda t: t.replace(" and s.attributes.group_entities is not defined", "")),
+  lambda t: t.replace("| rejectattr('attributes.group_entities', 'defined') ", "")),
  ("battery: 20 % counts as low", "sensor", "Any low battery",
   lambda t: t.replace("< 20", "<= 20")),
  ("battery: phones are listed", "sensor", "Any low battery",
@@ -330,13 +330,14 @@ BUGS = [
  ("battery: an unavailable sensor is read as a number", "sensor", "Any low battery",
   lambda t: t.replace("is_number(s.state) and ", "")),
  ("left on: group lights are listed too", "sensor", "Lighting left on",
-  lambda t: t.replace("s.attributes.entity_id is not defined and ", "")),
+  lambda t: t.replace("| rejectattr('attributes.entity_id', 'defined') ", "")),
  ("left on: switch LEDs are listed", "sensor", "Lighting left on",
-  lambda t: t.replace(" and not s.entity_id.endswith('_led')", "")),
+  lambda t: t.replace("| rejectattr('entity_id', 'search', '_led$') ", "")),
  ("left on: an unavailable bulb counts as on", "sensor", "Lighting left on",
-  lambda t: t.replace("s.state == 'on'", "s.state != 'off'")),
+  lambda t: t.replace("selectattr('state', 'eq', 'on')", "rejectattr('state', 'eq', 'off')")),
+ # 2026-12-21 (#182): the state is a count since 2026-12-20, so "nothing on" is 0, not 'none'.
  ("left on: nothing on renders empty", "sensor", "Lighting left on",
-  lambda t: t.replace("else 'none'", "else ''")),
+  lambda t: t.replace("| list | count }}", "| list | count or '' }}")),
  # 2026-10-20: the open space reads the FP2 in real time; outdoors is only the fallback.
  ("open space: outdoors overrides a dark room again", "sensor", "Lighting living room bright",
   lambda t: t.replace("{% elif (raw | float) > 2 * low %}",
@@ -397,7 +398,9 @@ BUGS = [
  ("briefing: the battery list's '+N more' is read as an entity", "expr2", "attention",
   lambda t: t.replace("e if e.startswith('+') else ", ""), "1792200000001"),
  ("briefing: an unknown roll-up is reported as a problem", "expr2", "attention",
-  lambda t: t.replace("{% if lo not in ['none', 'unknown', 'unavailable', ''] %}", "{% if lo != 'none' %}"), "1792200000001"),
+  lambda t: t.replace("{% if b not in ['none', 'unknown', 'unavailable', ''] %}", "{% if b != 'none' %}"), "1792200000001"),
+ ("briefing: stuck helpers are not reported", "expr2", "attention",
+  lambda t: t.replace("{% set ns.l = ns.l + ['Helpers stuck: ' ~ ns.k | join(', ')] %}", ""), "1792200000001"),
  ("briefing: a day with no meters says 0 kWh", "expr2", "energy",
   lambda t: t.replace("{% elif m > 0 %}", "{% elif true %}"), "1792200000001"),
  ("briefing: a measured house day of zero falls back to the devices", "expr2", "energy",

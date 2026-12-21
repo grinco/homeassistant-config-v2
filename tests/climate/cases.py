@@ -3421,13 +3421,14 @@ B_LOW = "states('sensor.any_low_battery')"
 B_SIL = "states('sensor.any_safety_sensor_silent')"
 B_LEFT = "state_attr('sensor.lighting_left_on', 'lights')"
 B_RISK = "is_state('binary_sensor.climate_health_risk', 'on')"
+B_STUCK = "state_attr('sensor.any_helper_stuck', 'helpers')"
 B_NAME = "state_attr(e, 'friendly_name')"
 B_LVL = "states(e)"
 E_T = "states('input_number.energy_yesterday')"
 E_A = "states('input_number.energy_yesterday_ac')"
 E_M = "states('input_number.energy_yesterday_meters')"
 E_H = "states('input_number.energy_yesterday_house')"
-QUIET = {B_LOW: "'none'", B_SIL: "'none'", B_LEFT: "none", B_RISK: "false",
+QUIET = {B_LOW: "'none'", B_SIL: "'none'", B_LEFT: "none", B_RISK: "false", B_STUCK: "none",
          B_NAME: "none", B_LVL: "'0'"}
 
 
@@ -3458,6 +3459,12 @@ A(brief("every light left on is named, from the list attribute", "attention",
 A(brief("no list attribute says nothing", "attention", "[]", {B_LEFT: "[]"}, finding=LEFT_255))
 A(brief("the health roll-up is pointed to, not re-derived", "attention",
         "['Damp, health or air-quality risk: see Home']", {B_RISK: "true"}))
+# 2026-12-21 (#182): the helpers-stuck line (#177) was the one read the quiet house did not pin,
+# so all of these failed whenever a helper in the real house was stuck.
+STUCK = "#182: every read the briefing makes is pinned; the stuck-helpers line has its own cases"
+A(brief("stuck helpers are named", "attention", "['Helpers stuck: Lamp']",
+        {B_STUCK: "['light.lamp']", B_NAME: _NAMES}, finding=STUCK))
+A(brief("no stuck helper says nothing", "attention", "[]", {B_STUCK: "[]"}, finding=STUCK))
 for _s in ("unknown", "unavailable", ""):
     A(brief("a roll-up that is %r says nothing" % _s, "attention", "[]",
             {B_LOW: "'%s'" % _s, B_SIL: "'%s'" % _s}))
