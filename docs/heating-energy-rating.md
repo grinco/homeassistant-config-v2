@@ -9,7 +9,7 @@ likely falls in.
 | Source | Character | Resolution |
 |---|---|---|
 | Gas (`sensor.gas_total`, m³) | the operator's weekly manual reading | one value a week |
-| AC electricity (5 × Samsung `*_ac_energy`, kWh) | measured per unit | continuous, since 2026-11-06 |
+| AC electricity (5 × Samsung `*_ac_energy`, the units' own counters, kWh) | measured per unit; matched to the house meter's Phase A on 2026-12-21 | continuous, since 2026-11-06 |
 | Outdoor temperature (`sensor.climate_temp_outdoor`) | measured | continuous |
 | Boiler run time, modulation, flow | **nothing** — no OpenTherm, no burner signal | — |
 
@@ -119,7 +119,27 @@ also splits the AC by day, like the degree-days (round 2, FA2): a day's AC incre
 cooling inside a mixed week never counts as heating. Over a winter interval that total's increase
 joins `ΣA_w`; `c = ΣA_w / ΣH_w` (kWh of electricity per K·day).
 
-**Corrected 2026-12-19.** Until 2026-12-18 the unit meters were the vendor counters, which ran
+**Restored 2026-12-21.** The unit meters are the AC's own counters again: a controlled run on the
+corrected house meter matched them to Phase A, and showed the power sensors about 12 times low
+(docs/energy-digest.md). The 2026-12-19 correction below is therefore undone, from the counters'
+daily statistics:
+
+- `ΣA_w` (`energy_gas_w_a`) 13.673 → **112.12 kWh**: the 110.49 the live bookkeeping held before
+  2026-12-19, plus 1.63 kWh for 2026-12-18, the cutover day it lost. That day lies inside the
+  14.12–19.12 gas interval whose gas is already in `ΣG_w`.
+- The held 12–14.12 record's `a` 0.828 → **7.69** (12.12 + 13.12 from the counters, 5.38 + 2.31,
+  the record's original figure).
+- `energy_ac_heating_total` 96.141 → **99.98**: the snapshot's 95.64 (taken at the 2026-12-19
+  00:14 reading, counter-based) plus 2.69 + 1.65 for 19.12 and 20.12, both below 13 °C. The
+  snapshot is untouched.
+- `energy_ac_at_midnight` → 220.82, the counters' total at 2026-12-21 00:00.
+
+`c` went 0.027 → **0.22 kWh/K·day**; `e` 73 → **77**, class B. All-in 110 → 114, class C. The
+28-day mean of the other electricity still holds 18–20.12 with the Integral's too-small AC
+subtracted (about 1.3–2.4 kWh a day too much "other"); that washes out with the window and was
+left (about +1 on the all-in figure until then).
+
+*(Superseded, kept as history.)* **Corrected 2026-12-19.** Until 2026-12-18 the unit meters were the vendor counters, which ran
 about ten times the units' power (docs/energy-digest.md). `ΣA_w` was recalculated from the hourly
 statistics of `climate_ac_power_<room>` (0 while off), each hour's time-weighted mean W ÷ 1000;
 HA leaves `unknown` stretches out of an hour's mean, and an hour with no number at all has no row
