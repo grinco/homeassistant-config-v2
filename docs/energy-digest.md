@@ -87,7 +87,7 @@ warns when asked for earlier data. Wave 1
   18:29 to 18:39 with nothing else large switching. Phase A rose from about 55 W idle to 2.5 kW
   and fell back within a minute of the units going off, while B and C stayed flat. Phase A above
   idle came to about 0.17-0.22 kWh. The units' own counters summed to 0.17 kWh, a match. The
-  Integrals over the power sensors summed to 0.014 kWh, about 15 times low. One unit alone
+  Integrals over the power sensors summed to 0.014 kWh, about 12 times low (12-16 times against the Phase A range). The 2.5 kW is the peak: the inverter ramps up over minutes, so the run averaged about 1 kW. One unit alone
   (18:16-18:19) took A up by about 2.8 kW while its power sensor read under 130 W. The counters
   measure electricity, and the power sensors do not. The two bullets below are the reasoning that
   led to the Integral. They are kept as history and were wrong: the clamps were not where the

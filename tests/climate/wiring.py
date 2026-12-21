@@ -266,7 +266,7 @@ HOUSE_NO_READING = -1
 # The five AC units (one outdoor unit). Each <room>_ac_energy is the AC integration's own energy
 # counter. From 2026-12-18 to 2026-12-21 it was an Integral over the units' power sensors, because
 # the counters ran 8-10x the power; a controlled run on the corrected house meter (2026-12-21,
-# docs/energy-digest.md) showed the counters match Phase A and the power sensors read ~15x low.
+# docs/energy-digest.md) showed the counters match Phase A and the power sensors read ~12x low.
 # The kids' rooms come from the local map.
 AC_POWER_PUBLIC = ("sensor.living_room_ac_power", "sensor.office_ac_power",
                    "sensor.bedroom_ac_power")
@@ -297,8 +297,7 @@ def ac_energy_from_counter(entities=None, powers=None):
         platform, device, hidden = entities.get(eid, (None, None, None))
         if platform != AC_PLATFORM:
             out.append("%s is not the AC's own counter (platform %s)" % (eid, platform))
-            continue
-        if device is None or device != entities.get(src, (None, None, None))[1]:
+        elif device is None or device != entities.get(src, (None, None, None))[1]:
             out.append("%s is not on the same device as %s" % (eid, src))
         if hidden:
             out.append("%s is hidden" % eid)
@@ -324,7 +323,7 @@ def ac_energy_from_counter_selftest():
     no_device = dict(good, **{"sensor.ra_ac_energy": (AC_PLATFORM, None, None),
                               "sensor.ra_ac_power": (AC_PLATFORM, None, None)})
     cases = [("every AC's energy is its own counter", good, 0),
-             ("the Integral holds the plain id again, the counter renamed away", integral, 1),
+             ("the Integral holds the plain id again, the counter still under _counter", integral, 2),
              ("an Integral on the unit's device, no counter anywhere", integral_only, 1),
              ("a counter on another unit's device", other_device, 1),
              ("the counter is hidden", hidden, 1),

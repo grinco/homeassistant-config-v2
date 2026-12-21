@@ -120,7 +120,7 @@ cooling inside a mixed week never counts as heating. Over a winter interval that
 joins `ΣA_w`; `c = ΣA_w / ΣH_w` (kWh of electricity per K·day).
 
 **Restored 2026-12-21.** The unit meters are the AC's own counters again: a controlled run on the
-corrected house meter matched them to Phase A, and showed the power sensors about 15 times low
+corrected house meter matched them to Phase A, and showed the power sensors about 12 times low
 (docs/energy-digest.md). The 2026-12-19 correction below is therefore undone, from the counters'
 daily statistics:
 
