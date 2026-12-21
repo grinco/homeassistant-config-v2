@@ -82,7 +82,29 @@ warns when asked for earlier data. Wave 1
   *phases between the house and the devices*), so the layer can come back without touching the
   digest.
 
-- **The AC energy is calculated from each unit's power** (operator, 2026-12-18). The AC
+- **The AC energy is each unit's own counter again** (operator, 2026-12-21). With the house
+  meter's clamps finally on the right wires, a controlled run settled it. Four units heated from
+  18:29 to 18:39 with nothing else large switching. Phase A rose from about 55 W idle to 2.5 kW
+  and fell back within a minute of the units going off, while B and C stayed flat. Phase A above
+  idle came to about 0.17-0.22 kWh. The units' own counters summed to 0.17 kWh, a match. The
+  Integrals over the power sensors summed to 0.014 kWh, about 15 times low. One unit alone
+  (18:16-18:19) took A up by about 2.8 kW while its power sensor read under 130 W. The counters
+  measure electricity, and the power sensors do not. The two bullets below are the reasoning that
+  led to the Integral. They are kept as history and were wrong: the clamps were not where the
+  meter assumed (*Phase data from before 2026-12-21 15:48*, above), so "the house meter backs the
+  power sensors" and "no phase stepped" were artefacts of the install. The live change:
+  each Integral helper was deleted and its statistics cleared (they held only its own figures from
+  2026-12-18). Each `<room>_ac_energy_counter` was renamed back to `<room>_ac_energy` and unhidden,
+  and its statistics moved with it, so every reader keeps its id and the Energy dashboard has one
+  unbroken counter history from November. `energy_ac_at_midnight` was set to the counters' total
+  at 2026-12-21 00:00 (220.82 kWh). The heating model's AC figures were restored the same day
+  (docs/heating-energy-rating.md). *Energy AC last 24 h* reads the jump from the Integral's total
+  to the counters' until 2026-12-22 evening; it only feeds a dashboard tile. The
+  `climate_ac_power_<room>` templates stay, as the zero-when-off power on each unit's device, and
+  feed nothing that counts energy. `wiring.py` `ac_energy_from_counter` fails unless each
+  `<room>_ac_energy` is the AC integration's own entity, on the same device as its power, not
+  hidden, with no `_counter` copy left over.
+- *(Superseded 2026-12-21, above.)* **The AC energy is calculated from each unit's power** (operator, 2026-12-18). The AC
   integration's own energy counters ran 8 to 10 times what the units' power sensors add up to,
   every day and for all five (since 2026-11-20 the living-room unit counted 15.5 kWh against 1.6).
   The house meter backs the power sensors: on 2026-12-18 05:20-06:35 the living-room counter
@@ -121,7 +143,7 @@ warns when asked for earlier data. Wave 1
   entry that is a helper counts as the device it measures (now also attached directly, below) (Integral → template → the unit's own
   power sensor, on the unit's device). Over 2026-12-18 to 12-20 every AC's correlation with every
   phase was under 0.16, so it proposes nothing.
-- **The AC is inside the clamps; it is just efficient** (operator, 2026-12-20). The outdoor unit
+- *(Wrong; see 2026-12-21 above.)* **The AC is inside the clamps; it is just efficient** (operator, 2026-12-20). The outdoor unit
   (about 11 kW, one unit for all five rooms, which also feeds the indoor units) is on the main
   breaker, so the Shelly measures it and the power sensors stand, as #173 chose. On a mild night it
   draws too little to stand out from the rest of a phase; expect it to show on a freezing night or
@@ -130,8 +152,8 @@ warns when asked for earlier data. Wave 1
   0.18 against 0.019, the same 9-10x as before. The operator's reading is that it counts heat moved;
   1 kW is plausible as heat delivered, and implausible as electricity with no phase stepping.
 - **The AC helpers sit on their units' devices** (2026-12-20). Each `climate_ac_power_<room>`
-  template has the AC's device set in its options, and each `<room>_ac_energy` Integral inherits it
-  from its source, so the device page shows the AC's energy and the phase map finds it directly.
+  template has the AC's device set in its options. Until 2026-12-21 each `<room>_ac_energy`
+  Integral inherited it; since then `<room>_ac_energy` is the unit's own counter, on its device anyway.
   Entity ids unchanged; the display names are the device's plus *Power 0 if off* and *Energy*.
   The same day the Solix's four derived templates (battery net, charge, discharge, DC load out)
   went onto the Solix device, their two battery Integrals following, and the Geiger dose rate onto

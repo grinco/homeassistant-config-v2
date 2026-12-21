@@ -263,12 +263,14 @@ HOUSE_DAY = "input_number.energy_yesterday_house"
 HOUSE_NO_READING = -1
 
 
-# The five AC units (one outdoor unit). Their integration's own energy counters run 8-10x what
-# their power sensors add up to, and the house meter backs the power (2026-12-18), so each
-# <room>_ac_energy is an Integral helper over <room>_ac_power. The old counters were renamed to
-# <room>_ac_energy_counter; every reader kept the id. The kids' rooms come from the local map.
+# The five AC units (one outdoor unit). Each <room>_ac_energy is the AC integration's own energy
+# counter. From 2026-12-18 to 2026-12-21 it was an Integral over the units' power sensors, because
+# the counters ran 8-10x the power; a controlled run on the corrected house meter (2026-12-21,
+# docs/energy-digest.md) showed the counters match Phase A and the power sensors read ~15x low.
+# The kids' rooms come from the local map.
 AC_POWER_PUBLIC = ("sensor.living_room_ac_power", "sensor.office_ac_power",
                    "sensor.bedroom_ac_power")
+AC_PLATFORM = "localthings"
 
 
 def ac_power_sensors():
@@ -276,107 +278,62 @@ def ac_power_sensors():
     return AC_POWER_PUBLIC + tuple(rooms[a]["ac_power"] for a in ("kid1", "kid2"))
 
 
-def ac_climates():
-    """{AC power sensor: its unit's climate entity}."""
-    rooms = harness.load_rooms()
-    out = {p: "climate." + p[len("sensor."):-len("_power")] for p in AC_POWER_PUBLIC}
-    out.update({rooms[a]["ac_power"]: rooms[a]["ac_climate"] for a in ("kid1", "kid2")})
-    return out
-
-
-def ac_energy_from_power(entities=None, entries=None, powers=None, climates=None):
-    """Each <room>_ac_energy is an Integral (integration) helper over a template sensor that reads
-    <room>_ac_power and gives 0 while the AC is off. The vendor power reads `unknown` while the unit
-    is off, and an Integral over it stays `unknown` until that unit first runs, which makes the
-    Energy AC total `unknown` and the digest book no AC at all (seen 2026-12-18).
-    entities: {entity_id: (platform, config_entry_id)}; entries: {entry_id: options};
-    powers: the AC power sensors; climates: {power: its unit's climate}. Returns the problems.
-    The template is checked by what it names: its own unit's power and climate, the 'off' state
-    and the 'unknown' reading it replaces with 0. A template that zeroes a real standby draw, or
-    keys on another unit's climate, fails; tests/climate/mutate.py covers the rest."""
+def ac_energy_from_counter(entities=None, powers=None):
+    """Each <room>_ac_energy is the AC integration's own counter: platform AC_PLATFORM, on the same
+    device as <room>_ac_power, not hidden. No <room>_ac_energy_counter is left over (the name the
+    counters carried while the Integral held the plain id). entities: {entity_id: (platform,
+    device_id, hidden_by)}; powers: the AC power sensors. Returns the problems."""
     import io
     import json
     if entities is None:
         reg = harness.ENTRIES.replace("core.config_entries", "core.entity_registry")
         with io.open(reg, encoding="utf-8") as fh:
-            entities = {e["entity_id"]: (e.get("platform"), e.get("config_entry_id"))
+            entities = {e["entity_id"]: (e.get("platform"), e.get("device_id"), e.get("hidden_by"))
                         for e in json.load(fh)["data"]["entities"]}
-    if entries is None:
-        with io.open(harness.ENTRIES, encoding="utf-8") as fh:
-            entries = {e["entry_id"]: e.get("options") or {}
-                       for e in json.load(fh)["data"]["entries"]}
-    if climates is None:
-        climates = ac_climates()
     out = []
     for src in ac_power_sensors() if powers is None else powers:
         # The convention: <room>_ac_power and <room>_ac_energy.
         eid = src[:-len("_power")] + "_energy"
-        platform, entry = entities.get(eid, (None, None))
-        if platform != "integration":
-            out.append("%s is not an Integral helper (platform %s)" % (eid, platform))
+        platform, device, hidden = entities.get(eid, (None, None, None))
+        if platform != AC_PLATFORM:
+            out.append("%s is not the AC's own counter (platform %s)" % (eid, platform))
             continue
-        opt = entries.get(entry) or {}
-        # Left: the power holds its value until the next report. kWh: the digest and the
-        # Energy dashboard read kWh. The sub-interval keeps a steady draw counting.
-        got = (opt.get("method"), opt.get("unit_prefix"), opt.get("unit_time"),
-               opt.get("max_sub_interval"))
-        if got != ("left", "k", "h", {"hours": 0, "minutes": 5, "seconds": 0}):
-            out.append("%s is not a left sum in kWh with a 5-minute sub-interval: %s"
-                       % (eid, got))
-        feed = opt.get("source")
-        f_platform, f_entry = entities.get(feed, (None, None))
-        tpl = (entries.get(f_entry) or {}).get("state") or ""
-        if (f_platform != "template" or "'%s'" % src not in tpl
-                or "'%s'" % climates.get(src) not in tpl
-                or "'off'" not in tpl or "'unknown'" not in tpl):
-            out.append("%s integrates %s, not a template over %s that is 0 while the AC is off"
-                       % (eid, feed, src))
+        if device is None or device != entities.get(src, (None, None, None))[1]:
+            out.append("%s is not on the same device as %s" % (eid, src))
+        if hidden:
+            out.append("%s is hidden" % eid)
+        if eid + "_counter" in entities:
+            out.append("%s_counter is left over" % eid)
     return out
 
 
-def ac_energy_from_power_selftest():
+def ac_energy_from_counter_selftest():
     rooms = ("ra", "rb", "rc")
     powers = tuple("sensor.%s_ac_power" % r for r in rooms)
-    zero = lambda r: ("{%% set p = states('sensor.%s_ac_power') %%}{%% if states('climate.%s_ac') "
-                      "== 'off' and p in ['unknown', 'unavailable'] %%}0{%% else %%}{{ p }}{%% endif %%}"
-                      % (r, r))
-    good_e = {"sensor.%s_ac_energy" % r: ("integration", "e_" + r) for r in rooms}
-    good_e.update({"sensor.zero_%s" % r: ("template", "z_" + r) for r in rooms})
-    std = {"method": "left", "unit_prefix": "k", "unit_time": "h",
-           "max_sub_interval": {"hours": 0, "minutes": 5, "seconds": 0}}
-    good_o = {"e_" + r: dict(std, source="sensor.zero_%s" % r) for r in rooms}
-    good_o.update({"z_" + r: {"state": zero(r)} for r in rooms})
-    old = dict(good_e)
-    old["sensor.ra_ac_energy"] = ("localthings", "lt")
-    swapped = dict(good_o, e_rb=dict(std, source="sensor.zero_rc"))
-    raw = dict(good_o, e_ra=dict(std, source="sensor.ra_ac_power"))
-    no_off = dict(good_o, z_ra={"state": "{{ states('sensor.ra_ac_power') }}"})
-    other_climate = dict(good_o, z_ra={"state": zero("ra").replace("climate.ra_ac", "climate.rb_ac")})
-    standby_zeroed = dict(good_o, z_ra={"state": "{% if states('climate.ra_ac') == 'off' %}0"
-                                                 "{% else %}{{ states('sensor.ra_ac_power') }}{% endif %}"})
-    climates = {"sensor.%s_ac_power" % r: "climate.%s_ac" % r for r in rooms}
-    trapezoid = dict(good_o, e_ra=dict(good_o["e_ra"], method="trapezoidal"))
-    watt_hours = dict(good_o, e_ra=dict(good_o["e_ra"], unit_prefix=None))
-    per_second = dict(good_o, e_ra=dict(good_o["e_ra"], unit_time="s"))
-    no_sub = dict(good_o, e_ra=dict(good_o["e_ra"], max_sub_interval=None))
-    missing = {k: v for k, v in good_e.items() if "rc_ac" not in k}
-    cases = [("every AC integrates its own zero-when-off power", good_e, good_o, 0),
-             ("the vendor counter is back under the plain id", old, good_o, 1),
-             ("a helper integrates another room's power", good_e, swapped, 1),
-             ("a helper integrates the raw power, unknown while off", good_e, raw, 1),
-             ("the feeding template does not give 0 when off", good_e, no_off, 1),
-             ("the template keys on another unit's climate", good_e, other_climate, 1),
-             ("the template zeroes a real standby draw", good_e, standby_zeroed, 1),
-             ("one room has no energy sensor", missing, good_o, 1),
-             ("another helper type over the right power", dict(good_e, **{"sensor.ra_ac_energy":
-                                                              ("derivative", "e_ra")}), good_o, 1),
-             ("a trapezoidal sum", good_e, trapezoid, 1),
-             ("Wh, not kWh", good_e, watt_hours, 1),
-             ("kW-seconds, not kWh", good_e, per_second, 1),
-             ("no sub-interval: a steady draw stops counting", good_e, no_sub, 1)]
-    run = lambda e, o: ac_energy_from_power(e, o, powers, climates)
-    return ["%s: expected %d problem(s), got %s" % (n, k, run(e, o))
-            for n, e, o, k in cases if len(run(e, o)) != k]
+    good = {}
+    for r in rooms:
+        good["sensor.%s_ac_power" % r] = (AC_PLATFORM, "d_" + r, None)
+        good["sensor.%s_ac_energy" % r] = (AC_PLATFORM, "d_" + r, None)
+    integral = dict(good, **{"sensor.ra_ac_energy": ("integration", "d_ra", None),
+                             "sensor.ra_ac_energy_counter": (AC_PLATFORM, "d_ra", "user")})
+    integral_only = dict(good, **{"sensor.ra_ac_energy": ("integration", "d_ra", None)})
+    other_device = dict(good, **{"sensor.rb_ac_energy": (AC_PLATFORM, "d_rc", None)})
+    hidden = dict(good, **{"sensor.ra_ac_energy": (AC_PLATFORM, "d_ra", "user")})
+    leftover = dict(good, **{"sensor.rc_ac_energy_counter": (AC_PLATFORM, "d_rc", "user")})
+    missing = {k: v for k, v in good.items() if k != "sensor.rc_ac_energy"}
+    no_device = dict(good, **{"sensor.ra_ac_energy": (AC_PLATFORM, None, None),
+                              "sensor.ra_ac_power": (AC_PLATFORM, None, None)})
+    cases = [("every AC's energy is its own counter", good, 0),
+             ("the Integral holds the plain id again, the counter renamed away", integral, 1),
+             ("an Integral on the unit's device, no counter anywhere", integral_only, 1),
+             ("a counter on another unit's device", other_device, 1),
+             ("the counter is hidden", hidden, 1),
+             ("a renamed copy is left over", leftover, 1),
+             ("one room has no energy sensor", missing, 1),
+             ("no device on either: not proven the same unit", no_device, 1)]
+    run = lambda e: ac_energy_from_counter(e, powers)
+    return ["%s: expected %d problem(s), got %s" % (n, k, run(e))
+            for n, e, k in cases if len(run(e)) != k]
 
 
 def house_day_sentinel(storage=None, lovelace=None):
@@ -1271,15 +1228,10 @@ def leak_meter_heat():
         if not meters:
             continue
         if any(i.startswith("climate.") for i in ids):
-            # Since 2026-12-18 an AC is measured by <room>_ac_energy, an Integral helper (no device)
-            # fed from its own <room>_ac_power (ac_energy_from_power); the vendor counter left on
-            # the device is not it. The id must exist: a name built here proves nothing alone.
-            own = {e["entity_id"][:-len("_power")] + "_energy" for e in mine
-                   if cls(e) == "power" and e["entity_id"].endswith("_ac_power")}
-            own &= set(by_id)
-            if heat[room].get("ac") not in own:
-                out.append("%s: its air conditioner's meter (%s) is not its ac"
-                           % (room, sorted(own or meters)[0]))
+            # An AC is measured by its own counter, <room>_ac_energy, on its device
+            # (ac_energy_from_counter).
+            if heat[room].get("ac") not in meters:
+                out.append("%s: its air conditioner's meter (%s) is not its ac" % (room, sorted(meters)[0]))
         elif (any(cls(e) == "power" and e["entity_id"].startswith("sensor.") for e in mine)
               and any(i.startswith("switch.") for i in ids)
               and not meters & set((heat[room].get("add") or []) + (heat[room].get("sub") or []))):
@@ -2599,8 +2551,8 @@ def main():
 
     problems = (grid_meters() + house_day_sentinel()
                 + ["self-test: " + w for w in phase_layer_selftest()] + phase_layer()
-                + ["self-test: " + w for w in ac_energy_from_power_selftest()]
-                + ac_energy_from_power())
+                + ["self-test: " + w for w in ac_energy_from_counter_selftest()]
+                + ac_energy_from_counter())
     for p in problems:
         print("  GRID WIRING    %s" % p)
     if problems:
