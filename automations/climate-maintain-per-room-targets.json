@@ -1006,5 +1006,8 @@
   }
  ],
  "mode": "single",
- "max_exceeded": "silent"
+ "max_exceeded": "silent",
+ "trace": {
+  "stored_traces": 30
+ }
 }

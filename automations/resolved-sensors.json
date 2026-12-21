@@ -343,6 +343,7 @@
     "additional_options": {
      "availability": "{{ states('sensor.background_radiation_cpm') | float(-1) >= 1 }}"
     },
+    "device_id": "394aac5914b22d88fbcbfa611a5df476",
     "name": "Radiation dose rate",
     "state": "{% set c = states('sensor.background_radiation_cpm') | float(-1) %}{% set k = states('input_number.radiation_usv_per_cpm') | float(0.00332) %}{{ (c * k) | round(3) }}",
     "state_class": "measurement",
@@ -386,15 +387,6 @@
     "name": "Lighting night",
     "state": "{% set a = states('alarm_control_panel.home') %}{{ a == 'armed_night' or (a in ['unavailable', 'unknown'] and is_state('schedule.climate_night','on')) }}",
     "template_type": "binary_sensor"
-   }
-  },
-  {
-   "domain": "template",
-   "title": "Lighting left on",
-   "options": {
-    "name": "Lighting left on",
-    "state": "{% set ns = namespace(l=[]) %}{% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined and s.attributes.group_entities is not defined and not s.entity_id.endswith('_led') %}{% set ns.l = ns.l + [s.entity_id] %}{% endfor %}{{ ns.l | join(', ') if ns.l else 'none' }}",
-    "template_type": "sensor"
    }
   },
   {

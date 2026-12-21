@@ -136,7 +136,8 @@
       "conn": "binary_sensor.livingroom_thermostat_livingroom_thermostat_connectivity",
       "trim_day": "input_number.climate_rad_trim_day_living_room",
       "trim_night": "input_number.climate_rad_trim_night_living_room",
-      "trim_steps": "input_text.climate_rad_trim_steps_living_room"
+      "trim_steps": "input_text.climate_rad_trim_steps_living_room",
+      "demand": "sensor.livingroom_thermostat_livingroom_thermostat_heating"
      },
      {
       "name": "Bedroom",
@@ -152,7 +153,8 @@
       "conn": "binary_sensor.bedroom_trv_bedroom_trv_connectivity",
       "trim_day": "input_number.climate_rad_trim_day_bedroom",
       "trim_night": "input_number.climate_rad_trim_night_bedroom",
-      "trim_steps": "input_text.climate_rad_trim_steps_bedroom"
+      "trim_steps": "input_text.climate_rad_trim_steps_bedroom",
+      "demand": "sensor.bedroom_trv_bedroom_trv_heating"
      },
      {
       "name": "Kids room 1",
@@ -168,7 +170,8 @@
       "conn": "binary_sensor.kid1_room_trv_kid1_room_trv_connectivity",
       "trim_day": "input_number.climate_rad_trim_day_kid1",
       "trim_night": "input_number.climate_rad_trim_night_kid1",
-      "trim_steps": "input_text.climate_rad_trim_steps_kid1"
+      "trim_steps": "input_text.climate_rad_trim_steps_kid1",
+      "demand": "sensor.kid1_room_trv_kid1_room_trv_heating"
      },
      {
       "name": "Kids room 2",
@@ -184,7 +187,8 @@
       "conn": "binary_sensor.kid2_room_trv_kid2_room_trv_connectivity",
       "trim_day": "input_number.climate_rad_trim_day_kid2",
       "trim_night": "input_number.climate_rad_trim_night_kid2",
-      "trim_steps": "input_text.climate_rad_trim_steps_kid2"
+      "trim_steps": "input_text.climate_rad_trim_steps_kid2",
+      "demand": "sensor.kid2_room_trv_kid2_room_trv_heating"
      },
      {
       "name": "Kitchen",
@@ -211,7 +215,8 @@
       "conn": "binary_sensor.office_office_connectivity",
       "trim_day": "input_number.climate_rad_trim_day_office",
       "trim_night": "input_number.climate_rad_trim_night_office",
-      "trim_steps": "input_text.climate_rad_trim_steps_office"
+      "trim_steps": "input_text.climate_rad_trim_steps_office",
+      "demand": "sensor.office_office_heating"
      },
      {
       "name": "Shower",
@@ -320,7 +325,8 @@
        "z_online": "{{ r.conn is defined and is_state(r.conn, 'on') }}",
        "trim_now": "{{ (states(r.trim_night if night else r.trim_day) | float(0)) if r.trim_day is defined else 0 }}",
        "trim_age": "{% set s = states[r.trim_night if night else r.trim_day] if r.trim_day is defined else none %}{{ ((now().timestamp() - s.last_changed.timestamp()) | round(0)) if s is not none else 99999 }}",
-       "trim_n": "{% set p = (states(r.trim_steps) if r.trim_steps is defined else '').split(' ') %}{{ (p[1] | int(0)) if p | count == 2 and p[0] == now().strftime('%Y-%m-%d') else 0 }}"
+       "trim_n": "{% set p = (states(r.trim_steps) if r.trim_steps is defined else '').split(' ') %}{{ (p[1] | int(0)) if p | count == 2 and p[0] == now().strftime('%Y-%m-%d') else 0 }}",
+       "z_demand": "{{ (states(r.demand) | float(-1)) if r.demand is defined else -1 }}"
       }
      },
      {
@@ -337,7 +343,7 @@
      },
      {
       "variables": {
-       "trim_dir": "{% set rt = rad_target | float(-999) %}{% set t = room_t | float(-999) %}{% set tn = trim_now | float(0) %}{% set e = (t - rt) | round(2) %}{% if not trimmable or hold_active or z_window or not z_online or z_state != 'heat' or t < -900 or room_age | float(99999) >= 3600 or trim_age | float(0) < 1800 or trim_n | int(0) >= trim_max | int(12) or z_code | float(0) != last_cmd | float(0) %}0{% elif e < -0.5 and tn < 3 %}0.5{% elif e > 0.5 and tn > -3 and t >= night_t | float(0) - 2 %}-0.5{% else %}0{% endif %}"
+       "trim_dir": "{% set rt = rad_target | float(-999) %}{% set t = room_t | float(-999) %}{% set tn = trim_now | float(0) %}{% set e = (t - rt) | round(2) %}{% set d = z_demand | float(-1) %}{% if not trimmable or hold_active or z_window or not z_online or z_state != 'heat' or t < -900 or room_age | float(99999) >= 3600 or trim_age | float(0) < 1800 or trim_n | int(0) >= trim_max | int(12) or z_code | float(0) != last_cmd | float(0) %}0{% elif e < -0.5 and tn < 3 and d < 100 %}0.5{% elif e > 0.5 and tn > -3 and t >= night_t | float(0) - 2 and d != 0 %}-0.5{% else %}0{% endif %}"
       }
      },
      {
