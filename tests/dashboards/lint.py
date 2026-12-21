@@ -475,6 +475,10 @@ def sec_heading(sec):
     first = (sec.get("cards") or [{}])[0]
     if first.get("type") == "custom:expander-card":
         return (first.get("title-card") or {}).get("heading")
+    # 2026-12-21: a section may open with its total's tile instead of a heading (Energy's
+    # Sockets: the tile already names it); the tile's name then stands for the heading.
+    if first.get("type") == "tile" and not first.get("heading"):
+        return first.get("name")
     return first.get("heading")
 
 
