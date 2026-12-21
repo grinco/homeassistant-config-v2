@@ -18,8 +18,15 @@ read −67 W at PF 0.85, and it was first taken for a reversed clamp (`reverse.a
 2026-12-16). A kettle test on 2026-12-17 showed the real fault: the Phase A clamp sat on Phase C's
 conductor, and Phase A's own wire was not measured at all. So A's apparent power matched C's sample
 for sample, at PF ~0.5. The operator moved the clamp onto its own wire and `reverse.a` was turned off; readings
-are right **from 2026-12-18 00:02**: in the recorder, A's apparent power mirrors C's until 00:00
+are right **from 2026-12-18 00:02** (superseded on 2026-12-21, below): in the recorder, A's apparent power mirrors C's until 00:00
 and leaves it at 00:02. Before that, the A and C power and the house total are wrong.
+That was still not the whole fault. On 2026-12-21 the operator found the clamps had been installed
+in the wrong place. Some devices therefore moved no phase at all: the ACs, corridor and kitchen
+lights, the microwave. They were re-installed that afternoon: C about 14:50, A about 15:40. C then
+read backwards (−638 W at PF 0.93), so `reverse.c` was set at 15:47; A and B are not reversed. In
+those minutes C booked 0.023 kWh as returned; `recorder/adjust_sum_statistics` moved it back to the
+house and Phase C import statistics. Phase data from **before 2026-12-21 15:48** is
+wrong for A and C, and every phase conclusion drawn from it is to be re-checked.
 The 0.15 kWh booked as returned stays in the meter's counter, harmlessly, because nothing reads it.
 
 - **The made-up grid is frozen, not removed.** `sensor.metered_grid_import` stays a second grid
@@ -56,8 +63,8 @@ The 0.15 kWh booked as returned stays in the meter's counter, harmlessly, becaus
   and neither other phase does (slope under 0.15). A slope above 1 is allowed: other loads on the
   circuit switch with it. Its self-test pins the rule with the first wave's shapes. A proposal is
   applied by hand with ha-mcp; the tool also flags a label the data now contradicts. It reads from
-2026-12-18 00:05 (just after the clamp fix) unless `--since` says otherwise, and warns when asked for earlier
-data. Wave 1
+2026-12-21 15:48 (just after the clamps were re-installed) unless `--since` says otherwise, and
+warns when asked for earlier data. Wave 1
   (7.5 h of data): TV socket, media corner, Janka's desk and the mini rack are on B, which carried
   92% of that day's energy. The ACs, the small loads and the lights wait for more activity.
 - **No phase layer on the built-in Energy dashboard, for now** (operator, 2026-12-18). From

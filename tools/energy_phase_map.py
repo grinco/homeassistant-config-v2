@@ -21,10 +21,12 @@ Read-only: it opens the recorder database read-only and reads the registries; it
 nothing. Apply a proposal with ha-mcp (ha_set_device labels), never by editing .storage.
 Run on the Home Assistant host:  python3 -I tools/energy_phase_map.py [--all] [--since WHEN]
 
-It reads from --since (YYYY-MM-DD or YYYY-MM-DDTHH:MM), by default from 2026-12-18 00:05, just after
-the clamp was fixed (CT_A_FIXED). Times are the host's local time, which is the house's.
-Before that the Phase A clamp sat on Phase C's conductor (docs/energy-digest.md), so A and C
-moved together and every A or C slope from those days is wrong.
+It reads from --since (YYYY-MM-DD or YYYY-MM-DDTHH:MM), by default from 2026-12-21 15:48, just after
+the clamps were re-installed (CLAMPS_FIXED). Times are the host's local time, which is the house's.
+Before 2026-12-18 the Phase A clamp sat on Phase C's conductor. Until 2026-12-21 the clamps were
+in the wrong place, so some devices moved no phase. From about 15:40 to 15:47 that day C read
+backwards, until its reversal was set (docs/energy-digest.md). Every A or C slope from before
+CLAMPS_FIXED is wrong.
 """
 
 import bisect
@@ -40,6 +42,9 @@ INSTALLED = datetime.datetime(2026, 12, 16, 13, 14)  # the Shelly's first readin
 # The Phase A clamp moved onto its own wire: A's apparent power mirrors C's until 00:00 and leaves
 # it at 00:02 (recorder). 00:05 keeps the one false A step of the move out of the data.
 CT_A_FIXED = datetime.datetime(2026, 12, 18, 0, 5)
+# The clamps moved to the right wires on 2026-12-21 (C about 14:50, A about 15:40); C read backwards
+# until reverse.c was set at 15:47. 15:48 is the first minute every phase is right.
+CLAMPS_FIXED = datetime.datetime(2026, 12, 21, 15, 48)
 PHASES = {"a": "phase_a", "b": "phase_b", "c": "phase_c"}  # the Shelly's own names, as labels
 PHASE_POWER = "sensor.corridor_phase_%s_power"
 HOUSE_ENERGY = "sensor.corridor_distribution_box_energy"
@@ -139,7 +144,7 @@ def contradicts(f, label):
 
 
 def since(argv):
-    """Where the data starts: --since WHEN or --since=WHEN, else CT_A_FIXED. ValueError when WHEN
+    """Where the data starts: --since WHEN or --since=WHEN, else CLAMPS_FIXED. ValueError when WHEN
     is missing, not a date, before the Shelly's first reading or in the future, or given twice."""
     given = []
     for i, a in enumerate(argv):
@@ -150,7 +155,7 @@ def since(argv):
         elif a.startswith("--since="):
             given.append(a[len("--since="):])
     if not given:
-        return CT_A_FIXED
+        return CLAMPS_FIXED
     if len(given) > 1:
         raise ValueError("--since given %d times: give it once" % len(given))
     when = given[0]
@@ -200,7 +205,10 @@ def selftest():
             wrong.append("%s: contradicts expected %s" % (name, want))
     dt = datetime.datetime
     for name, argv, want in (
-            ("no --since: from the CT A fix", [], CT_A_FIXED),
+            # The clamps were moved to the right wires on 2026-12-21 and C's reversal set at 15:47
+            # (docs/energy-digest.md): every A and C reading before 15:48 is wrong.
+            ("no --since: from the clamp re-install", [], dt(2026, 12, 21, 15, 48)),
+            ("the old CT A fix can still be asked for", ["--since", "2026-12-18T00:05"], dt(2026, 12, 18, 0, 5)),
             ("a day", ["--since", "2026-12-18"], dt(2026, 12, 18)),
             ("a day and a time", ["--since", "2026-12-17T06:30"], dt(2026, 12, 17, 6, 30)),
             ("the = form", ["--all", "--since=2026-12-18"], dt(2026, 12, 18)),
@@ -260,6 +268,9 @@ def main():
     if first < CT_A_FIXED:
         print("WARNING: before %s Phase A measured Phase C's conductor: A and C slopes are wrong\n"
               % CT_A_FIXED, file=sys.stderr)
+    elif first < CLAMPS_FIXED:
+        print("WARNING: before %s the clamps were in the wrong place: A and C slopes are wrong;"
+              " leave out --since or start at %s or later\n" % (CLAMPS_FIXED, CLAMPS_FIXED.isoformat()[:16]), file=sys.stderr)
     db = sqlite3.connect("file:%s/home-assistant_v2.db?mode=ro" % HA, uri=True, timeout=30)
     start = first.timestamp()
 
