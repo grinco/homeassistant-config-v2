@@ -3465,6 +3465,8 @@ STUCK = "#182: every read the briefing makes is pinned; the stuck-helpers line h
 A(brief("stuck helpers are named", "attention", "['Helpers stuck: Lamp']",
         {B_STUCK: "['light.lamp']", B_NAME: _NAMES}, finding=STUCK))
 A(brief("no stuck helper says nothing", "attention", "[]", {B_STUCK: "[]"}, finding=STUCK))
+A(brief("a dead helpers-stuck sensor (no attribute) says nothing", "attention", "[]", {B_STUCK: "none"},
+        finding=STUCK + " - an unknown or unavailable template sensor carries no attributes"))
 for _s in ("unknown", "unavailable", ""):
     A(brief("a roll-up that is %r says nothing" % _s, "attention", "[]",
             {B_LOW: "'%s'" % _s, B_SIL: "'%s'" % _s}))

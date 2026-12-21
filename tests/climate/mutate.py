@@ -397,8 +397,10 @@ BUGS = [
  # Issue #6: the morning briefing.
  ("briefing: the battery list's '+N more' is read as an entity", "expr2", "attention",
   lambda t: t.replace("e if e.startswith('+') else ", ""), "1792200000001"),
- ("briefing: an unknown roll-up is reported as a problem", "expr2", "attention",
+ ("briefing: an unknown battery roll-up is reported as a problem", "expr2", "attention",
   lambda t: t.replace("{% if b not in ['none', 'unknown', 'unavailable', ''] %}", "{% if b != 'none' %}"), "1792200000001"),
+ ("briefing: an unknown silent-sensor roll-up is reported as a problem", "expr2", "attention",
+  lambda t: t.replace("{% if s not in ['none', 'unknown', 'unavailable', ''] %}", "{% if s != 'none' %}"), "1792200000001"),
  ("briefing: stuck helpers are not reported", "expr2", "attention",
   lambda t: t.replace("{% set ns.l = ns.l + ['Helpers stuck: ' ~ ns.k | join(', ')] %}", ""), "1792200000001"),
  ("briefing: a day with no meters says 0 kWh", "expr2", "energy",

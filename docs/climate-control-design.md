@@ -3728,4 +3728,4 @@ shows its setpoint in the history next to its mode change.
 
 **Traces (2026-12-21, #184).** The automation keeps 30 traces (`trace: stored_traces: 30`) instead of
 HA's default 5. It runs on the 10-minute tick and on every room-sensor change, so five traces covered a
-few minutes: the short-run setpoint bug above could not be traced and was reconstructed from history.
+few minutes: the short-run setpoint bug (v6.15) could not be traced and was reconstructed from history.
