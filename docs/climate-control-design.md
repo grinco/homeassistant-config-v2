@@ -972,6 +972,8 @@ automation, and none may be added to that list.
   The units reject `climate.set_temperature` while powered off, so this clears only when the
   automation next actuates, or by hand. A manual power-on before then would cool to 19. (This is
   the same behaviour F8 documents; v3 defers the setpoint by one tick rather than losing it.)
+  *Closed 2026-12-21 (v6.15): the target now rides along with every start and is left in the
+  unit before every stop.*
 - No electricity-price awareness. The Czech spot-price integration is installed but produces no
   entities.
 - The dead zone is wide by design (4.5 °C by day). If rooms feel unattended, narrow the gap
@@ -3653,3 +3655,61 @@ and the configuration check on a restarted count), 5 mutations, all behavioural 
 `trim_reset_covers` wiring check with its self-test. The end-to-end path (a dashboard slider change
 reaching the automation with a user) is not covered by a test. It is verified on the first hand trim change after
 2026-12-13 (on the re-validation list).
+
+## v6.15 — the setpoint goes with the start and stays behind at the stop (2026-12-21)
+
+**Observed.** With Air filter switched on in four rooms, Office heated from 18:34:50 to 18:38:59
+and Kids room 1 from 18:16 to 18:19, both at 25 °C, against a room target of 22. Neither was ever
+sent the target. The 25 had been in both units since an earlier run on 2026-12-20. The operator
+felt hot air and asked why the units did not follow the room.
+
+**Why.** F8 still holds: these units ignore `climate.set_temperature` while OFF. So the
+automation sent the mode, and left the setpoint to a later pass that found the unit already in
+that mode (`will_set_temp`, gated on `mode_ok`). A later pass comes on the 10-minute tick or a
+room-sensor change, and not before the settle window ends. A run shorter than that ran entirely
+at whatever setpoint the unit had kept. The design accepted this once as "defers the setpoint by
+one tick rather than losing it" (*Stale unit setpoints*, above). It did not consider runs shorter
+than one tick, and those are exactly what Air filter produces in a room already near its target.
+
+This is not the Air filter ruling (*Air filter*, above). Filter mode still runs the season's
+mode at the room's target and leaves the unit's own thermostat to decide when to heat. What was
+wrong is that the "room's target" never arrived.
+
+**The rule.**
+
+- **With the start** (`temp_with_start = may_act and needs_temp and not target_ok`). The
+  command that turns a unit on, or moves it into heat or cool, waits for the unit to report the
+  mode and then sends the room's setpoint in the same run. This is the preset ride-along of
+  2026-09-23, with the same wait (up to 10 s) and the same `is_state` gate. The preset goes first,
+  so the quiet start keeps the timing measured then; the setpoint follows it. The standalone
+  `will_set_temp` step stays for a target that changes while the unit is already running.
+- **Before the stop** (`temp_before_leave = may_act and mode not in [heat, cool] and now_mode in
+  [heat, cool] and the unit's setpoint != rest_target`). Before the command that switches a unit
+  off, or into dry or fan_only, the room's target is sent while the unit still accepts it. Then
+  the mode is sent, after the setpoint has been reported or after 10 s. So the unit holds the
+  room's target while it is off, and the next start begins there, including a start HA does not
+  command (the remote, the app), which HA would only stand down from.
+- **`rest_target`** is the comfort target (day or night, whichever is current), rounded and
+  clamped to the unit's range like every setpoint. It is never the Away target: the next start
+  nobody commanded is a person at home.
+- Both setpoint actions carry `continue_on_error`. A refused setpoint must not block switching a
+  unit off, or abort the run for the rooms after it in the loop.
+
+**Failure directions (both, per the repo rule).**
+
+- *Setpoint not sent when it should be*: the wait times out (the unit is slow to report the mode),
+  so the ride-along declines and the standalone step corrects it on the next pass, as before. That
+  is the old behaviour, not a new failure.
+- *Setpoint sent when it should not be*: to an OFF unit (ignored, F8; the cases pin that neither
+  expression fires for one), or while a person holds the room. `may_act` is false under a manual
+  hold or a stand-down, so neither expression fires then (cases pin both). The pre-stop setpoint
+  briefly changes a unit's setpoint while it is still in heat or cool: up to 10 s before the
+  stop, a unit could heat toward the room target instead of its old setpoint. That is harmless.
+
+**Not covered by the suite, said plainly.** `run.py` checks the three expressions: 14 cases,
+written first, red against the live config until the change. `mutate.py` checks that removing
+or loosening any clause turns them red: 11 mutations. It cannot see the ordering of the actions,
+the waits, or whether the unit accepts the command (*What this CANNOT catch*,
+`tests/climate/README.md`). Those are verified in the house: the next start and stop of each unit
+shows its setpoint in the history next to its mode change.
+

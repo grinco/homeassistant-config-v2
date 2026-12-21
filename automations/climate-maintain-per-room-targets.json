@@ -184,7 +184,6 @@
       "bad": "input_datetime.climate_sensor_bad_since_office",
       "ext": "input_datetime.climate_external_last_office",
       "trv_watch": "climate.office_office",
-      "rad_cmd": "input_number.climate_rad_cmd_office",
       "resolved": "sensor.climate_temp_office",
       "reason": "input_select.climate_hold_reason_office",
       "rad": "climate.office_office",
@@ -197,7 +196,8 @@
       "ac_night": "input_boolean.climate_ac_night_office",
       "trim_day": "input_number.climate_rad_trim_day_office",
       "trim_night": "input_number.climate_rad_trim_night_office",
-      "trim_steps": "input_text.climate_rad_trim_steps_office"
+      "trim_steps": "input_text.climate_rad_trim_steps_office",
+      "rad_cmd": "input_number.climate_rad_cmd_office"
      },
      {
       "name": "Bedroom",
@@ -213,7 +213,6 @@
       "bad": "input_datetime.climate_sensor_bad_since_bedroom",
       "ext": "input_datetime.climate_external_last_bedroom",
       "trv_watch": "climate.bedroom_trv_bedroom_trv",
-      "rad_cmd": "input_number.climate_rad_cmd_bedroom",
       "resolved": "sensor.climate_temp_bedroom",
       "reason": "input_select.climate_hold_reason_bedroom",
       "rad": "climate.bedroom_trv_bedroom_trv",
@@ -226,7 +225,8 @@
       "ac_night": "input_boolean.climate_ac_night_bedroom",
       "trim_day": "input_number.climate_rad_trim_day_bedroom",
       "trim_night": "input_number.climate_rad_trim_night_bedroom",
-      "trim_steps": "input_text.climate_rad_trim_steps_bedroom"
+      "trim_steps": "input_text.climate_rad_trim_steps_bedroom",
+      "rad_cmd": "input_number.climate_rad_cmd_bedroom"
      },
      {
       "name": "Kids room 1",
@@ -242,7 +242,6 @@
       "bad": "input_datetime.climate_sensor_bad_since_kid1",
       "ext": "input_datetime.climate_external_last_kid1",
       "trv_watch": "climate.kid1_room_trv_kid1_room_trv",
-      "rad_cmd": "input_number.climate_rad_cmd_kid1",
       "resolved": "sensor.climate_temp_kid1",
       "reason": "input_select.climate_hold_reason_kid1",
       "rad": "climate.kid1_room_trv_kid1_room_trv",
@@ -255,7 +254,8 @@
       "ac_night": "input_boolean.climate_ac_night_kid1",
       "trim_day": "input_number.climate_rad_trim_day_kid1",
       "trim_night": "input_number.climate_rad_trim_night_kid1",
-      "trim_steps": "input_text.climate_rad_trim_steps_kid1"
+      "trim_steps": "input_text.climate_rad_trim_steps_kid1",
+      "rad_cmd": "input_number.climate_rad_cmd_kid1"
      },
      {
       "name": "Kids room 2",
@@ -271,7 +271,6 @@
       "bad": "input_datetime.climate_sensor_bad_since_kid2",
       "ext": "input_datetime.climate_external_last_kid2",
       "trv_watch": "climate.kid2_room_trv_kid2_room_trv",
-      "rad_cmd": "input_number.climate_rad_cmd_kid2",
       "resolved": "sensor.climate_temp_kid2",
       "reason": "input_select.climate_hold_reason_kid2",
       "rad": "climate.kid2_room_trv_kid2_room_trv",
@@ -284,7 +283,8 @@
       "ac_night": "input_boolean.climate_ac_night_kid2",
       "trim_day": "input_number.climate_rad_trim_day_kid2",
       "trim_night": "input_number.climate_rad_trim_night_kid2",
-      "trim_steps": "input_text.climate_rad_trim_steps_kid2"
+      "trim_steps": "input_text.climate_rad_trim_steps_kid2",
+      "rad_cmd": "input_number.climate_rad_cmd_kid2"
      }
     ],
     "human_window": 1200,
@@ -480,6 +480,7 @@
        "reachable": "{{ now_mode not in ['unavailable','unknown'] }}",
        "mode_ok": "{{ now_mode == mode }}",
        "needs_temp": "{{ mode in ['heat','cool'] }}",
+       "rest_target": "{{ [[ (target | float(21)) | round(0) | int, umin | int ] | max, umax | int ] | min }}",
        "want_preset": "{% if mode == 'cool' %}{{ 'wind_free_sleep' if night else 'wind_free' }}{% elif mode == 'heat' and night %}quiet{% else %}{{ now_preset }}{% endif %}"
       },
       "note": "Every commanded setpoint is rounded to a whole degree and clamped into the unit's advertised range (min 16 / max 30 / step 1). The frost TRIGGER stays at 7 C; only the commanded setpoint is lifted to the unit's floor."
@@ -508,7 +509,9 @@
        "will_set_temp": "{{ active and mode_ok and needs_temp and not target_ok and not in_flight and not tripped and not safety_throttled }}",
        "will_set_preset": "{{ active and mode_ok and mode in ['cool','heat'] and want_preset != now_preset and not in_flight and not tripped }}",
        "alert_due": "{{ (is_safety or no_temp) and (now().timestamp() - alert_ts) > retry_throttle }}",
-       "preset_with_start": "{{ may_act and mode in ['cool','heat'] and want_preset != now_preset }}"
+       "preset_with_start": "{{ may_act and mode in ['cool','heat'] and want_preset != now_preset }}",
+       "temp_with_start": "{{ may_act and needs_temp and not target_ok }}",
+       "temp_before_leave": "{{ may_act and mode not in ['heat','cool'] and now_mode in ['heat','cool'] and ((now_target | float(-1)) | round(0) | int) != rest_target }}"
       },
       "note": "ROUND 14, F14-5 - A SAFETY DISPATCH BUG I INTRODUCED AND THEN ASSERTED AWAY. The mode law puts the safety branches ABOVE the manual branch, so a freezing room that is stood down or overridden still RESOLVES to 'heat'. That is what v5.7 verified and it is only half the question: resolving the mode decides what we want, may_act decides what we SEND. 'not external_moved' and 'not standdown' sat as top-level ANDs here while the is_safety bypass was buried inside the breaker clause, so the frost command was computed and never dispatched for as long as unit_moved stayed true - up to human_window, about 20 minutes. Pre-existing for an external override since v3.2; v5.7 widened it to stand-down, which fires far more often now that the units power-save themselves. The fix hoists the bypass: is_safety OR (not external_moved and not standdown). Safety still respects in_flight, because double-commanding is never right, and still respects safety_throttled, which is a rate limit rather than a suppression. The lesson is the one this document keeps relearning: a precedence order is a claim about the DECISION, and it says nothing about the DISPATCH unless you check the dispatch too."
      },
@@ -652,6 +655,32 @@
       ],
       "then": [
        {
+        "if": [
+         {
+          "condition": "template",
+          "value_template": "{{ temp_before_leave }}"
+         }
+        ],
+        "then": [
+         {
+          "action": "climate.set_temperature",
+          "target": {
+           "entity_id": "{{ r.climate }}"
+          },
+          "data": {
+           "temperature": "{{ rest_target }}"
+          },
+          "continue_on_error": true
+         },
+         {
+          "wait_template": "{{ ((state_attr(r.climate, 'temperature') | float(-1)) | round(0) | int) == rest_target }}",
+          "timeout": "00:00:10",
+          "continue_on_timeout": true
+         }
+        ],
+        "note": "THE ROOM'S TARGET IS LEFT IN THE UNIT BEFORE IT LEAVES HEAT OR COOL (2026-12-21). The units ignore set_temperature while OFF (F8), so the only moment to correct a stale setpoint without starting the unit is just before we switch it off or out of a setpoint mode. Observed: a filter-mode start ran 4 minutes at the 25 C kept from an earlier run, against a target of 22. rest_target is the comfort target, not the Away one: the next start we do not command (the remote, the app) is a person at home. The wait lets the setpoint land before the mode command; on timeout the mode is sent anyway. continue_on_error on the setpoint: a refused setpoint must never block switching a unit off, or abort the run for the rooms after it."
+       },
+       {
         "action": "climate.set_hvac_mode",
         "target": {
          "entity_id": "{{ r.climate }}"
@@ -673,7 +702,7 @@
         "if": [
          {
           "condition": "template",
-          "value_template": "{{ preset_with_start }}"
+          "value_template": "{{ preset_with_start or temp_with_start }}"
          }
         ],
         "then": [
@@ -691,13 +720,43 @@
           ],
           "then": [
            {
-            "action": "climate.set_preset_mode",
-            "target": {
-             "entity_id": "{{ r.climate }}"
-            },
-            "data": {
-             "preset_mode": "{{ want_preset }}"
-            }
+            "if": [
+             {
+              "condition": "template",
+              "value_template": "{{ preset_with_start }}"
+             }
+            ],
+            "then": [
+             {
+              "action": "climate.set_preset_mode",
+              "target": {
+               "entity_id": "{{ r.climate }}"
+              },
+              "data": {
+               "preset_mode": "{{ want_preset }}"
+              }
+             }
+            ]
+           },
+           {
+            "if": [
+             {
+              "condition": "template",
+              "value_template": "{{ temp_with_start }}"
+             }
+            ],
+            "then": [
+             {
+              "action": "climate.set_temperature",
+              "target": {
+               "entity_id": "{{ r.climate }}"
+              },
+              "data": {
+               "temperature": "{{ set_target }}"
+              },
+              "continue_on_error": true
+             }
+            ]
            },
            {
             "action": "input_datetime.set_datetime",
@@ -711,7 +770,7 @@
           ]
          }
         ],
-        "note": "Wait for the unit to actually REPORT the mode before sending the preset, because set_preset_mode on a unit that is still OFF turns it ON IN COOL (verified 2026-09-19) and the unit does not catch up for about 1.5 s after set_hvac_mode. wait_template rather than wait_for_trigger for two reasons: the entity is a loop variable, and wait_template is documented to render its template and to return immediately when already true, whereas a trigger waits for a CHANGE and its entity_id is not reliably templated. continue_on_timeout then lets the is_state guard decline, and the standalone preset step corrects it on the next tick. Degrading to 'no preset this time' is the right failure - the room still heats."
+        "note": "Wait for the unit to actually REPORT the mode before sending the preset, because set_preset_mode on a unit that is still OFF turns it ON IN COOL (verified 2026-09-19) and the unit does not catch up for about 1.5 s after set_hvac_mode. wait_template rather than wait_for_trigger for two reasons: the entity is a loop variable, and wait_template is documented to render its template and to return immediately when already true, whereas a trigger waits for a CHANGE and its entity_id is not reliably templated. continue_on_timeout then lets the is_state guard decline, and the standalone preset step corrects it on the next tick. Degrading to 'no preset this time' is the right failure - the room still heats. 2026-12-21: the room's setpoint rides along in the same way (temp_with_start), after the preset so the quiet start keeps its timing. Before, it followed only on a later pass, and a unit switched off within one pass ran its whole run at the setpoint it had kept from before."
        }
       ],
       "note": "THE PRESET RIDES ALONG WITH THE START (2026-09-23). All three reasons were MEASURED on the office unit with the operator watching it, not reasoned about. One: the preset does NOT survive a power cycle - switching a unit off reverts preset to 'none' and fan to 'auto' - so it must be re-sent every time we turn a unit on, not once. Two: leaving it to the standalone step cannot happen sooner than one settle window, 240 s, because that step waits for mode_ok and for in_flight to clear; in a bedroom at night that is minutes of full fan before it quiets, and the operator's words were 'this would have woken us up at night'. Three: sent about 2 s after the mode instead, the unit 'started in silent immediately'. So the preset goes out in the same run that turns the unit on."

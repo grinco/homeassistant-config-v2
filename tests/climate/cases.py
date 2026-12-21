@@ -304,6 +304,53 @@ A(case("a unit being switched off is never sent a preset", "preset_with_start", 
         "now_preset": "quiet"},
        finding="set_preset_mode on an OFF unit turns it ON in COOL"))
 
+# 2026-12-21, observed: a unit started by filter mode ran 4 minutes at the 25 C it had kept
+# from an earlier run, against a room target of 22, and was switched off before the next pass
+# could send the setpoint. The units ignore set_temperature while OFF (F8), so the setpoint
+# could only follow on a later pass. Now it rides along with the start, like the preset, and the
+# room's comfort target is left in the unit just before it leaves heat or cool, so a start HA
+# does not command (the remote, the app) also begins at the room's target.
+_SP = "2026-12-21 observed: a short run heats at the unit's stale setpoint"
+A(case("turning a unit on carries the room's setpoint with it", "temp_with_start", "True",
+       {"may_act": True, "needs_temp": True, "target_ok": False}, finding=_SP))
+A(case("no setpoint ride-along when it already matches", "temp_with_start", "False",
+       {"may_act": True, "needs_temp": True, "target_ok": True},
+       finding=_SP + " - idempotence"))
+A(case("no setpoint ride-along when we are not commanding the mode", "temp_with_start", "False",
+       {"may_act": False, "needs_temp": True, "target_ok": False},
+       finding=_SP + " - the standalone step owns the converged case"))
+A(case("no setpoint into a mode that has none (off, dry, fan_only)", "temp_with_start", "False",
+       {"may_act": True, "needs_temp": False, "target_ok": False},
+       finding=_SP + " - F8: an OFF unit ignores it"))
+A(case("a heating unit being switched off is left at the room's target", "temp_before_leave", "True",
+       {"may_act": True, "mode": "off", "now_mode": "heat", "now_target": 25.0, "rest_target": 22},
+       finding=_SP))
+A(case("a cooling unit going to fan_only is left at the room's target", "temp_before_leave", "True",
+       {"may_act": True, "mode": "fan_only", "now_mode": "cool", "now_target": 18.0, "rest_target": 23},
+       finding=_SP + " - any mode without a setpoint"))
+A(case("no pre-off setpoint when the unit already holds the target", "temp_before_leave", "False",
+       {"may_act": True, "mode": "off", "now_mode": "heat", "now_target": 22.0, "rest_target": 22},
+       finding=_SP + " - idempotence"))
+A(case("no pre-off setpoint to a unit that is already off", "temp_before_leave", "False",
+       {"may_act": True, "mode": "heat", "now_mode": "off", "now_target": 25.0, "rest_target": 22},
+       finding=_SP + " - F8: an OFF unit ignores it; the start carries it instead"))
+A(case("no pre-off setpoint from dry or fan_only", "temp_before_leave", "False",
+       {"may_act": True, "mode": "off", "now_mode": "dry", "now_target": 25.0, "rest_target": 22},
+       finding=_SP + " - only heat and cool hold a setpoint we can set"))
+A(case("no pre-off setpoint when staying in a setpoint mode", "temp_before_leave", "False",
+       {"may_act": True, "mode": "cool", "now_mode": "heat", "now_target": 25.0, "rest_target": 22},
+       finding=_SP + " - heat to cool: the start carries the setpoint"))
+A(case("no pre-off setpoint when we are not commanding the mode", "temp_before_leave", "False",
+       {"may_act": False, "mode": "off", "now_mode": "heat", "now_target": 25.0, "rest_target": 22},
+       finding=_SP + " - a manual hold or a stand-down is left alone"))
+A(case("the target left in a unit is the comfort target, rounded", "rest_target", "22",
+       {"target": 22.4, "umin": 16, "umax": 30}, finding=_SP))
+A(case("the target left in a unit ignores Away", "rest_target", "22",
+       {"target": 22.0, "away": True, "away_t": 18.0, "umin": 16, "umax": 30},
+       finding=_SP + " - the next uncommanded start is a person at home"))
+A(case("the target left in a unit is clamped to its range", "rest_target", "16",
+       {"target": 12.0, "umin": 16, "umax": 30}, finding=_SP + " - unit range"))
+
 A(case("night heat commands quiet", "will_set_preset", "True",
        {"active": True, "mode_ok": True, "mode": "heat", "night": True,
         "now_preset": "none", "want_preset": "quiet", "in_flight": False, "tripped": False},

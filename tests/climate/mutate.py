@@ -705,6 +705,30 @@ BUGS = [
   lambda t: t.replace(" and want_preset != now_preset", "")),
  ("ride-along: removed entirely, back to a 240 s loud start", "expr", "preset_with_start",
   lambda t: "{{ false }}"),
+ # The setpoint with the start and before the stop, 2026-12-21. Each is a way back to a short
+ # run at a stale setpoint, or to a setpoint sent where the unit ignores it.
+ ("setpoint ride-along: removed, back to a later pass", "expr", "temp_with_start",
+  lambda t: "{{ false }}"),
+ ("setpoint ride-along: fires when we are not commanding the mode", "expr", "temp_with_start",
+  lambda t: t.replace("may_act and ", "")),
+ ("setpoint ride-along: sent into off, dry or fan_only", "expr", "temp_with_start",
+  lambda t: t.replace(" and needs_temp", "")),
+ ("setpoint ride-along: re-sends a setpoint that already matches", "expr", "temp_with_start",
+  lambda t: t.replace(" and not target_ok", "")),
+ ("setpoint before off: removed", "expr", "temp_before_leave",
+  lambda t: "{{ false }}"),
+ ("setpoint before off: sent to a unit that is already off", "expr", "temp_before_leave",
+  lambda t: t.replace(" and now_mode in ['heat','cool']", "")),
+ ("setpoint before off: fires when staying in heat or cool", "expr", "temp_before_leave",
+  lambda t: t.replace(" and mode not in ['heat','cool']", "")),
+ ("setpoint before off: re-sends a setpoint that already matches", "expr", "temp_before_leave",
+  lambda t: t.replace(" != rest_target", " != -999")),
+ ("setpoint before off: fires on a manual hold or stand-down", "expr", "temp_before_leave",
+  lambda t: t.replace("may_act and ", "")),
+ ("rest target: the Away target left in the unit", "expr", "rest_target",
+  lambda t: t.replace("(target | float(21))", "((away_t if away else target) | float(21))")),
+ ("rest target: no clamp to the unit's range", "expr", "rest_target",
+  lambda t: "{{ (target | float(21)) | round(0) | int }}"),
  # Presets per mode, 2026-09-23. The rule is cheap to state and cheap to break:
  # "wind-free whenever cooling, quiet when heating at night, silence otherwise."
  # Each mutation below breaks exactly one clause of that sentence.
