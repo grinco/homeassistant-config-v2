@@ -3692,14 +3692,26 @@ wrong is that the "room's target" never arrived.
 - **`rest_target`** is the comfort target (day or night, whichever is current), rounded and
   clamped to the unit's range like every setpoint. It is never the Away target: the next start
   nobody commanded is a person at home.
+- `target` here is the day or night comfort target only (`night_t` or `day_t`); the Away floor
+  is a separate variable (`away_t`). So `rest_target` cannot carry the Away value (review
+  2026-12-21, finding 1, checked against the live config).
+- The breaker is unchanged: it counts passes on which a unit still mismatches after the settle
+  window, not commands sent, and a tripped unit's starts are already limited to one an hour by
+  `may_act`. A setpoint riding along with an allowed start adds nothing to the count.
+- Run length: the automation is `mode: single` with `max_exceeded: silent`, so triggers that
+  arrive while it runs are dropped. The pre-stop wait adds at most 10 s per room, and only on the
+  pass that switches a unit off with a mismatched setpoint. In practice the setpoint is reported
+  within 1–2 s. A dropped trigger is picked up by the next 10-minute tick.
 - Both setpoint actions carry `continue_on_error`. A refused setpoint must not block switching a
   unit off, or abort the run for the rooms after it in the loop.
 
 **Failure directions (both, per the repo rule).**
 
 - *Setpoint not sent when it should be*: the wait times out (the unit is slow to report the mode),
-  so the ride-along declines and the standalone step corrects it on the next pass, as before. That
-  is the old behaviour, not a new failure.
+  so the ride-along declines. The standalone step corrects it only after the settle window, so a
+  run shorter than that window still runs at the stale setpoint, as before this change. That is an
+  accepted residual, not a corrected one. It is narrower than before, because the pre-stop
+  setpoint of the previous run has usually left the right value in the unit already.
 - *Setpoint sent when it should not be*: to an OFF unit (ignored, F8; the cases pin that neither
   expression fires for one), or while a person holds the room. `may_act` is false under a manual
   hold or a stand-down, so neither expression fires then (cases pin both). The pre-stop setpoint

@@ -307,7 +307,7 @@ A(case("a unit being switched off is never sent a preset", "preset_with_start", 
 # 2026-12-21, observed: a unit started by filter mode ran 4 minutes at the 25 C it had kept
 # from an earlier run, against a room target of 22, and was switched off before the next pass
 # could send the setpoint. The units ignore set_temperature while OFF (F8), so the setpoint
-# could only follow on a later pass. Now it rides along with the start, like the preset, and the
+# could only follow on a later pass (F8: docs/climate-control-design.md, review table). Now it rides along with the start, like the preset, and the
 # room's comfort target is left in the unit just before it leaves heat or cool, so a start HA
 # does not command (the remote, the app) also begins at the room's target.
 _SP = "2026-12-21 observed: a short run heats at the unit's stale setpoint"
