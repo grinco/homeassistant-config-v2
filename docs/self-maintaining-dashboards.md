@@ -474,6 +474,12 @@ theme variables follows it without an edit.
   (the theme sets its own font stack). Signal Green is deliberately not used as a fill. The amber of
   a lit room and the orange/blue of heating and cooling are functional colours the cards hard-code;
   they are not part of the brand palette and stay.
+- **House colours outside the dashboards (2026-12-22).** `lovelace-dashboards/house-app.css` gives
+  Settings, sidebar, dialogs, the subview header and the bottom bar the colours of the `House`
+  theme. Material You Utilities loads it from `input_text.material_you_css_file` =
+  `/local/house/house-app.css` (`?v=` after an edit). It sets the exact surfaces the seed cannot.
+  Making `House` the app's theme was tried and rejected: the bottom bar works only while the theme
+  is named Material You (operator: keep the bar). The utilities' own sidebar panel is removed.
 - **Keep the spec at 2025.** With `2021`, utilities 2.1.25/2.1.26 threw
   `RangeError: Maximum call stack size exceeded` in `toneDeltaPair` and silently fell back to
   the stock blue palette. There was no visible error, only the wrong colours.
@@ -555,7 +561,7 @@ rest, and every action, are small round-icon buttons. A lit room is the brightes
 page. Colours, font and radius come from the `House` theme (light by day, dark with the device),
 set per view, on every view (the admin dashboard's too) except `home-classic`, which stays as the
 rollback (lint C55). The
-default theme stays Material You, so the bottom navigation and the subview header keep its colour.
+default theme stays Material You for its bottom navigation bar, recoloured by `house-app.css`.
 No floor plan and no 3D house: the operator ruled both out as impractical.
 
 **Home** fits about one phone screen: one sentence (lights on, who is home), weather, what needs
@@ -586,6 +592,7 @@ redraw once card-mod is there: 12 of 12 afterwards.
 | Repo | Home Assistant config |
 |---|---|
 | `lovelace-dashboards/house-cards.js`, `fonts/*.woff2` | `www/house/` |
+| `lovelace-dashboards/house-app.css` | `www/house/`, named by `input_text.material_you_css_file` |
 | `lovelace-dashboards/house-theme.yaml` | `themes/house/house.yaml`, then reload themes |
 
 Register `/local/house/house-cards.js?v=<first 8 of its sha256>` as a module resource, and change
