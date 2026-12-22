@@ -256,6 +256,14 @@ Added 2026-11-23, each decision in one named `want`/`stuck` variable with cases 
   still feeds a load is a cut: one push, then another when the grid holds for a minute. A battery
   under 20 % with no grid warns. An unreachable Solix (cloud integration) is never a cut, and one
   with nothing plugged in cannot tell a cut from an idle grid, so it stays quiet.
+  Since 2026-12-22 there is a local witness too, `binary_sensor.house_mains_lost`: four of ten
+  metered Zigbee plugs unavailable while Zigbee2MQTT runs. That day the access point lost power with
+  the house, the Solix cloud kept its last reading (235 W in), and a two-hour cut went unannounced.
+  The plugs overrule a Solix reading that says the grid is there, for the cut and for its end.
+  Replayed over 12-22.12, four plugs match the two real cuts (16.12, 22.12) and nothing else.
+  Limits: Zigbee2MQTT needs about ten minutes to call a plug gone, so on 22.12, with the house going
+  dark in stages from 14:34, the push would have come at about 15:00; a cut under ten minutes is
+  missed. Not covered by cases: the triggers, the helper's delays (2 min on, 1 min off), the push.
 - **Vacuum while away.** Ten minutes into Away, the robot starts from the dock once a (local) day,
   08:00-20:00; it is sent home when the house leaves Away. The Roborock and Matter vacuum entities
   are the same robot: Roborock first, Matter when the cloud path is down.

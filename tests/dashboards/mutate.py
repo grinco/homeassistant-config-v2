@@ -1062,6 +1062,14 @@ def m_pictures_below_alarm(d):
     return "C54"
 
 
+def m_admin_page_without_theme(d):
+    """The admin pages keep the old look after a redesign (operator, 2026-12-22)."""
+    doc = _cfg(d, ADM)
+    doc["data"]["config"]["views"][0].pop("theme")
+    _save(d, ADM, doc)
+    return "C55"
+
+
 def m_page_without_theme(d):
     """A page is added without the theme and shows up in the old look."""
     doc = _cfg(d, LOV)
@@ -1584,6 +1592,7 @@ MUTATIONS = [
     ("the entrance picture is conditional", m_door_picture_conditional),
     ("the pictures slide below the alarm", m_pictures_below_alarm),
     ("a page loses the theme", m_page_without_theme),
+    ("an admin page loses the theme", m_admin_page_without_theme),
     ("the Climate tab grows a forecast again", m_climate_repeats_forecast),
     ("the Climate tab hand-places a generated reading", m_climate_repeats_reading),
 ]

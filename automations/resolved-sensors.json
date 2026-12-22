@@ -363,6 +363,29 @@
   },
   {
    "domain": "template",
+   "title": "House mains lost",
+   "options": {
+    "additional_options": {
+     "availability": "{{ states('binary_sensor.zigbee2mqtt_bridge_connection_state') == 'on' }}",
+     "delay_off": {
+      "hours": 0,
+      "minutes": 1,
+      "seconds": 0
+     },
+     "delay_on": {
+      "hours": 0,
+      "minutes": 2,
+      "seconds": 0
+     }
+    },
+    "device_class": "problem",
+    "name": "House mains lost",
+    "state": "{% set plugs = ['sensor.mini_rack_power', 'sensor.vadim_s_desk_power', 'sensor.jankas_desk_power', 'sensor.unifi_poe_network_power', 'sensor.media_corner_power', 'sensor.bedroom_dual_switch_power', 'sensor.kid1_desk_socket_power', 'sensor.upstairs_toilet_power', 'sensor.drier_socket_power', 'sensor.xmas_lights_power'] %}{{ plugs | select('is_state', 'unavailable') | list | count >= 4 }}",
+    "template_type": "binary_sensor"
+   }
+  },
+  {
+   "domain": "template",
    "title": "Any safety alarm",
    "options": {
     "device_class": "safety",

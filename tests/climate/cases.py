@@ -3641,9 +3641,15 @@ P_SOC = "states('sensor.guest_room_solix_c2000_gen_2_state_of_charge')"
 P_ANN = "is_state('input_boolean.power_cut_announced', 'on')"
 
 
-def power(name, expect, trig="'cut'", i="'0'", o="'350'", soc="'100'", ann="false", finding=""):
+P_MAINS = "states('binary_sensor.house_mains_lost')"
+
+
+def power(name, expect, trig="'cut'", i="'0'", o="'350'", soc="'100'", ann="false", mains="'off'",
+          was="'on'", finding=""):
     return dict(name="power: " + name, automation=POWER, expr="want", expect=expect, given={},
-                subs={"trigger.id": trig, P_IN: i, P_OUT: o, P_SOC: soc, P_ANN: ann}, finding=finding)
+                subs={"trigger.id": trig, P_IN: i, P_OUT: o, P_SOC: soc, P_ANN: ann, P_MAINS: mains,
+                      "trigger.from_state.state": was},
+                finding=finding)
 
 
 A(power("grid gone while the office runs on battery is a cut", "cut",
@@ -3677,6 +3683,45 @@ A(power("the grid back with no cut announced says nothing", "none", trig="'back'
         finding="an ordinary rise in input is not news"))
 A(power("an unreachable Solix is not the grid coming back", "none", trig="'back'", i="'unavailable'",
         o="'unavailable'", ann="true", finding="unreachable is neither cut nor back"))
+# 2026-12-22: the house was dark for two hours and no push went out. The access point went down with
+# the mains, so the Solix cloud kept its last reading (235 W in). The metered Zigbee plugs are local:
+# four of the ten gone while Zigbee2MQTT runs is a cut, whatever the Solix says.
+F22 = "2026-12-22: the Solix reading froze at 235 W in, and a two-hour cut was never announced"
+A(power("the plugs are gone while the Solix reading is frozen", "cut", trig="'mains_cut'", i="'235'", o="'235'",
+        mains="'on'", finding=F22))
+A(power("the plugs are gone and the Solix is unreachable", "cut", trig="'mains_cut'", i="'unavailable'",
+        o="'unavailable'", mains="'on'", finding=F22))
+A(power("the plugs are gone in a cut already announced", "none", trig="'mains_cut'", mains="'on'", ann="true",
+        finding="the Solix saw it first: one push per cut"))
+A(power("a frozen Solix input is not the grid back while the plugs are gone", "none", trig="'back'",
+        i="'235'", mains="'on'", ann="true", finding="the 15:01 stale 235 W would have said 'power is back'"))
+A(power("the plugs return with the Solix still unreachable", "back", trig="'mains_back'", i="'unavailable'",
+        o="'unavailable'", ann="true", finding="the Solix comes back later than the plugs"))
+A(power("the plugs return but the Solix still reads no grid", "none", trig="'mains_back'", i="'0'", ann="true",
+        finding="the office circuit may still be dead; the Solix's own 'back' ends it"))
+A(power("a restart mid-cut with the Solix unreachable is not the grid back", "none", trig="'mains_back'",
+        i="'unavailable'", o="'unavailable'", ann="true", was="'unavailable'",
+        finding="after a restart the sensor goes unavailable -> off before anything is known"))
+A(power("the plugs return after a restart mid-cut and the Solix sees the grid", "back", trig="'mains_back'",
+        i="'235'", ann="true", was="'unavailable'", finding="or the marker stays on and mutes the next cut"))
+A(power("the plugs return with no cut announced", "none", trig="'mains_back'", i="'235'",
+        finding="a Zigbee hiccup is not news"))
+A(power("Zigbee2MQTT unreachable says neither", "none", trig="'mains_cut'", i="'235'", mains="'unavailable'",
+        finding="the bridge down takes every plug with it"))
+M_LOST = "plugs | select('is_state', 'unavailable') | list | count"
+
+
+def mains(name, expect, n, finding):
+    return sensor_case("mains: " + name, expect, {M_LOST: n}, sensor="House mains lost", finding=finding)
+
+
+A(mains("three plugs gone is not a cut", "False", "3",
+        finding="a breaker, or plugs unpulled; the office alone holds three"))
+A(mains("four plugs gone is a cut", "True", "4",
+        finding="replay 12.12-22.12: exactly the two real cuts, 16.12 and 22.12"))
+A(sensor_case("mains: unknown while Zigbee2MQTT is down", "False",
+              {"states('binary_sensor.zigbee2mqtt_bridge_connection_state')": "'unavailable'"},
+              sensor="House mains lost::availability", finding="16.12 13:35: a bridge restart took every plug"))
 
 
 # Vacuum while away (operator 2026-11-23): vacuum.zorik (Roborock cloud) and

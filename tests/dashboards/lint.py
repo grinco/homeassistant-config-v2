@@ -336,7 +336,7 @@ Checks, each one written because something it catches actually shipped:
   C54 pictures-shown     Security opens with the entrance picture, then the cameras' pictures:
                          never folded, never conditional, one across. Operator, 2026-12-22:
                          they watch for a child waking up and for who is at the door.
-  C55 one-look           every page but the rollback view wears the House theme.
+  C55 one-look           every page, admin included, but the rollback view wears the House theme.
 """
 
 import io
@@ -1877,8 +1877,9 @@ def main():
             if blind:
                 fail("C54", "%s: a camera picture is not on show" % label, blind)
 
-        # C55 - one look: every page wears the House theme, except the rollback view.
-        if label == "lovelace":
+        # C55 - one look: every page wears the House theme, except the rollback view. The admin
+        # dashboard too: until 2026-12-22 the rule skipped it, and it stayed in the old look.
+        if label in ("lovelace", "admin-panel"):
             bare = [v.get("path") for v in views if v.get("path") != "home-classic" and v.get("theme") != "House"]
             if bare:
                 fail("C55", "%s: %d page(s) do not wear the House theme" % (label, len(bare)), bare)
