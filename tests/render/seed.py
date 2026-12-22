@@ -96,6 +96,8 @@ def state_for(e):
                                                       "unit_of_measurement": "°C"}
         return 1, {"min": 0, "max": 100, "step": 1, "mode": "slider"}
     if dom == "input_select":
+        if eid == "input_select.material_you_spec":
+            return "2025", {"options": ["2021", "2025"]}
         return "auto", {"options": ["auto"]}
     if dom == "input_datetime":
         return "2026-01-01 00:00:00", {"has_date": True, "has_time": True, "timestamp": 0}
@@ -128,6 +130,8 @@ def state_for(e):
 
 
 EXTRA = [
+    # Material You reads its seed from a helper; the live seed is the operator's brand blue.
+    ("input_text.material_you_base_color", "#1C7ED6", {"friendly_name": "Material You base color"}),
 ]
 
 

@@ -45,6 +45,8 @@ homeassistant:
   currency: EUR
 frontend:
   themes: !include_dir_merge_named themes
+  extra_module_url:
+    - /local/community/material-you-utilities/material-you-utilities.min.js
 config:
 api:
 http:
@@ -141,8 +143,8 @@ def prepare(cfg):
         "data": {"core": {"default_panel": "lovelace"}}})
     _write(os.path.join(store, "frontend_theme"), {
         "version": 1, "minor_version": 1, "key": "frontend_theme",
-        "data": {"frontend_default_theme": "House",
-                 "frontend_default_dark_theme": "House"}})
+        "data": {"frontend_default_theme": "Material You",
+                 "frontend_default_dark_theme": "Material You"}})
     with io.open(os.path.join(cfg, "configuration.yaml"), "w", encoding="utf-8") as fh:
         fh.write(CONFIGURATION)
     print("prepared %s: %d entities, %d cards" % (cfg, len(reg["data"]["entities"]), len(pins["cards"])))
