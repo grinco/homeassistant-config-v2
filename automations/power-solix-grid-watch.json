@@ -1,7 +1,7 @@
 {
  "id": "1792300000010",
  "alias": "Power — Solix grid watch",
- "description": "The Solix C2000 is the office UPS. Grid input gone while it still feeds a load = power cut: one push, marked in input_boolean.power_cut_announced (+ power_cut_since), then one 'power is back' when the input returns. Marker + trigger, not a wait, so a restart mid-cut loses nothing (review #48). Battery under 20 % for 5 min with no grid: warn. Unreachable is never a cut and never 'back'. If the push fails, nobody else is told.",
+ "description": "The Solix C2000 is the office UPS. Grid input gone while it still feeds a load = power cut: one push, marked in input_boolean.power_cut_announced (+ power_cut_since), then one 'power is back' when the input returns. Marker + trigger, not a wait, so a restart mid-cut loses nothing (review #48). Battery under 20 % for 5 min with no grid: warn. Unreachable is never a cut and never 'back'. If the push fails, nobody else is told. Since 2026-12-22 binary_sensor.house_mains_lost is a second, local witness: the Solix reading is a cloud one and froze at 235 W in when the access point lost power, so a two-hour cut went unannounced. Four of ten metered Zigbee plugs unavailable while Zigbee2MQTT runs is a cut whatever the Solix says; plugs take about 10 min to be declared gone. A Solix 'back' is not believed while the plugs are gone.",
  "triggers": [
   {
    "trigger": "numeric_state",
@@ -23,13 +23,25 @@
    "below": 20,
    "for": "00:05:00",
    "id": "low"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.house_mains_lost",
+   "to": "on",
+   "id": "mains_cut"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.house_mains_lost",
+   "to": "off",
+   "id": "mains_back"
   }
  ],
  "conditions": [],
  "actions": [
   {
    "variables": {
-    "want": "{% set i = states('sensor.guest_room_solix_c2000_gen_2_ac_input_power') %}{% set o = states('sensor.guest_room_solix_c2000_gen_2_ac_output_power') %}{% set s = states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') %}{% set ann = is_state('input_boolean.power_cut_announced', 'on') %}{% if not (is_number(i) and is_number(o)) %}none{% elif trigger.id == 'back' %}{{ 'back' if ann and i | float >= 5 else 'none' }}{% elif i | float >= 5 %}none{% elif trigger.id == 'cut' %}{{ 'cut' if o | float >= 5 and not ann else 'none' }}{% elif trigger.id == 'low' %}{{ 'low' if is_number(s) and s | float < 20 else 'none' }}{% else %}none{% endif %}"
+    "want": "{% set i = states('sensor.guest_room_solix_c2000_gen_2_ac_input_power') %}{% set o = states('sensor.guest_room_solix_c2000_gen_2_ac_output_power') %}{% set s = states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') %}{% set ann = is_state('input_boolean.power_cut_announced', 'on') %}{% set lost = states('binary_sensor.house_mains_lost') == 'on' %}{% if trigger.id == 'mains_cut' %}{{ 'cut' if lost and not ann else 'none' }}{% elif trigger.id == 'mains_back' %}{{ 'back' if ann and not lost and (i | float >= 5 if is_number(i) else trigger.from_state.state == 'on') else 'none' }}{% elif not (is_number(i) and is_number(o)) %}none{% elif trigger.id == 'back' %}{{ 'back' if ann and not lost and i | float >= 5 else 'none' }}{% elif i | float >= 5 %}none{% elif trigger.id == 'cut' %}{{ 'cut' if o | float >= 5 and not ann else 'none' }}{% elif trigger.id == 'low' %}{{ 'low' if is_number(s) and s | float < 20 else 'none' }}{% else %}none{% endif %}"
    }
   },
   {
@@ -38,7 +50,8 @@
   },
   {
    "variables": {
-    "battery": "{{ states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') }} % ({{ states('sensor.guest_room_solix_c2000_gen_2_remaining_time') }} left at {{ states('sensor.guest_room_solix_c2000_gen_2_ac_output_power') | float(0) | round(0) | int }} W)"
+    "battery": "{{ states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') }} % ({{ states('sensor.guest_room_solix_c2000_gen_2_remaining_time') }} left at {{ states('sensor.guest_room_solix_c2000_gen_2_ac_output_power') | float(0) | round(0) | int }} W)",
+    "lag": "{{ 720 if trigger.id == 'mains_cut' else 120 }}"
    }
   },
   {
@@ -63,7 +76,7 @@
         "entity_id": "input_datetime.power_cut_since"
        },
        "data": {
-        "timestamp": "{{ as_timestamp(now()) - 120 }}"
+        "timestamp": "{{ as_timestamp(now()) - lag }}"
        }
       },
       {
@@ -71,7 +84,7 @@
        "continue_on_error": true,
        "data": {
         "title": "Power cut",
-        "message": "The Solix lost the grid; the office runs on battery: {{ battery }}.",
+        "message": "{% if trigger.id == 'mains_cut' %}The house has had no power for about {{ (lag / 60) | round(0) | int }} min or more. Home Assistant runs on the Solix battery.{% else %}The Solix lost the grid; the office runs on battery: {{ battery }}.{% endif %}",
         "data": {
          "tag": "power-cut",
          "push": {
@@ -95,7 +108,7 @@
        "continue_on_error": true,
        "data": {
         "title": "Power is back",
-        "message": "The grid returned after {{ ((as_timestamp(now()) - (state_attr('input_datetime.power_cut_since', 'timestamp') | float(as_timestamp(now())))) / 60) | round(0) | int }} min. Solix at {{ states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') }} %.",
+        "message": "The grid returned after about {{ ((as_timestamp(now()) - (state_attr('input_datetime.power_cut_since', 'timestamp') | float(as_timestamp(now())))) / 60) | round(0) | int }} min. {% set soc = states('sensor.guest_room_solix_c2000_gen_2_state_of_charge') %}{% if is_number(soc) %}Solix at {{ soc }} %.{% endif %}",
         "data": {
          "tag": "power-cut"
         }

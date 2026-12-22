@@ -122,7 +122,7 @@ RESOLVED_TITLES = (
     "Climate humidity kid1", "Climate humidity kid2", "Climate health risk",
     "Climate temp corridor", "Climate temp outdoor", "Climate humidity corridor",
     "Climate co2 living room", "Climate co2 office", "Climate co2 bedroom", "Radiation dose rate", "Lighting daylight",
-    "Any safety alarm", "Any safety sensor silent", "Lighting night", "Lighting left on",
+    "House mains lost", "Any safety alarm", "Any safety sensor silent", "Lighting night", "Lighting left on",
     "Lighting living room bright", "Lighting hallway bright", "Lighting bedroom sleep",
     "Lighting corridor presence", "Energy AC total", "Energy gas hot water per day",
     "Energy gas heating per degree-day", "Energy AC heating per degree-day",

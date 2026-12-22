@@ -553,7 +553,8 @@ generates the cards (area and label registries, `auto-entities`) did not change.
 **The look.** Phone first, a tablet or laptop second. Rooms people use most are large tiles; the
 rest, and every action, are small round-icon buttons. A lit room is the brightest thing on the
 page. Colours, font and radius come from the `House` theme (light by day, dark with the device),
-set per view, on every view except `home-classic`, which stays as the rollback (lint C55). The
+set per view, on every view (the admin dashboard's too) except `home-classic`, which stays as the
+rollback (lint C55). The
 default theme stays Material You, so the bottom navigation and the subview header keep its colour.
 No floor plan and no 3D house: the operator ruled both out as impractical.
 
