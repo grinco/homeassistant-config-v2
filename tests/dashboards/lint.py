@@ -272,11 +272,11 @@ Checks, each one written because something it catches actually shipped:
                          finish time shows only while a program runs (the card carries a
                          visibility condition). 2026-11-13: the least-used tab was
                          3,400 px on a phone, mostly toggles and idle readings.
-  C44 floor-reach        Home shows each floor's rooms in a section of its own, so floors sit
-                         side by side once the screen has two columns; each floor folds away
-                         (an expander-card with a storage-id, so a phone remembers it) and
-                         lays its rooms out FLOOR_COLUMNS across. 2026-11-13: on a phone the
-                         upstairs rooms began two screens down.
+  C44 floor-reach        Home shows both floors in one house-tabs card: a switch on a phone,
+                         side by side with width. Every floor is on exactly one tab, the
+                         switch remembers its floor per browser (storage-id), is never hidden
+                         and spans two columns. 2026-12-22 (operator picked the one-screen
+                         Home); before that each floor was a section of its own.
   C45 fold-rules         a section folds (expander-card) only if its heading carries
                          nothing on the right - no badges, no tap action - because the
                          fold chevron takes that place (operator, 2026-11-13: keep the
@@ -333,6 +333,10 @@ Checks, each one written because something it catches actually shipped:
                          rows are even; and a view's `max_columns` is a multiple
                          of its sections' `column_span`, or the leftover column
                          is dead space on every row.
+  C54 pictures-shown     Security opens with the entrance picture, then the cameras' pictures:
+                         never folded, never conditional, one across. Operator, 2026-12-22:
+                         they watch for a child waking up and for who is at the door.
+  C55 one-look           every page but the rollback view wears the House theme.
 """
 
 import io
@@ -422,8 +426,7 @@ NIGHT_HELPER = "binary_sensor.lighting_night"
 # Sections that list devices and must therefore be generated (C13):
 # (dashboard, view path, first heading of the section, or None for every section).
 GENERATED = [
-    ("lovelace", "home", "Downstairs"),
-    ("lovelace", "home", "Upstairs"),
+    # Home's two floors share one house-tabs card since 2026-12-22; C44 checks they are generated.
     ("lovelace", "home", "Comfort"),
     ("lovelace", "energy", "Sockets"),
     ("lovelace", "security", "Sensors"),
@@ -460,6 +463,11 @@ RESOURCE_SLUG = {
     "vacuum-card": "vacuum-card",
     "alarmo-card": "alarmo-card",
     "auto-entities": "lovelace-auto-entities",
+    # our own cards, one file (2026-12-22): lovelace-dashboards/house-cards.js in /config/www/house
+    "house-tabs": "house/house-cards.js",
+    "house-light": "house/house-cards.js",
+    "house-climate": "house/house-cards.js",
+    "house-bars": "house/house-cards.js",
 }
 
 
@@ -855,10 +863,12 @@ def effective(card, lib):
 SECURITY_HEALTH_RE = r"^(sensor\.evo192_pai_status|sensor\.evo192_system_power_battery|binary_sensor\.\w*_partition_paradox_alarm_ready|alarm_control_panel\.evo192_partition_\w+)$"
 
 # C44: rooms per row in a floor's grid.
-FLOOR_COLUMNS = 3
+FLOOR_COLUMNS = 2
 
 # C3/C7: a card nested in another card's `cards` list is laid out by that card, not the section.
-NESTED_IN_GRID = re.compile(r"/cards/\d+/cards/\d+$")
+# `/options` is an auto-entities rule: the grid that shows it sizes the card. `/header/card` is
+# the view's header, which no section grid lays out (2026-12-22).
+NESTED_IN_GRID = re.compile(r"/cards/\d+/cards/\d+$|/filter/include/\d+/options$|/header/card$")
 
 # C39: the views whose guides live behind an (i), and how long a heading may be.
 GUIDE_VIEWS = ("climate", "climate-advanced")
@@ -1258,8 +1268,8 @@ def main():
                               ("climate_target_night_", "never offers a night target"),
                               ("climate_target_day_", "never offers a day target"),
                               ("climate_air_filter_", "offers no air-filter toggle"),
-                              # 2026-11-13: one row per room, its target 2/3 and its filter 1/3.
-                              ("2fr 1fr", "does not put each room's target and filter side by side, 2/3 and 1/3")):
+                              # 2026-12-22: one row per room - reading, target and switch together.
+                              ("custom:house-climate", "does not put each room's reading, target and switch in one row")):
                 if need not in text:
                     problems.append(why)
             if not comfort:
@@ -1602,7 +1612,8 @@ def main():
                     continue
                 for i, c in enumerate(sec_cards(sec)):
                     cv = c.get("visibility")
-                    if not cv:
+                    # A heading that only shows on wide screens hides no alarm (2026-12-22).
+                    if not cv or (c.get("type") == "heading" and all(x.get("condition") == "screen" for x in cv)):
                         continue
                     if len(cv) != 1 or cv[0] not in branches:
                         ungated.append("card %d (%s) is shown on %s, which the section gate lacks"
@@ -1809,31 +1820,68 @@ def main():
             if busy:
                 fail("C43", "%s: Appliances is busier than a glance" % label, busy)
 
-        # C44 - every floor is reachable: its own section on Home, and a button to it.
+        # C44 - every floor is reachable: both in one house-tabs card, side by side given width.
         homes = [v for v in views if v.get("path") == "home"]
         if label == "lovelace" and homes:
             home, far = homes[0], []
-            gen_floor = lambda c: c.get("floor") if c.get("type") == "custom:auto-entities" and "rooms" in c else None
-            for i, sec in enumerate(home.get("sections") or []):
-                fl = {gen_floor(c) for _, c in cards(sec)} - {None}
-                if len(fl) > 1:
-                    far.append("home section %d holds %d floors, so they stack" % (i, len(fl)))
-                # Each floor folds away (operator, 2026-11-13): it sits in an expander-card that
-                # remembers its state per browser, and lays its rooms out three across.
-                for c in sec.get("cards") or []:
-                    if gen_floor(c):
-                        far.append("home section %d: floor %s is not collapsible" % (i, gen_floor(c)))
-                    if c.get("type") == "custom:expander-card":
-                        inner = [x for _, x in cards({"c": c.get("cards") or []}) if gen_floor(x)]
-                        if inner and not c.get("storage-id"):
-                            far.append("home section %d: the floor expander has no storage-id, so it "
-                                       "forgets being folded" % i)
-                        for g in inner:
-                            if (g.get("card") or {}).get("columns") != FLOOR_COLUMNS:
-                                far.append("home section %d: floor %s lays rooms %s across, not %d"
-                                           % (i, g.get("floor"), (g.get("card") or {}).get("columns"), FLOOR_COLUMNS))
+            is_gen = lambda c: c.get("type") == "custom:auto-entities" and "floor" in c and "rooms" in c
+            tabs = [(i, c) for i, sec in enumerate(home.get("sections") or []) for c in sec.get("cards") or []
+                    if c.get("type") == "custom:house-tabs"]
+            shown = [c.get("floor") for _, t in tabs for c in t.get("cards") or [] if is_gen(c)]
+            every = [c.get("floor") for _, c in cards(home) if is_gen(c)]
+            if len(tabs) != 1:
+                far.append("home has %d floor switches, not one" % len(tabs))
+            for f in sorted({x["floor_id"] for x in _store("core.floor_registry", "floors")} & set(floors.values())):
+                if shown.count(f) != 1:
+                    far.append("floor %s is on %d tabs, not one" % (f, shown.count(f)))
+            if len(every) != len(shown):
+                far.append("a floor's rooms are also listed outside the switch")
+            for i, t in tabs:
+                if not t.get("storage-id"):
+                    far.append("the floor switch has no storage-id, so a phone forgets its floor")
+                if t.get("visibility"):
+                    far.append("the floor switch can be hidden")
+                if home["sections"][i].get("column_span") != 2:
+                    far.append("the floor switch is one column wide, so a tablet stacks the floors")
+                for g in t.get("cards") or []:
+                    if (g.get("card") or {}).get("columns") != FLOOR_COLUMNS:
+                        far.append("floor %s lays rooms %s across, not %d"
+                                   % (g.get("floor"), (g.get("card") or {}).get("columns"), FLOOR_COLUMNS))
             if far:
-                fail("C44", "%s: a floor's rooms are a long scroll away" % label, far)
+                fail("C44", "%s: a floor's rooms are out of reach" % label, far)
+
+        # C54 - the pictures. Operator, 2026-12-22: the family watches the bedroom camera to see a
+        # child wake up, and reads who is at the door off the entrance picture. So both sections lead
+        # Security, always open, one picture across a phone.
+        sec_view = next((v for v in views if v.get("path") == "security"), None)
+        if label == "lovelace" and sec_view is not None:
+            blind, lead = [], (sec_view.get("sections") or [])[:2]
+            if len(lead) < 2:
+                blind.append("security has fewer than two sections")
+            else:
+                door = [c for c in lead[0].get("cards") or [] if c.get("type") == "picture-entity"
+                        and str(c.get("entity", "")).startswith("image.")]
+                gen = [c for c in lead[1].get("cards") or [] if c.get("type") == "custom:auto-entities"
+                       and "states.camera" in (c.get("filter") or {}).get("template", "")]
+                if not door:
+                    blind.append("the first section does not show the entrance picture")
+                if not gen:
+                    blind.append("the second section does not show the cameras (folded away counts as not shown)")
+                for g in gen:
+                    if (g.get("card") or {}).get("columns") != 1:
+                        blind.append("the cameras are %s across, too small on a phone" % (g.get("card") or {}).get("columns"))
+                    if "picture-entity" not in g["filter"]["template"]:
+                        blind.append("the cameras are listed without their pictures")
+                blind += ["%s is only shown sometimes" % n for n, c in
+                          [("section", x) for x in lead] + [("a picture", x) for x in door + gen] if c.get("visibility")]
+            if blind:
+                fail("C54", "%s: a camera picture is not on show" % label, blind)
+
+        # C55 - one look: every page wears the House theme, except the rollback view.
+        if label == "lovelace":
+            bare = [v.get("path") for v in views if v.get("path") != "home-classic" and v.get("theme") != "House"]
+            if bare:
+                fail("C55", "%s: %d page(s) do not wear the House theme" % (label, len(bare)), bare)
 
         # C45 - fold only what has nothing on the right; Needs attention never stays folded.
         folds = []

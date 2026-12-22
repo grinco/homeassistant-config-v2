@@ -1,0 +1,52 @@
+# Theme for the main dashboard's views (`theme: House` on each view). Installed as
+# /config/themes/house/house.yaml. It holds only what differs from the default theme, so
+# the app's own chrome, dialogs and the bottom bar stay Material You.
+# Light or dark follows the phone. The house-* names are read by the button-card templates
+# and by house-cards.js.
+House:
+  ha-font-family-body: 'Figtree, Roboto, Noto, sans-serif'
+  ha-font-family-heading: 'Figtree, Roboto, Noto, sans-serif'
+  primary-font-family: 'Figtree, Roboto, Noto, sans-serif'
+  ha-card-border-radius: 14px
+  ha-card-border-width: 0px
+  ha-card-box-shadow: none
+  ha-heading-card-title-font-size: 20px
+  ha-view-sections-row-gap: 16px
+  ha-heading-card-title-font-weight: '600'
+  house-green: '#35b37e'
+  house-blue: '#1c7ed6'
+  house-lamp: '#b96a00'
+  house-lamp-bg: '#ffdf9e'
+  house-fill: '#ffd27a'
+  house-warn: '#ffb84d'
+  modes:
+    light:
+      lovelace-background: 'linear-gradient(#d9e2e5, #c6d1d5 700px) fixed'
+      primary-background-color: '#c6d1d5'
+      primary-text-color: '#1a2429'
+      secondary-text-color: '#46555c'
+      ha-card-background: 'rgba(255, 255, 255, .42)'
+      card-background-color: '#dde4e7'
+      secondary-background-color: 'rgba(26, 36, 41, .08)'
+      divider-color: 'rgba(26, 36, 41, .16)'
+      house-on: '#ffffff'
+      house-on-ink: '#1a2429'
+      house-on-mut: '#46555c'
+      house-well: 'rgba(26, 36, 41, .08)'
+      house-sel: 'rgba(255, 255, 255, .85)'
+      house-heat: '#c8450c'
+    dark:
+      lovelace-background: 'linear-gradient(#2b383d, #172126 700px) fixed'
+      primary-background-color: '#172126'
+      primary-text-color: '#edf2f3'
+      secondary-text-color: '#a9b8be'
+      ha-card-background: 'rgba(255, 255, 255, .095)'
+      card-background-color: '#2b353a'
+      secondary-background-color: 'rgba(0, 0, 0, .24)'
+      divider-color: 'rgba(255, 255, 255, .18)'
+      house-on: '#eff2f2'
+      house-on-ink: '#1a2429'
+      house-on-mut: '#46555c'
+      house-well: 'rgba(0, 0, 0, .24)'
+      house-sel: 'rgba(255, 255, 255, .17)'
+      house-heat: '#ff8a4c'

@@ -26,7 +26,7 @@ the [`screenshots`](https://github.com/grinco/homeassistant-config-v2/tree/scree
 | `docs/climate-control-design.md` | Per-room heating and cooling: the design record and every review round behind it |
 | `docs/self-maintaining-dashboards.md` | Dashboards generated from the area registry and labels, so a new device appears without an edit |
 | `automations/` | Sanitised exports of the climate automation and its template sensors |
-| `lovelace-dashboards/` | Sanitised dashboard exports and the `button-card` templates they use |
+| `lovelace-dashboards/` | Sanitised dashboard exports, the `button-card` templates they use, and the House theme, cards and font (Figtree, SIL OFL 1.1) |
 | `tests/climate/` | Scenario tests run against the **live** automation expressions, with mutation testing |
 | `tests/dashboards/` | Dashboard lint, mutation tests, anonymised export and a headless renderer |
 | `tests/fixtures/` | The invented house CI renders, and its completeness test |
