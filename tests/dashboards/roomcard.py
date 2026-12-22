@@ -44,8 +44,8 @@ def st(eid, state, **attrs):
     return eid, {"entity_id": eid, "state": state, "attributes": attrs}
 
 
-def room(entities, states, special=""):
-    return {"entities": dict(entities), "states": dict(states), "special": special}
+def room(entities, states, special="", size="small"):
+    return {"entities": dict(entities), "states": dict(states), "special": special, "size": size}
 
 
 AC = "climate.room_ac"
@@ -103,12 +103,6 @@ CASES = [
                     st("light.magic_areas_light_groups_room_all_lights", "off"),
                     st("light.magic_areas_light_groups_room_task_lights", "off")]),
          info={"grp": "light.magic_areas_light_groups_room_all_lights"}),
-    dict(name="the status line leaves the lights to the lamp button",
-         finding="issue #5, 2026-10-20: on a phone 'N lights on' pushed 'Someone here' off the card;"
-                 " the lamp button already shows the lights",
-         room=room([ent("light.room_bulb", "hue"), ent("light.room_lamp", "hue")],
-                   [st("light.room_bulb", "on"), st("light.room_lamp", "off")]),
-         never=["light on", "lights on", "Lights off", "All lights"]),
     dict(name="a CO alarm reaches the room card",
          finding="2026-10-09: the corridor got a smoke and CO alarm",
          room=room([ent("binary_sensor.alarm_co")],
@@ -124,48 +118,79 @@ CASES = [
                  " as one that cannot sense presence",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "off", device_class="occupancy", presence_sensors=[MOTION])]),
-         say=["No one here"], never=["Here"]),
+         info={"here": 0}),
     dict(name="a room with a presence sensor says when someone is there",
-         finding="2026-11-13: the occupied half of the same rule; 2026-12-07 operator: 'Here', so"
-                 " 'Heating · Someone here' stops being cut to 'Heating · So…' on a phone",
+         finding="2026-11-13: the occupied half of the same rule; since the 2026-12-22 redesign it is"
+                 " a green dot by the room's name, so it no longer competes for the status line",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "on", device_class="occupancy", presence_sensors=[MOTION])]),
-         say=["Here"], never=["No one here", "Someone here"]),
+         info={"here": 1}, never=["Here", "here"]),
     dict(name="a room with no presence sensor says nothing about presence",
          finding="2026-11-13: Magic Areas makes an occupancy entity in every room; with no sensor"
                  " behind it 'No one here' would be a guess",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "off", device_class="occupancy", presence_sensors=[])]),
-         never=["No one here", "Here"]),
+         info={"here": None}, never=["here", "Here"]),
     dict(name="a speaker alone is not a presence sensor",
          finding="2026-11-13: Magic Areas counts a room's Echo; a playing speaker is not a person",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "on", device_class="occupancy", presence_sensors=["media_player.room_echo"])]),
-         never=["No one here", "Here"]),
+         info={"here": None}, never=["here", "Here"]),
     dict(name="an unavailable occupancy entity says nothing about presence",
          finding="review 2026-11-13 F1: Magic Areas reloads and HA restarts leave it unavailable;"
                  " a `!== 'off'` test would then claim the room is empty",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "unavailable", device_class="occupancy", presence_sensors=[MOTION])]),
-         never=["No one here", "Here"]),
+         info={"here": None}, never=["here", "Here"]),
     dict(name="an unknown occupancy entity says nothing about presence",
          finding="review 2026-11-13 F1: the same for unknown",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "unknown", device_class="occupancy", presence_sensors=[MOTION])]),
-         never=["No one here", "Here"]),
+         info={"here": None}, never=["here", "Here"]),
     dict(name="a speaker next to a real sensor does not hide the sensor",
          finding="review 2026-11-13: every other case had a one-entry list; any/all confusion in the"
                  " filter would hide a room that has both",
          room=room([ent(PRES, "magic_areas")],
                    [st(PRES, "off", device_class="occupancy",
                        presence_sensors=["media_player.room_echo", MOTION])]),
-         say=["No one here"]),
+         info={"here": 0}),
+    # --- 2026-12-22 redesign: the status line of the two tile sizes ---
+    dict(name="a lit room says how many lights are on",
+         finding="2026-12-22 redesign (operator picked it): presence left the line, so the lights fit",
+         room=room([ent("light.room_bulb", "hue"), ent("light.room_lamp", "hue")],
+                   [st("light.room_bulb", "on"), st("light.room_lamp", "off")], size="big"),
+         say=["1 light on"], never=["Off"]),
+    dict(name="a dark big tile that is heating says Heating, not a bare Off",
+         finding="2026-12-22: the orange ring alone would say it by colour only",
+         room=room([ent("light.room_bulb", "hue"), ent(ZONE, "tado")],
+                   [st("light.room_bulb", "off"), st(ZONE, "auto", hvac_action="heating")], size="big"),
+         say=["Heating"], never=["Off"]),
+    dict(name="a small tile carries the temperature its missing ring would show",
+         finding="2026-12-22: small tiles have no ring, so the reading must be in the line",
+         room=room([ent("light.room_bulb", "hue"), ent("sensor.room_t", labels=["on_room_page"])],
+                   [st("light.room_bulb", "off"), st("sensor.room_t", "21.44", device_class="temperature")]),
+         say=["Off", "21.4°"]),
+    dict(name="a big tile leaves the temperature to its ring",
+         finding="2026-12-22: the same reading twice in one tile",
+         room=room([ent("light.room_bulb", "hue"), ent("sensor.room_t", labels=["on_room_page"])],
+                   [st("light.room_bulb", "off"), st("sensor.room_t", "21.44", device_class="temperature")], size="big"),
+         say=["Off"], never=["21.4"]),
+    dict(name="a room without lights does not claim they are off",
+         finding="2026-12-22: 'Off' on a room with nothing to switch is a guess",
+         room=room([ent("sensor.room_t", labels=["on_room_page"])],
+                   [st("sensor.room_t", "unavailable", device_class="temperature")]),
+         never=["Off", "NaN", "unavailable"]),
+    dict(name="an alarm comes before the lights",
+         finding="2026-12-22: the line is clipped at its end on a phone, so the alarm must lead",
+         room=room([ent("light.room_bulb", "hue"), ent("binary_sensor.leak")],
+                   [st("light.room_bulb", "on"), st("binary_sensor.leak", "on", device_class="moisture")]),
+         starts="<b", say=["Water leak"]),
 ]
 
 RUNNER = """
 ([info, status, cases]) => cases.map(c => {
   const hass = {entities: c.room.entities, devices: {}, states: c.room.states};
-  const variables = {area: 'room', special: c.room.special};
+  const variables = {area: 'room', special: c.room.special, size: c.room.size};
   const mk = body => new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body);
   try {
     variables.info = mk(info)(c.room.states, null, null, hass, variables, null);
@@ -193,6 +218,8 @@ def main():
         got = r.get("info") or {}
         why += ["info.%s is %r, not %r" % (k, got.get(k), v) for k, v in c.get("info", {}).items() if got.get(k) != v]
         why += ["has %r" % w for w in c.get("never", []) if w in out]
+        if c.get("starts") and not out.startswith(c["starts"]):
+            why.append("does not start with %r" % c["starts"])
         if why:
             bad += 1
             print("  FAIL  %-62s %s\n        status: %r\n        finding: %s" % (c["name"], "; ".join(why), out, c["finding"]))

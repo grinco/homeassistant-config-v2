@@ -4,36 +4,7 @@
  "type": "sections",
  "icon": "mdi:thermometer",
  "max_columns": 3,
- "badges": [
-  {
-   "type": "entity",
-   "entity": "sensor.indoor_temperature",
-   "name": "Indoors",
-   "show_state": true,
-   "color": "orange"
-  },
-  {
-   "type": "entity",
-   "entity": "sensor.climate_temp_outdoor",
-   "name": "Outside",
-   "show_state": true,
-   "color": "green"
-  },
-  {
-   "type": "entity",
-   "entity": "sensor.indoor_humidity",
-   "name": "RH",
-   "show_state": true,
-   "color": "cyan"
-  },
-  {
-   "type": "entity",
-   "entity": "sensor.ac_power_total",
-   "name": "AC load",
-   "show_state": true,
-   "color": "green"
-  }
- ],
+ "badges": [],
  "sections": [
   {
    "type": "grid",
@@ -73,79 +44,312 @@
      "type": "markdown",
      "text_only": true,
      "content": "{% set ns2 = namespace(dead=[], m6=[]) %}{% set rr = [('Living room','living_room'),('Office','office'),('Bedroom','bedroom'),('Kids room 1','kid1'),('Kids room 2','kid2')] %}{% for n, s in rr %}{% if states('sensor.climate_temp_' ~ s) in ['unknown','unavailable'] and (now() - states['sensor.climate_temp_' ~ s].last_changed).total_seconds() > 600 %}{% set ns2.dead = ns2.dead + [n] %}{% endif %}{% endfor %}{% set night = is_state('binary_sensor.lighting_night','on') %}{% for n, s, tw in [('Bedroom','bedroom','climate.bedroom_trv_bedroom_trv'),('Kids room 1','kid1','climate.kid1_room_trv_kid1_room_trv'),('Kids room 2','kid2','climate.kid2_room_trv_kid2_room_trv')] %}{% set sp = state_attr(tw,'temperature') | float(0) %}{% set at = (states('input_number.climate_target_night_' ~ s) if night else states('input_number.climate_target_day_' ~ s)) | float(20) %}{% set tr = states('input_number.climate_rad_trim_' ~ ('night_' if night else 'day_') ~ s) | float(0) %}{% if sp > at + tr %}{% set ns2.m6 = ns2.m6 + [n] %}{% endif %}{% endfor %}{% set tv = states('input_number.climate_trv_sensor_offset') | float(0) %}{% set aco = states('input_number.climate_ac_sensor_offset') | float(-2) %}{% set upt = now().timestamp() - (state_attr('input_datetime.climate_ha_started','timestamp') | float(0)) %}{% if ns2.dead %}🛰️ **No temperature reading: {{ ns2.dead | join(', ') }}**\n\n{% endif %}{% if (tv | abs) > 3 or aco < -3.5 %}⚠️ **Sensor calibration looks wrong**\n\n{% endif %}{% if ns2.m6 %}♨️ **Radiator above target: {{ ns2.m6 | join(', ') }}**\n\n{% endif %}{% if upt > 34560000 %}⚠️ **Restart stamp is stale**\n\n{% endif %}{% set b = states('input_number.climate_breaker_threshold') | int(3) %}{% set rooms = [('Living room','counter.climate_fail_living_room','input_datetime.climate_manual_until_living_room'),('Office','counter.climate_fail_office','input_datetime.climate_manual_until_office'),('Bedroom','counter.climate_fail_bedroom','input_datetime.climate_manual_until_bedroom'),('Kids room 1','counter.climate_fail_kid1','input_datetime.climate_manual_until_kid1'),('Kids room 2','counter.climate_fail_kid2','input_datetime.climate_manual_until_kid2')] %}{% set ns = namespace(bad=[], held=[]) %}{% for n, c, m in rooms %}{% if states(c) | int(0) >= b %}{% set ns.bad = ns.bad + [n] %}{% endif %}{% set t = state_attr(m,'timestamp') %}{% if t and now().timestamp() < t %}{% set ns.held = ns.held + [n] %}{% endif %}{% endfor %}{% set hbo = states('input_number.climate_heat_below_outdoor') | float(17) %}{% set cao = states('input_number.climate_cool_above_outdoor') | float(20) %}{% if ns.bad %}🔌 **Not responding: {{ ns.bad | join(', ') }}**\n\n{% endif %}{% if ns.held %}✋ **Manual hold: {{ ns.held | join(', ') }}**\n\n{% endif %}{% if hbo >= cao %}⚠️ **House band inverted** ({{ hbo }} / {{ cao }})\n\n{% endif %}{% if is_state('input_boolean.climate_safety_always','off') %}⚠️ **Safety limits are OFF**\n\n{% endif %}{% if not ns.bad and not ns.held and hbo < cao and is_state('input_boolean.climate_safety_always','on') %}All five units responding · no manual holds · safety limits on.{% endif %}"
-    },
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
     {
      "type": "heading",
-     "heading": "Floors",
-     "icon": "mdi:home-floor-l"
+     "heading": "Downstairs",
+     "icon": "mdi:home-floor-1",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "sensor.downstairs_temperature",
+       "show_state": true,
+       "show_name": false,
+       "show_icon": false
+      },
+      {
+       "type": "entity",
+       "entity": "sensor.downstairs_humidity",
+       "show_state": true,
+       "show_name": false,
+       "show_icon": false
+      }
+     ]
     },
     {
-     "type": "custom:button-card",
-     "entity": "sensor.downstairs_temperature",
-     "name": "Downstairs",
-     "icon": "mdi:thermometer",
-     "template": "vg_stat",
+     "type": "custom:auto-entities",
+     "card_param": "cards",
+     "show_empty": false,
+     "card": {
+      "type": "grid",
+      "columns": 1,
+      "square": false
+     },
+     "floor": "lower_floor",
+     "names": {
+      "living_room": "Living room",
+      "kitchen": "Kitchen",
+      "bedroom": "Office",
+      "corridor": "Corridor",
+      "stairs": "Stairs",
+      "laundry_room": "Laundry",
+      "shower": "Shower",
+      "bedroom_2": "Bedroom",
+      "kid1_room": "Kids room 1",
+      "kid2_room": "Kids room 2",
+      "hallway": "Hallway",
+      "bathroom": "Bathroom",
+      "closet": "Closet",
+      "tea_room": "Tea room"
+     },
+     "pages": {
+      "living_room": "/lovelace/living-room",
+      "kitchen": "/lovelace/kitchen",
+      "bedroom": "/lovelace/guest-room",
+      "corridor": "/lovelace/corridor",
+      "stairs": "/lovelace/stairs",
+      "laundry_room": "/lovelace/laundry-room",
+      "shower": "/lovelace/shower",
+      "bedroom_2": "/lovelace/bedroom",
+      "kid1_room": "/lovelace/kid1",
+      "kid2_room": "/lovelace/kid2",
+      "hallway": "/lovelace/hallway",
+      "bathroom": "/lovelace/bathroom",
+      "closet": "/lovelace/closet",
+      "tea_room": "/lovelace/tea-room"
+     },
+     "filter": {
+      "template": "{%- set night = is_state('binary_sensor.lighting_night', 'on') -%}{%- set names = config.get('names', {}) -%}{%- set pages = config.get('pages', {}) -%}{%- set ns = namespace(r=[], seen=[]) -%}{%- set read = label_entities('on_room_page') | select('match', 'sensor\\.') | list -%}{%- macro reading(a, cls) -%}{{ read | select('in', area_entities(a)) | select('is_state_attr', 'device_class', cls) | first | default('') }}{%- endmacro -%}{%- macro name(a) -%}{{ names.get(a) or area_name(a) }}{%- endmacro -%}{%- for s in states.input_boolean | selectattr('object_id', 'match', 'climate_room_') -%}{%- set room = s.object_id[13:] -%}{%- set on = s.state == 'on' -%}{%- set t = ('input_number.climate_target_night_' if night else 'input_number.climate_target_day_') ~ room -%}{%- set x = ('input_boolean.climate_ac_night_' if night else 'input_boolean.climate_air_filter_') ~ room -%}{%- set a = area_id(t) or area_id(s.entity_id) -%}{%- if a and has_value(t) and not is_hidden_entity(t) and (not config.get('floor') or a in floor_areas(config.get('floor'))) -%}{%- set tog = {'entity': x, 'name': 'Night AC' if night else 'Filter', 'icon': 'mdi:air-conditioner' if night else 'mdi:air-filter'} if on and has_value(x) else {'entity': s.entity_id, 'name': 'HA control', 'icon': 'mdi:home-thermometer-outline'} -%}{%- set ns.seen = ns.seen + [a] -%}{%- set ns.r = ns.r + [{'type': 'custom:house-climate', 'name': name(a), 'page': pages.get(a, ''), 'entity': t, 'temperature': reading(a, 'temperature'), 'humidity': reading(a, 'humidity'), 'climate': area_entities(a) | select('match', 'climate\\.') | reject('is_hidden_entity') | list, 'note': '' if on else 'Tado schedule', 'toggle': tog if has_value(x) or not on else none, 'k': 0 if has_value(x) else 1}] -%}{%- endif -%}{%- endfor -%}{%- if config.get('floor') -%}{%- for a in floor_areas(config.get('floor')) if a not in ns.seen and reading(a, 'temperature') -%}{%- set ns.r = ns.r + [{'type': 'custom:house-climate', 'name': name(a), 'page': pages.get(a, ''), 'temperature': reading(a, 'temperature'), 'humidity': reading(a, 'humidity'), 'climate': area_entities(a) | select('match', 'climate\\.') | reject('is_hidden_entity') | list, 'k': 1}] -%}{%- endfor -%}{%- endif -%}{{ ns.r | sort(attribute='k,name') }}"
+     },
      "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.upstairs_temperature",
-     "name": "Upstairs",
-     "icon": "mdi:thermometer",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.downstairs_humidity",
-     "name": "Downstairs",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.upstairs_humidity",
-     "name": "Upstairs",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.kid1_room_corner_thermometer_temperature",
-     "name": "Kids room 1’ corner air",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.kid1_room_corner_thermometer_humidity",
-     "name": "Kids room 1’ corner air",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
+      "columns": "full"
      }
     }
-   ],
-   "background": {
-    "color": "green",
-    "opacity": 8
-   }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Upstairs",
+     "icon": "mdi:home-floor-2",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "sensor.upstairs_temperature",
+       "show_state": true,
+       "show_name": false,
+       "show_icon": false
+      },
+      {
+       "type": "entity",
+       "entity": "sensor.upstairs_humidity",
+       "show_state": true,
+       "show_name": false,
+       "show_icon": false
+      }
+     ]
+    },
+    {
+     "type": "custom:auto-entities",
+     "card_param": "cards",
+     "show_empty": false,
+     "card": {
+      "type": "grid",
+      "columns": 1,
+      "square": false
+     },
+     "floor": "upper_floor",
+     "names": {
+      "living_room": "Living room",
+      "kitchen": "Kitchen",
+      "bedroom": "Office",
+      "corridor": "Corridor",
+      "stairs": "Stairs",
+      "laundry_room": "Laundry",
+      "shower": "Shower",
+      "bedroom_2": "Bedroom",
+      "kid1_room": "Kids room 1",
+      "kid2_room": "Kids room 2",
+      "hallway": "Hallway",
+      "bathroom": "Bathroom",
+      "closet": "Closet",
+      "tea_room": "Tea room"
+     },
+     "pages": {
+      "living_room": "/lovelace/living-room",
+      "kitchen": "/lovelace/kitchen",
+      "bedroom": "/lovelace/guest-room",
+      "corridor": "/lovelace/corridor",
+      "stairs": "/lovelace/stairs",
+      "laundry_room": "/lovelace/laundry-room",
+      "shower": "/lovelace/shower",
+      "bedroom_2": "/lovelace/bedroom",
+      "kid1_room": "/lovelace/kid1",
+      "kid2_room": "/lovelace/kid2",
+      "hallway": "/lovelace/hallway",
+      "bathroom": "/lovelace/bathroom",
+      "closet": "/lovelace/closet",
+      "tea_room": "/lovelace/tea-room"
+     },
+     "filter": {
+      "template": "{%- set night = is_state('binary_sensor.lighting_night', 'on') -%}{%- set names = config.get('names', {}) -%}{%- set pages = config.get('pages', {}) -%}{%- set ns = namespace(r=[], seen=[]) -%}{%- set read = label_entities('on_room_page') | select('match', 'sensor\\.') | list -%}{%- macro reading(a, cls) -%}{{ read | select('in', area_entities(a)) | select('is_state_attr', 'device_class', cls) | first | default('') }}{%- endmacro -%}{%- macro name(a) -%}{{ names.get(a) or area_name(a) }}{%- endmacro -%}{%- for s in states.input_boolean | selectattr('object_id', 'match', 'climate_room_') -%}{%- set room = s.object_id[13:] -%}{%- set on = s.state == 'on' -%}{%- set t = ('input_number.climate_target_night_' if night else 'input_number.climate_target_day_') ~ room -%}{%- set x = ('input_boolean.climate_ac_night_' if night else 'input_boolean.climate_air_filter_') ~ room -%}{%- set a = area_id(t) or area_id(s.entity_id) -%}{%- if a and has_value(t) and not is_hidden_entity(t) and (not config.get('floor') or a in floor_areas(config.get('floor'))) -%}{%- set tog = {'entity': x, 'name': 'Night AC' if night else 'Filter', 'icon': 'mdi:air-conditioner' if night else 'mdi:air-filter'} if on and has_value(x) else {'entity': s.entity_id, 'name': 'HA control', 'icon': 'mdi:home-thermometer-outline'} -%}{%- set ns.seen = ns.seen + [a] -%}{%- set ns.r = ns.r + [{'type': 'custom:house-climate', 'name': name(a), 'page': pages.get(a, ''), 'entity': t, 'temperature': reading(a, 'temperature'), 'humidity': reading(a, 'humidity'), 'climate': area_entities(a) | select('match', 'climate\\.') | reject('is_hidden_entity') | list, 'note': '' if on else 'Tado schedule', 'toggle': tog if has_value(x) or not on else none, 'k': 0 if has_value(x) else 1}] -%}{%- endif -%}{%- endfor -%}{%- if config.get('floor') -%}{%- for a in floor_areas(config.get('floor')) if a not in ns.seen and reading(a, 'temperature') -%}{%- set ns.r = ns.r + [{'type': 'custom:house-climate', 'name': name(a), 'page': pages.get(a, ''), 'temperature': reading(a, 'temperature'), 'humidity': reading(a, 'humidity'), 'climate': area_entities(a) | select('match', 'climate\\.') | reject('is_hidden_entity') | list, 'k': 1}] -%}{%- endfor -%}{%- endif -%}{{ ns.r | sort(attribute='k,name') }}"
+     },
+     "grid_options": {
+      "columns": "full"
+     }
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Air",
+     "icon": "mdi:air-purifier"
+    },
+    {
+     "type": "grid",
+     "columns": 3,
+     "square": false,
+     "grid_options": {
+      "columns": "full"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.climate_co2_living_room",
+       "name": "Living room"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.climate_co2_office",
+       "name": "Office"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.climate_co2_bedroom",
+       "name": "Bedroom"
+      }
+     ]
+    },
+    {
+     "type": "markdown",
+     "grid_options": {
+      "columns": "full"
+     },
+     "entity_id": [
+      "sensor.climate_co2_living_room",
+      "sensor.climate_co2_office",
+      "sensor.climate_co2_bedroom"
+     ],
+     "content": "{% set ns = namespace(worst = -1, room = '') %}{% for r, n in [('living_room','Living room'), ('office','Office'), ('bedroom','Bedroom')] %}{% set v = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if v > ns.worst %}{% set ns.worst = v %}{% set ns.room = n %}{% endif %}{% endfor %}{% if ns.worst < 0 %}No CO₂ reading.{% elif ns.worst >= 1400 %}**{{ ns.room }} {{ ns.worst | int }} ppm — open a window.**{% elif ns.worst >= 1000 %}**{{ ns.room }} {{ ns.worst | int }} ppm** — stuffy{% else %}Highest {{ ns.room }} {{ ns.worst | int }} ppm — fresh{% endif %}",
+     "text_only": true
+    },
+    {
+     "type": "tile",
+     "entity": "fan.corridor_xiaomi_air_purifier",
+     "name": "Air purifier · corridor",
+     "grid_options": {
+      "columns": 12
+     },
+     "features_position": "bottom",
+     "features": [
+      {
+       "type": "fan-preset-modes",
+       "style": "dropdown"
+      },
+      {
+       "type": "fan-speed"
+      }
+     ]
+    },
+    {
+     "type": "tile",
+     "entity": "fan.ac2889_10",
+     "name": "Air purifier · bedroom",
+     "grid_options": {
+      "columns": 12
+     },
+     "features_position": "bottom",
+     "features": [
+      {
+       "type": "fan-preset-modes",
+       "style": "dropdown"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Outside",
+     "icon": "mdi:weather-partly-cloudy"
+    },
+    {
+     "type": "grid",
+     "columns": 3,
+     "square": false,
+     "grid_options": {
+      "columns": "full"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.climate_temp_outdoor",
+       "name": "Now"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.house_apparent_temperature",
+       "name": "Feels like"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.house_humidity",
+       "name": "Humidity"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.house_wind_speed",
+       "name": "Wind",
+       "state_display": "[[[ var v = parseFloat(entity.state); return isNaN(v) ? entity.state : Math.round(v) + ' ' + (entity.attributes.unit_of_measurement || ''); ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.outside_openweathermap_air_quality_index",
+       "name": "Air quality",
+       "state_display": "[[[ return entity.state + ' of 5'; ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.radiation_dose_rate",
+       "name": "Radiation",
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + ('µSv/h') + '</span>'; ]]]",
+       "styles": {
+        "state": [
+         {
+          "color": "[[[ return parseFloat(entity.state) > 0.3 ? '#e5484d' : ''; ]]]"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
   },
   {
    "type": "grid",
@@ -158,243 +362,31 @@
      "icon": "mdi:water-percent-alert"
     },
     {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_kitchen",
-     "name": "Kitchen",
+     "type": "custom:auto-entities",
+     "card_param": "cards",
+     "show_empty": false,
+     "card": {
+      "type": "grid",
+      "columns": 3,
+      "square": false
+     },
      "grid_options": {
-      "columns": 6,
-      "rows": 1
+      "columns": "full"
      },
-     "tap_action": {
-      "action": "more-info"
+     "names": {
+      "sensor.climate_mould_kitchen": "Kitchen",
+      "sensor.climate_mould_living_room": "Living room",
+      "sensor.climate_mould_office": "Office",
+      "sensor.climate_mould_corridor": "Corridor",
+      "sensor.climate_mould_bedroom": "Bedroom",
+      "sensor.climate_mould_kid1": "Kids room 1",
+      "sensor.climate_mould_kid2": "Kids room 2",
+      "sensor.climate_mould_bathroom": "Bathroom",
+      "sensor.climate_mould_closet": "Closet",
+      "sensor.climate_mould_shower": "Shower"
      },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_living_room",
-     "name": "Living room",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_office",
-     "name": "Office",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_corridor",
-     "name": "Corridor",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_bedroom",
-     "name": "Bedroom",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_kid1",
-     "name": "Kids room 1",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_kid2",
-     "name": "Kids room 2",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_bathroom",
-     "name": "Bathroom",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_closet",
-     "name": "Closet",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_meter",
-     "entity": "sensor.climate_mould_shower",
-     "name": "Shower",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "variables": {
-      "max": 100,
-      "tint": "blue"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "blue"
-       }
-      ]
+     "filter": {
+      "template": "{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('object_id', 'match', 'climate_mould_') if is_number(s.state) -%}{%- set ns.l = ns.l + [{'e': s.entity_id, 'v': s.state | float}] -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for r in (ns.l | sort(attribute='v', reverse=true))[:3] -%}{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_fact', 'entity': r.e, 'name': config.get('names', {}).get(r.e) or state_attr(r.e, 'friendly_name')}] -%}{%- endfor -%}{{ out.l }}"
      }
     },
     {
@@ -421,180 +413,27 @@
    ]
   },
   {
-   "background": {
-    "color": "light-blue",
-    "opacity": 10
-   },
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Outside",
-     "icon": "mdi:weather-partly-cloudy"
-    },
-    {
-     "type": "custom:mini-graph-card",
-     "name": "Outside, 24 h",
-     "entities": [
-      {
-       "entity": "sensor.climate_temp_outdoor",
-       "name": "In use",
-       "color": "#4caf50"
-      },
-      {
-       "entity": "sensor.outdoor_motion_temperature",
-       "name": "Terrace",
-       "color": "#ff9800"
-      },
-      {
-       "entity": "sensor.house_temperature",
-       "name": "Forecast",
-       "color": "#607d8b"
-      },
-      {
-       "entity": "sensor.ac_outdoor_temperature",
-       "name": "AC probes"
-      }
-     ],
-     "hours_to_show": 24,
-     "points_per_hour": 2,
-     "line_width": 2,
-     "height": 180,
-     "show": {
-      "name": true,
-      "icon": false,
-      "state": false,
-      "labels": true,
-      "legend": true,
-      "fill": false
-     },
-     "grid_options": {
-      "columns": "full",
-      "rows": "auto"
-     },
-     "unit": "°C"
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.house_apparent_temperature",
-     "name": "Feels like",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.house_humidity",
-     "name": "Humidity",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.house_wind_speed",
-     "name": "Wind",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.house_uv_index",
-     "name": "UV",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Downstairs",
-     "heading_style": "title",
-     "icon": "mdi:home-floor-1"
-    },
-    {
-     "type": "custom:auto-entities",
-     "card": {
-      "type": "grid",
-      "columns": 2,
-      "square": false
-     },
-     "card_param": "cards",
-     "show_empty": false,
-     "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'lower_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
-     },
-     "grid_options": {
-      "columns": "full"
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Upstairs",
-     "heading_style": "title",
-     "icon": "mdi:home-floor-2"
-    },
-    {
-     "type": "custom:auto-entities",
-     "card": {
-      "type": "grid",
-      "columns": 2,
-      "square": false
-     },
-     "card_param": "cards",
-     "show_empty": false,
-     "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(t=[], h=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in',['temperature','humidity']) -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) == 'upper_floor' and 'on_room_page' in labels(s.entity_id) -%}{%- if s.attributes.device_class == 'temperature' -%}{%- set ns.t = ns.t + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id, a)] -%}{%- else -%}{%- set ns.h = ns.h + [(a, s.entity_id)] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- set out = namespace(l=[]) -%}{%- for n, e, a in ns.t | sort(attribute='0') -%}{%- set hum = ns.h | selectattr('0', 'eq', a) | map(attribute='1') | first | default('') -%}{%- set extra = [{'entity': hum, 'name': 'Humidity', 'show_graph': false, 'show_state': true}] if hum and is_number(states(hum)) else [] -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'type': 'custom:mini-graph-card', 'entities': [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] + extra, 'icon': 'mdi:thermometer', 'hours_to_show': 24, 'points_per_hour': 2, 'line_width': 2, 'font_size': 75, 'decimals': 1, 'show': {'name': true, 'icon': true, 'state': true, 'labels': false, 'legend': false, 'fill': 'fade'}}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
-     },
-     "grid_options": {
-      "columns": "full"
-     }
-    }
-   ]
-  },
-  {
    "type": "grid",
    "column_span": 1,
    "cards": [
     {
      "type": "custom:expander-card",
-     "storage-id": "climate-ac",
-     "expanded": true,
-     "clear": true,
      "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-ac-2",
      "title-card": {
       "type": "heading",
       "heading": "Air conditioning",
       "icon": "mdi:air-conditioner"
-     },
-     "child-padding": "0",
-     "padding": "0",
-     "gap": "0px",
-     "expanded-gap": "8px",
-     "expander-card-display": "grid",
-     "grid_options": {
-      "columns": "full"
      },
      "cards": [
       {
@@ -717,22 +556,22 @@
    "cards": [
     {
      "type": "custom:expander-card",
-     "storage-id": "climate-heating",
-     "expanded": true,
-     "clear": true,
      "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-heating-2",
      "title-card": {
       "type": "heading",
       "heading": "Heating & hot water",
       "icon": "mdi:water-boiler"
-     },
-     "child-padding": "0",
-     "padding": "0",
-     "gap": "0px",
-     "expanded-gap": "8px",
-     "expander-card-display": "grid",
-     "grid_options": {
-      "columns": "full"
      },
      "cards": [
       {
@@ -812,532 +651,731 @@
    "column_span": 1,
    "cards": [
     {
-     "type": "heading",
-     "heading": "Air quality — indoors",
-     "heading_style": "title",
-     "icon": "mdi:air-purifier"
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_co2_living_room",
-     "name": "CO₂ living room",
-     "template": "vg_meter",
-     "variables": {
-      "max": 2000,
-      "tint": "green"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "green"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_co2_office",
-     "name": "CO₂ office",
-     "template": "vg_meter",
-     "variables": {
-      "max": 2000,
-      "tint": "green"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "green"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.climate_co2_bedroom",
-     "name": "CO₂ bedroom",
-     "template": "vg_meter",
-     "variables": {
-      "max": 2000,
-      "tint": "green"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "green"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     }
-    },
-    {
-     "type": "markdown",
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
      "grid_options": {
       "columns": "full"
      },
-     "entity_id": [
-      "sensor.climate_co2_living_room",
-      "sensor.climate_co2_office",
-      "sensor.climate_co2_bedroom"
-     ],
-     "content": "{% set ns = namespace(worst = -1, room = '') %}{% for r, n in [('living_room','Living room'), ('office','Office'), ('bedroom','Bedroom')] %}{% set v = states('sensor.climate_co2_' ~ r) | float(-1) %}{% if v > ns.worst %}{% set ns.worst = v %}{% set ns.room = n %}{% endif %}{% endfor %}{% if ns.worst < 0 %}No CO₂ reading.{% elif ns.worst >= 1400 %}**{{ ns.room }} {{ ns.worst | int }} ppm — open a window.**{% elif ns.worst >= 1000 %}**{{ ns.room }} {{ ns.worst | int }} ppm** — stuffy{% else %}Highest {{ ns.room }} {{ ns.worst | int }} ppm — fresh{% endif %}"
-    },
-    {
-     "type": "custom:mini-graph-card",
-     "name": "CO₂, 24 h",
-     "entities": [
+     "storage-id": "climate-temp-24",
+     "title-card": {
+      "type": "heading",
+      "heading": "Temperature, 24 h",
+      "icon": "mdi:thermometer"
+     },
+     "cards": [
       {
-       "entity": "sensor.climate_co2_living_room",
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "custom:mini-graph-card",
+        "hours_to_show": 24,
+        "points_per_hour": 2,
+        "line_width": 2,
+        "height": 180,
+        "unit": "°C",
+        "show": {
+         "name": false,
+         "icon": false,
+         "state": false,
+         "labels": true,
+         "legend": true,
+         "fill": false
+        },
+        "decimals": 1
+       },
+       "card_param": "entities",
+       "show_empty": false,
+       "filter": {
+        "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','temperature') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+       },
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-hum-24",
+     "title-card": {
+      "type": "heading",
+      "heading": "Humidity, 24 h",
+      "icon": "mdi:water-percent"
+     },
+     "cards": [
+      {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "custom:mini-graph-card",
+        "hours_to_show": 24,
+        "points_per_hour": 2,
+        "line_width": 2,
+        "height": 180,
+        "unit": "%",
+        "show": {
+         "name": false,
+         "icon": false,
+         "state": false,
+         "labels": true,
+         "legend": true,
+         "fill": false
+        },
+        "decimals": 1
+       },
+       "card_param": "entities",
+       "show_empty": false,
+       "filter": {
+        "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','humidity') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
+       },
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-air-24",
+     "title-card": {
+      "type": "heading",
+      "heading": "Air, 24 h",
+      "icon": "mdi:molecule-co2"
+     },
+     "cards": [
+      {
+       "type": "custom:mini-graph-card",
+       "name": "CO₂, 24 h",
+       "entities": [
+        {
+         "entity": "sensor.climate_co2_living_room",
+         "name": "Living room",
+         "color": "#4caf50"
+        },
+        {
+         "entity": "sensor.climate_co2_office",
+         "name": "Office",
+         "color": "#3f51b5"
+        },
+        {
+         "entity": "sensor.climate_co2_bedroom",
+         "name": "Bedroom",
+         "color": "#e91e63"
+        }
+       ],
+       "hours_to_show": 24,
+       "points_per_hour": 2,
+       "line_width": 2,
+       "height": 140,
+       "show": {
+        "name": true,
+        "icon": false,
+        "state": true,
+        "labels": true,
+        "legend": true,
+        "fill": "fade",
+        "extrema": true
+       },
+       "grid_options": {
+        "columns": "full",
+        "rows": "auto"
+       }
+      },
+      {
+       "type": "custom:mini-graph-card",
+       "name": "Outside, 24 h",
+       "entities": [
+        {
+         "entity": "sensor.climate_temp_outdoor",
+         "name": "In use",
+         "color": "#4caf50"
+        },
+        {
+         "entity": "sensor.outdoor_motion_temperature",
+         "name": "Terrace",
+         "color": "#ff9800"
+        },
+        {
+         "entity": "sensor.house_temperature",
+         "name": "Forecast",
+         "color": "#607d8b"
+        },
+        {
+         "entity": "sensor.ac_outdoor_temperature",
+         "name": "AC probes"
+        }
+       ],
+       "hours_to_show": 24,
+       "points_per_hour": 2,
+       "line_width": 2,
+       "height": 180,
+       "show": {
+        "name": true,
+        "icon": false,
+        "state": false,
+        "labels": true,
+        "legend": true,
+        "fill": false
+       },
+       "grid_options": {
+        "columns": "full",
+        "rows": "auto"
+       },
+       "unit": "°C"
+      },
+      {
+       "type": "custom:mini-graph-card",
+       "name": "Dose rate, 24 h",
+       "entities": [
+        "sensor.radiation_dose_rate"
+       ],
+       "hours_to_show": 24,
+       "points_per_hour": 2,
+       "line_color": "var(--label-badge-green)",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-filters",
+     "title-card": {
+      "type": "heading",
+      "heading": "Filters & sensors",
+      "icon": "mdi:air-filter"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.corridor_xiaomi_air_purifier_pm2_5",
+       "name": "PM2.5 · corridor",
+       "template": "vg_meter",
+       "variables": {
+        "max": 75,
+        "tint": "purple"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "purple"
+         }
+        ]
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
+       "name": "Filter life",
+       "template": "vg_meter",
+       "variables": {
+        "max": 100,
+        "tint": "var(--primary-color)"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "var(--primary-color)"
+         }
+        ]
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.bedroom_ac2889_10_pm2_5",
+       "name": "PM2.5 · bedroom",
+       "template": "vg_meter",
+       "variables": {
+        "max": 75,
+        "tint": "purple"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "purple"
+         }
+        ]
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.bedroom_ac2889_10_allergen_index",
+       "name": "Allergen index · bedroom",
+       "template": "vg_meter",
+       "variables": {
+        "max": 12,
+        "tint": "orange"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "orange"
+         }
+        ]
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.bedroom_ac2889_10_pre_filter_cleaning",
+       "name": "Pre-filter clean in",
+       "template": "vg_stat",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "state_display": "[[[ const v = Number(entity.state); if (isNaN(v)) return entity.state; const u = entity.attributes.unit_of_measurement; const h = u === 'd' ? v * 24 : u === 'min' ? v / 60 : v; return h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'; ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.bedroom_ac2889_10_hepa_filter",
+       "name": "HEPA filter left",
+       "template": "vg_stat",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "state_display": "[[[ const v = Number(entity.state); if (isNaN(v)) return entity.state; const u = entity.attributes.unit_of_measurement; const h = u === 'd' ? v * 24 : u === 'min' ? v / 60 : v; return h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'; ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.kid1_room_corner_thermometer_temperature",
+       "name": "Kids room 1’ corner air",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.kid1_room_corner_thermometer_humidity",
+       "name": "Kids room 1’ corner air",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.outside_openweathermap_pm2_5",
+       "name": "PM2.5",
+       "color": "blue-grey",
+       "grid_options": {
+        "columns": 6
+       },
+       "features": [
+        {
+         "type": "trend-graph",
+         "hours_to_show": 48
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.outside_openweathermap_pm10",
+       "name": "PM10",
+       "color": "blue-grey",
+       "grid_options": {
+        "columns": 6
+       },
+       "features": [
+        {
+         "type": "trend-graph",
+         "hours_to_show": 48
+        }
+       ]
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.outside_openweathermap_nitrogen_dioxide",
+       "name": "NO₂",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.outside_openweathermap_ozone",
+       "name": "O₃",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.house_uv_index",
+       "name": "UV",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "climate-mould",
+     "title-card": {
+      "type": "heading",
+      "heading": "Mould risk, all rooms",
+      "icon": "mdi:water-percent-alert"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_kitchen",
+       "name": "Kitchen",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_living_room",
        "name": "Living room",
-       "color": "#4caf50"
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
       },
       {
-       "entity": "sensor.climate_co2_office",
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_office",
        "name": "Office",
-       "color": "#3f51b5"
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
       },
       {
-       "entity": "sensor.climate_co2_bedroom",
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_corridor",
+       "name": "Corridor",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_bedroom",
        "name": "Bedroom",
-       "color": "#e91e63"
-      }
-     ],
-     "hours_to_show": 24,
-     "points_per_hour": 2,
-     "line_width": 2,
-     "height": 140,
-     "show": {
-      "name": true,
-      "icon": false,
-      "state": true,
-      "labels": true,
-      "legend": true,
-      "fill": "fade",
-      "extrema": true
-     },
-     "grid_options": {
-      "columns": "full",
-      "rows": "auto"
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Air purifiers",
-     "heading_style": "title",
-     "icon": "mdi:air-purifier"
-    },
-    {
-     "type": "tile",
-     "entity": "fan.corridor_xiaomi_air_purifier",
-     "name": "Air purifier · corridor",
-     "grid_options": {
-      "columns": 12
-     },
-     "features_position": "bottom",
-     "features": [
-      {
-       "type": "fan-preset-modes",
-       "style": "dropdown"
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
       },
       {
-       "type": "fan-speed"
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.corridor_xiaomi_air_purifier_pm2_5",
-     "name": "PM2.5 · corridor",
-     "template": "vg_meter",
-     "variables": {
-      "max": 75,
-      "tint": "purple"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "purple"
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_kid1",
+       "name": "Kids room 1",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
        }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.corridor_xiaomi_air_purifier_filter_life_remaining",
-     "name": "Filter life",
-     "template": "vg_meter",
-     "variables": {
-      "max": 100,
-      "tint": "var(--primary-color)"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "var(--primary-color)"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "tile",
-     "entity": "fan.ac2889_10",
-     "name": "Air purifier · bedroom",
-     "grid_options": {
-      "columns": 12
-     },
-     "features_position": "bottom",
-     "features": [
-      {
-       "type": "fan-preset-modes",
-       "style": "dropdown"
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.bedroom_ac2889_10_pm2_5",
-     "name": "PM2.5 · bedroom",
-     "template": "vg_meter",
-     "variables": {
-      "max": 75,
-      "tint": "purple"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "purple"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.bedroom_ac2889_10_allergen_index",
-     "name": "Allergen index · bedroom",
-     "template": "vg_meter",
-     "variables": {
-      "max": 12,
-      "tint": "orange"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "orange"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.bedroom_ac2889_10_pre_filter_cleaning",
-     "name": "Pre-filter clean in",
-     "template": "vg_stat",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "state_display": "[[[ const v = Number(entity.state); if (isNaN(v)) return entity.state; const u = entity.attributes.unit_of_measurement; const h = u === 'd' ? v * 24 : u === 'min' ? v / 60 : v; return h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'; ]]]"
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.bedroom_ac2889_10_hepa_filter",
-     "name": "HEPA filter left",
-     "template": "vg_stat",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "state_display": "[[[ const v = Number(entity.state); if (isNaN(v)) return entity.state; const u = entity.attributes.unit_of_measurement; const h = u === 'd' ? v * 24 : u === 'min' ? v / 60 : v; return h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'; ]]]"
-    }
-   ]
-  },
-  {
-   "background": {
-    "color": "light-blue",
-    "opacity": 10
-   },
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Air quality — outside",
-     "heading_style": "title",
-     "icon": "mdi:air-filter"
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.outside_openweathermap_air_quality_index",
-     "name": "AQI (1 good – 5 very poor)",
-     "template": "vg_meter",
-     "variables": {
-      "max": 5,
-      "tint": "green"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "green"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     }
-    },
-    {
-     "type": "tile",
-     "entity": "sensor.outside_openweathermap_pm2_5",
-     "name": "PM2.5",
-     "color": "blue-grey",
-     "grid_options": {
-      "columns": 6
-     },
-     "features": [
-      {
-       "type": "trend-graph",
-       "hours_to_show": 48
-      }
-     ]
-    },
-    {
-     "type": "tile",
-     "entity": "sensor.outside_openweathermap_pm10",
-     "name": "PM10",
-     "color": "blue-grey",
-     "grid_options": {
-      "columns": 6
-     },
-     "features": [
-      {
-       "type": "trend-graph",
-       "hours_to_show": 48
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.outside_openweathermap_nitrogen_dioxide",
-     "name": "NO₂",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.outside_openweathermap_ozone",
-     "name": "O₃",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Temperature, 24 h",
-     "heading_style": "title",
-     "icon": "mdi:thermometer"
-    },
-    {
-     "type": "custom:auto-entities",
-     "card": {
-      "type": "custom:mini-graph-card",
-      "hours_to_show": 24,
-      "points_per_hour": 2,
-      "line_width": 2,
-      "height": 180,
-      "unit": "°C",
-      "show": {
-       "name": false,
-       "icon": false,
-       "state": false,
-       "labels": true,
-       "legend": true,
-       "fill": false
       },
-      "decimals": 1
-     },
-     "card_param": "entities",
-     "show_empty": false,
-     "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','temperature') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
-     },
-     "grid_options": {
-      "columns": "full"
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Humidity, 24 h",
-     "heading_style": "title",
-     "icon": "mdi:water-percent"
-    },
-    {
-     "type": "custom:auto-entities",
-     "card": {
-      "type": "custom:mini-graph-card",
-      "hours_to_show": 24,
-      "points_per_hour": 2,
-      "line_width": 2,
-      "height": 180,
-      "unit": "%",
-      "show": {
-       "name": false,
-       "icon": false,
-       "state": false,
-       "labels": true,
-       "legend": true,
-       "fill": false
-      },
-      "decimals": 1
-     },
-     "card_param": "entities",
-     "show_empty": false,
-     "filter": {
-      "template": "{%- set pal = ['#ff9800','#3f51b5','#9c27b0','#e91e63','#00bcd4','#8bc34a','#795548','#009688','#ffc107','#607d8b','#f44336','#673ab7'] -%}{%- set ns = namespace(l=[]) -%}{%- for s in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','humidity') -%}{%- set a = area_id(s.entity_id) -%}{%- if a and floor_id(s.entity_id) and 'on_room_page' in labels(s.entity_id) -%}{%- set ns.l = ns.l + [(area_name(a) | replace('Living Room', 'Living room') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Laundry Room', 'Laundry'), s.entity_id)] -%}{%- endif -%}{%- endfor -%}{%- set rooms = ns.l | sort(attribute='0') -%}{%- set out = namespace(l=[]) -%}{%- for n, e in rooms -%}{%- if is_number(states(e)) -%}{%- set out.l = out.l + [{'entity': e, 'name': n, 'color': pal[loop.index0 % (pal | count)]}] -%}{%- endif -%}{%- endfor -%}{{ out.l }}"
-     },
-     "grid_options": {
-      "columns": "full"
-     }
-    }
-   ]
-  },
-  {
-   "type": "grid",
-   "column_span": 1,
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Background radiation",
-     "heading_style": "title",
-     "icon": "mdi:radioactive",
-     "badges": [
       {
-       "type": "entity",
-       "entity": "sensor.background_radiation_cpm",
-       "show_state": true,
-       "show_name": false,
-       "color": "green"
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.radiation_dose_rate",
-     "name": "Dose rate elevated",
-     "styles": {
-      "icon": [
-       {
-        "color": "#f44336"
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_kid2",
+       "name": "Kids room 2",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
        }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     },
-     "visibility": [
+      },
       {
-       "condition": "numeric_state",
-       "entity": "sensor.radiation_dose_rate",
-       "above": 0.3
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_bathroom",
+       "name": "Bathroom",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_closet",
+       "name": "Closet",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_meter",
+       "entity": "sensor.climate_mould_shower",
+       "name": "Shower",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "variables": {
+        "max": 100,
+        "tint": "blue"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "blue"
+         }
+        ]
+       }
       }
      ]
-    },
-    {
-     "type": "custom:mini-graph-card",
-     "name": "Dose rate, 24 h",
-     "entities": [
-      "sensor.radiation_dose_rate"
-     ],
-     "hours_to_show": 24,
-     "points_per_hour": 2,
-     "line_color": "var(--label-badge-green)",
-     "grid_options": {
-      "columns": "full"
-     }
     }
    ]
   }
@@ -1350,5 +1388,6 @@
    "user": "dc0e9b3ce0814ca78dffa7cd73dee180"
   }
  ],
- "dense_section_placement": true
+ "dense_section_placement": true,
+ "theme": "House"
 }

@@ -69,23 +69,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -197,28 +194,16 @@
          "area": "living_room",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "living_room",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -333,12 +318,21 @@
          "area": "living_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -347,11 +341,20 @@
          "area": "living_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -360,11 +363,20 @@
          "area": "living_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -373,11 +385,20 @@
          "area": "living_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -401,9 +422,18 @@
          "area": "living_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -1054,7 +1084,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Kitchen",
@@ -1126,23 +1157,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -1254,28 +1282,16 @@
          "area": "kitchen",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "kitchen",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -1390,12 +1406,21 @@
          "area": "kitchen",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -1404,11 +1429,20 @@
          "area": "kitchen",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -1417,11 +1451,20 @@
          "area": "kitchen",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -1430,11 +1473,20 @@
          "area": "kitchen",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -1458,9 +1510,18 @@
          "area": "kitchen",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -2111,7 +2172,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Corridor",
@@ -2182,23 +2244,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -2310,28 +2369,16 @@
          "area": "corridor",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "corridor",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -2446,12 +2493,21 @@
          "area": "corridor",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -2460,11 +2516,20 @@
          "area": "corridor",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -2473,11 +2538,20 @@
          "area": "corridor",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -2486,11 +2560,20 @@
          "area": "corridor",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -2514,9 +2597,18 @@
          "area": "corridor",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -3168,7 +3260,8 @@
     ]
    }
   ],
-  "max_columns": 2
+  "max_columns": 2,
+  "theme": "House"
  },
  {
   "title": "Office",
@@ -3240,23 +3333,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -3368,28 +3458,16 @@
          "area": "bedroom",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "bedroom",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -3504,12 +3582,21 @@
          "area": "bedroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -3518,11 +3605,20 @@
          "area": "bedroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -3531,11 +3627,20 @@
          "area": "bedroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -3544,11 +3649,20 @@
          "area": "bedroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -3572,9 +3686,18 @@
          "area": "bedroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -4225,7 +4348,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Stairs",
@@ -4297,23 +4421,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -4425,28 +4546,16 @@
          "area": "stairs",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "stairs",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -4561,12 +4670,21 @@
          "area": "stairs",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -4575,11 +4693,20 @@
          "area": "stairs",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -4588,11 +4715,20 @@
          "area": "stairs",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -4601,11 +4737,20 @@
          "area": "stairs",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -4629,9 +4774,18 @@
          "area": "stairs",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -5282,7 +5436,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Bedroom",
@@ -5354,23 +5509,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -5482,28 +5634,16 @@
          "area": "bedroom_2",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "bedroom_2",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -5618,12 +5758,21 @@
          "area": "bedroom_2",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -5632,11 +5781,20 @@
          "area": "bedroom_2",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -5645,11 +5803,20 @@
          "area": "bedroom_2",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -5658,11 +5825,20 @@
          "area": "bedroom_2",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -5686,9 +5862,18 @@
          "area": "bedroom_2",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -6339,7 +6524,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Kids room 1",
@@ -6411,23 +6597,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -6539,28 +6722,16 @@
          "area": "kid1_room",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "kid1_room",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -6675,12 +6846,21 @@
          "area": "kid1_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -6689,11 +6869,20 @@
          "area": "kid1_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -6702,11 +6891,20 @@
          "area": "kid1_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -6715,11 +6913,20 @@
          "area": "kid1_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -6743,9 +6950,18 @@
          "area": "kid1_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -7396,7 +7612,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Kids room 2",
@@ -7468,23 +7685,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -7596,28 +7810,16 @@
          "area": "kid2_room",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "kid2_room",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -7732,12 +7934,21 @@
          "area": "kid2_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -7746,11 +7957,20 @@
          "area": "kid2_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -7759,11 +7979,20 @@
          "area": "kid2_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -7772,11 +8001,20 @@
          "area": "kid2_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -7800,9 +8038,18 @@
          "area": "kid2_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -8453,7 +8700,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Hallway",
@@ -8525,23 +8773,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -8653,28 +8898,16 @@
          "area": "hallway",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "hallway",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -8789,12 +9022,21 @@
          "area": "hallway",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -8803,11 +9045,20 @@
          "area": "hallway",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -8816,11 +9067,20 @@
          "area": "hallway",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -8829,11 +9089,20 @@
          "area": "hallway",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -8857,9 +9126,18 @@
          "area": "hallway",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -9510,7 +9788,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Bathroom",
@@ -9582,23 +9861,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -9710,28 +9986,16 @@
          "area": "bathroom",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "bathroom",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -9846,12 +10110,21 @@
          "area": "bathroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -9860,11 +10133,20 @@
          "area": "bathroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -9873,11 +10155,20 @@
          "area": "bathroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -9886,11 +10177,20 @@
          "area": "bathroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -9914,9 +10214,18 @@
          "area": "bathroom",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -10567,7 +10876,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Shower",
@@ -10639,23 +10949,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -10767,28 +11074,16 @@
          "area": "shower",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "shower",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -10903,12 +11198,21 @@
          "area": "shower",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -10917,11 +11221,20 @@
          "area": "shower",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -10930,11 +11243,20 @@
          "area": "shower",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -10943,11 +11265,20 @@
          "area": "shower",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -10971,9 +11302,18 @@
          "area": "shower",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -11624,7 +11964,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Laundry",
@@ -11696,23 +12037,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -11824,28 +12162,16 @@
          "area": "laundry_room",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "laundry_room",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -11960,12 +12286,21 @@
          "area": "laundry_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -11974,11 +12309,20 @@
          "area": "laundry_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -11987,11 +12331,20 @@
          "area": "laundry_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -12000,11 +12353,20 @@
          "area": "laundry_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -12028,9 +12390,18 @@
          "area": "laundry_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -12681,7 +13052,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Closet",
@@ -12753,23 +13125,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -12881,28 +13250,16 @@
          "area": "closet",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "closet",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -13017,12 +13374,21 @@
          "area": "closet",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -13031,11 +13397,20 @@
          "area": "closet",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -13044,11 +13419,20 @@
          "area": "closet",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -13057,11 +13441,20 @@
          "area": "closet",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -13085,9 +13478,18 @@
          "area": "closet",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -13738,7 +14140,8 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  },
  {
   "title": "Tea Room",
@@ -13810,23 +14213,20 @@
          "label": "on_room_page",
          "entity_id": "/^input_boolean\\.sleeping_/",
          "options": {
-          "type": "tile",
           "name": "Sleeping here",
           "icon": "mdi:sleep",
-          "color": "deep-purple",
-          "vertical": false,
-          "state_content": [
-           "state",
-           "last_changed"
-          ],
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
-           "action": "toggle"
-          },
-          "icon_tap_action": {
            "action": "toggle"
           },
           "hold_action": {
            "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -13938,28 +14338,16 @@
          "area": "tea_room",
          "integration": "magic_areas",
          "options": {
-          "type": "tile",
           "name": "All lights",
           "icon": "mdi:lightbulb-group",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         },
         {
          "domain": "light",
          "area": "tea_room",
          "options": {
-          "type": "tile",
-          "features": [
-           {
-            "type": "light-brightness"
-           }
-          ],
-          "features_position": "bottom"
+          "type": "custom:house-light"
          }
         }
        ],
@@ -14074,12 +14462,21 @@
          "area": "tea_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "HA control",
+          "icon": "mdi:home-thermometer-outline",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "HA control",
-          "icon": "mdi:home-thermometer-outline"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_room_/"
         },
@@ -14088,11 +14485,20 @@
          "area": "tea_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Filter",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Filter"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_air_filter_/"
         },
@@ -14101,11 +14507,20 @@
          "area": "tea_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Warm-up",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Warm-up"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "heat"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_preheat_/"
         },
@@ -14114,11 +14529,20 @@
          "area": "tea_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "name": "Night AC",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
           },
-          "name": "Night AC"
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "cool"
+          }
          },
          "entity_id": "/^input_boolean\\.climate_ac_night_/"
         },
@@ -14142,9 +14566,18 @@
          "area": "tea_room",
          "label": "on_room_page",
          "options": {
-          "type": "tile",
+          "type": "custom:button-card",
+          "template": "vg_button",
+          "entity": "this.entity_id",
+          "show_label": false,
           "tap_action": {
            "action": "toggle"
+          },
+          "hold_action": {
+           "action": "more-info"
+          },
+          "variables": {
+           "tone": "lamp"
           }
          }
         }
@@ -14795,6 +15228,7 @@
      }
     ]
    }
-  ]
+  ],
+  "theme": "House"
  }
 ]

@@ -544,3 +544,49 @@ rendering each tile's templates against live state (all twelve) and one real act
   re-checked in the 2026-11-07 merge.
 - **Corridor template sensors emit `''`** when the purifier is unreachable. Open; see
   `docs/climate-control-design.md` §12.
+
+## Redesign 2026-12 (2026-12-22)
+
+Where this section and an older one above disagree about layout or look, this one is right. What
+generates the cards (area and label registries, `auto-entities`) did not change.
+
+**The look.** Phone first, a tablet or laptop second. Rooms people use most are large tiles; the
+rest, and every action, are small round-icon buttons. A lit room is the brightest thing on the
+page. Colours, font and radius come from the `House` theme (light by day, dark with the device),
+set per view, on every view except `home-classic`, which stays as the rollback (lint C55). The
+default theme stays Material You, so the bottom navigation and the subview header keep its colour.
+No floor plan and no 3D house: the operator ruled both out as impractical.
+
+**Home** fits about one phone screen: one sentence (lights on, who is home), weather, what needs
+attention, the rooms behind a Downstairs / Upstairs tab, four actions. From 768 px both floors show
+side by side, and the clock and Comfort appear; on a phone Comfort is the Climate page.
+Low batteries are one tile, not one per battery.
+
+**Security starts with pictures** (lint C54): the front-door snapshot first, then every camera,
+never folded away and never behind a condition. The household looks at them many times a day.
+
+**Climate and Energy** show what is read daily; history, filters and per-device detail are folded.
+
+**Own cards.** `lovelace-dashboards/house-cards.js` holds `house-tabs`, `house-light`,
+`house-climate` and `house-bars`. They exist because no installed card does a slide-to-dim button
+with a safe scroll, or a target with minus and plus that sends one call after the last tap.
+`tests/dashboards/housecards.py` drives them in a browser.
+
+**card-mod race.** card-mod styles only cards created after it has loaded. Measured on Home: the
+weather card came up without its picture on 3 of 5 cold loads. `house-cards.js` asks such cards to
+redraw once card-mod is there: 12 of 12 afterwards.
+
+**Installing.** These are not HACS files, so they are copied by hand:
+
+| Repo | Home Assistant config |
+|---|---|
+| `lovelace-dashboards/house-cards.js`, `fonts/*.woff2` | `www/house/` |
+| `lovelace-dashboards/house-theme.yaml` | `themes/house/house.yaml`, then reload themes |
+
+Register `/local/house/house-cards.js?v=<first 8 of its sha256>` as a module resource, and change
+`v` with every edit, or phones keep the old file for a month.
+
+**Before shipping a change**, `tests/dashboards/preview.py <storage dir> <out prefix> /lovelace/home@390`
+draws a candidate dashboard against live states without writing anything to Home Assistant.
+
+Figtree is by Erik Kennedy, under the SIL Open Font License 1.1.

@@ -31,6 +31,13 @@ def load(d, name):
         return json.load(fh)
 
 
+def walk(node):
+    if isinstance(node, dict):
+        yield node
+    for v in node.values() if isinstance(node, dict) else node if isinstance(node, list) else ():
+        yield from walk(v)
+
+
 def main():
     out = tempfile.mkdtemp(prefix="synthetic-")
     p = subprocess.run([sys.executable, BUILD, out], capture_output=True, text=True)
@@ -57,18 +64,20 @@ def main():
             bad.append("the dashboard names %s; the synthetic house has no such entity" % eid)
 
     # 2. every room the floor cards map has a page, and the area is on that card's floor
-    for v in cfg["views"]:
-        for sec in v.get("sections") or []:
-            for c in sec.get("cards") or []:
-                if "rooms" in c:
-                    for a, o in c["rooms"].items():
-                        if a not in areas:
-                            bad.append("floor card maps unknown area %s" % a)
-                        elif areas[a].get("floor_id") != c.get("floor"):
-                            bad.append("area %s is mapped on %s's card but sits on %s"
-                                       % (a, c.get("floor"), areas[a].get("floor_id")))
-                        if o.get("page") not in views:
-                            bad.append("room %s links to page %r, which is not a view" % (a, o.get("page")))
+    mapped = set()
+    for c in walk(cfg["views"]):       # at any depth: the floors sit inside the tab card
+        if isinstance(c.get("rooms"), dict) and "floor" in c:
+            for a, o in c["rooms"].items():
+                mapped.add(a)
+                if a not in areas:
+                    bad.append("floor card maps unknown area %s" % a)
+                elif areas[a].get("floor_id") != c.get("floor"):
+                    bad.append("area %s is mapped on %s's card but sits on %s"
+                               % (a, c.get("floor"), areas[a].get("floor_id")))
+                if o.get("page") not in views:
+                    bad.append("room %s links to page %r, which is not a view" % (a, o.get("page")))
+    for a in sorted(set(areas) - mapped):
+        bad.append("area %s is on no floor card, so Home would not show it" % a)
 
     # 3. every area is on a floor that exists, and has entities (a tile renders only then)
     for a in areas.values():

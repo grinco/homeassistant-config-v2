@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LINT = os.path.join(HERE, "lint.py")
 LIVE = os.environ.get("HA_STORAGE", "/usr/share/hassio/homeassistant/.storage")
 FILES = ("lovelace.lovelace", "lovelace.admin_panel", "core.entity_registry",
-         "core.device_registry", "core.area_registry", "lovelace_resources",
+         "core.device_registry", "core.area_registry", "core.floor_registry", "lovelace_resources",
          "core.config_entries")
 
 LOV, ADM = "lovelace.lovelace", "lovelace.admin_panel"
@@ -201,6 +201,17 @@ def _walk(node):
             yield from _walk(v)
 
 
+def _tabs(cfg):
+    """(Home section, house-tabs card) holding the floors."""
+    for v in cfg["data"]["config"]["views"]:
+        if v.get("path") == "home":
+            for sec in v["sections"]:
+                for c in sec["cards"]:
+                    if c.get("type") == "custom:house-tabs":
+                        return sec, c
+    raise SystemExit("no floor switch found to mutate")
+
+
 def _room_gen(cfg, floor="upper_floor"):
     """The auto-entities that generates one floor's Home tiles."""
     for v in cfg["data"]["config"]["views"]:
@@ -208,7 +219,8 @@ def _room_gen(cfg, floor="upper_floor"):
             continue
         for sec in (v.get("sections") or []):
             lists = [sec.get("cards") or []]
-            lists += [c.get("cards") or [] for c in lists[0] if c.get("type") == "custom:expander-card"]
+            lists += [c.get("cards") or [] for c in lists[0]
+                      if c.get("type") in ("custom:expander-card", "custom:house-tabs")]
             for cs in lists:
                 for c in cs:
                     if c.get("type") == "custom:auto-entities" and c.get("floor") == floor and "rooms" in c:
@@ -307,12 +319,10 @@ def m_rooms_section_renamed(d):
 
 
 def m_floors_stacked(d):
-    """2026-11-13: both floors back in one Home section, so they stack on every screen."""
+    """2026-12-22: the floors leave the switch and stack in the section, two screens long."""
     doc = _cfg(d, LOV)
-    home = [v for v in doc["data"]["config"]["views"] if v.get("path") == "home"][0]
-    secs = [s for s in home["sections"] if '"rooms"' in json.dumps(s)]
-    secs[0]["cards"] += secs[1]["cards"]
-    home["sections"].remove(secs[1])
+    sec, tabs = _tabs(doc)
+    sec["cards"] = tabs["cards"]
     _save(d, LOV, doc)
     return "C44"
 
@@ -797,7 +807,8 @@ def m_person_badge_pinned(d):
     """Issue #4: a person badge is green whether or not they are home."""
     doc = _cfg(d, LOV)
     home = [v for v in doc["data"]["config"]["views"] if v.get("path") == "home"][0]
-    next(b for b in home["badges"] if b.get("entity", "").startswith("person."))["color"] = "green"
+    # Home says who is in with a sentence since 2026-12-22; the rule waits for a badge's return.
+    home["badges"].append({"type": "entity", "entity": "person.vadim_grinco", "color": "green"})
     _save(d, LOV, doc)
     return "C31"
 
@@ -972,7 +983,7 @@ def m_energy_badge_repeat(d):
 def m_energy_history_chart(d):
     """2026-11-13: a 14-day statistics chart comes back to the Energy tab."""
     doc = _cfg(d, LOV)
-    _section(doc, "energy", "Load now").append(
+    _section(doc, "energy", "House").append(
         {"type": "statistics-graph", "entities": ["sensor.all_lights_energy"], "days_to_show": 14})
     _save(d, LOV, doc)
     return "C42"
@@ -998,24 +1009,65 @@ def m_appliances_kitchen_control(d):
 
 
 def m_floor_two_across(d):
-    """2026-11-13: a floor goes back to two rooms per row."""
+    """A floor squeezes three rooms across: names and rings no longer fit a phone."""
     doc = _cfg(d, LOV)
     gen, _ = _room_gen(doc, "upper_floor")
-    gen["card"]["columns"] = 2
+    gen["card"]["columns"] = 3
     _save(d, LOV, doc)
     return "C44"
 
 
 def m_floor_forgets_fold(d):
-    """2026-11-13: a floor's expander loses its storage-id, so folding it does not stick."""
+    """2026-12-22: the floor switch loses its storage-id, so every visit starts downstairs."""
     doc = _cfg(d, LOV)
-    home = [v for v in doc["data"]["config"]["views"] if v.get("path") == "home"][0]
-    for s_ in home["sections"]:
-        for c in s_["cards"]:
-            if c.get("type") == "custom:expander-card":
-                c.pop("storage-id", None)
+    _tabs(doc)[1].pop("storage-id")
     _save(d, LOV, doc)
     return "C44"
+
+
+def m_floor_tab_missing(d):
+    """The upstairs tab is dropped: nothing on Home leads to those rooms."""
+    doc = _cfg(d, LOV)
+    t = _tabs(doc)[1]
+    t["cards"].pop()
+    t["labels"].pop()
+    _save(d, LOV, doc)
+    return "C44"
+
+
+def m_cameras_folded(d):
+    """2026-12-22: the cameras go back into a fold, which a phone keeps closed."""
+    doc = _cfg(d, LOV)
+    cs = _section(doc, "security", "Cameras")
+    cs[:] = [{"type": "custom:expander-card", "storage-id": "x", "title-card": cs[0], "cards": cs[1:]}]
+    _save(d, LOV, doc)
+    return "C54"
+
+
+def m_door_picture_conditional(d):
+    """The entrance picture shows only while the PIR fires - not when someone looks."""
+    doc = _cfg(d, LOV)
+    pic = next(c for c in _section(doc, "security", "At the front door") if c.get("type") == "picture-entity")
+    pic["visibility"] = [{"condition": "state", "entity": "binary_sensor.home_door_motion", "state": "on"}]
+    _save(d, LOV, doc)
+    return "C54"
+
+
+def m_pictures_below_alarm(d):
+    """The pictures slide down the page, under the alarm panel."""
+    doc = _cfg(d, LOV)
+    v = [v for v in doc["data"]["config"]["views"] if v.get("path") == "security"][0]
+    v["sections"].append(v["sections"].pop(0))
+    _save(d, LOV, doc)
+    return "C54"
+
+
+def m_page_without_theme(d):
+    """A page is added without the theme and shows up in the old look."""
+    doc = _cfg(d, LOV)
+    [v for v in doc["data"]["config"]["views"] if v.get("path") == "energy"][0].pop("theme")
+    _save(d, LOV, doc)
+    return "C55"
 
 
 def m_fold_hides_badge(d):
@@ -1035,7 +1087,9 @@ def m_fold_hides_badge(d):
 def m_attention_remembers_fold(d):
     """2026-11-13: Needs attention keeps a folded state across loads, hiding new alarms."""
     doc = _cfg(d, LOV)
-    _needs_attention(doc)["cards"][0]["storage-id"] = "home-needs-attention"
+    sec = _needs_attention(doc)
+    sec["cards"] = [{"type": "custom:expander-card", "storage-id": "home-needs-attention",
+                     "title-card": {"type": "heading", "heading": "Needs attention"}, "cards": sec["cards"][1:]}]
     _save(d, LOV, doc)
     return "C45"
 
@@ -1064,12 +1118,12 @@ def m_security_lists_clear_rooms(d):
 
 
 def m_comfort_rows_split(d):
-    """2026-11-13: Comfort's targets and filters drift back into two separate grids."""
+    """2026-12-22: Comfort's rows fall back to one tile per target, reading and switch elsewhere."""
     doc = _cfg(d, LOV)
     home = [v for v in doc["data"]["config"]["views"] if v.get("path") == "home"][0]
     g = next(c for c in _walk(home["sections"]) if c.get("type") == "custom:auto-entities"
              and "climate_air_filter_" in (c.get("filter") or {}).get("template", ""))
-    g["filter"]["template"] = g["filter"]["template"].replace("2fr 1fr", "1fr 1fr")
+    g["filter"]["template"] = g["filter"]["template"].replace("custom:house-climate", "tile")
     _save(d, LOV, doc)
     return "C34"
 
@@ -1087,7 +1141,7 @@ def m_security_health_pill(d):
 def m_security_pir_twice(d):
     """2026-11-13: the doorbell PIR is a heading badge and a pill again."""
     doc = _cfg(d, LOV)
-    _section(doc, "security", "Front door camera").append(
+    _section(doc, "security", "At the front door").append(
         {"type": "custom:button-card", "template": "vg_stat", "entity": "binary_sensor.home_door_motion",
          "name": "Camera PIR", "grid_options": {"columns": 6, "rows": 1}})
     _save(d, LOV, doc)
@@ -1515,7 +1569,7 @@ MUTATIONS = [
     ("a statistics chart comes back to Energy", m_energy_history_chart),
     ("a settings toggle comes back to Appliances", m_appliances_setting),
     ("a kitchen appliance gets a control again", m_appliances_kitchen_control),
-    ("both floors stacked in one Home section", m_floors_stacked),
+    ("the floors leave the switch and stack", m_floors_stacked),
     ("an alarm health pill shows while normal", m_security_health_pill),
     ("the doorbell PIR shows twice", m_security_pir_twice),
     ("Comfort's target and filter leave their shared row", m_comfort_rows_split),
@@ -1523,8 +1577,13 @@ MUTATIONS = [
     ("an all-clear room lists every sensor again", m_security_lists_clear_rooms),
     ("a section with a heading toggle folds again", m_fold_hides_badge),
     ("Needs attention remembers being folded", m_attention_remembers_fold),
-    ("a floor back to two rooms per row", m_floor_two_across),
-    ("a floor forgets being folded", m_floor_forgets_fold),
+    ("a floor lays rooms three across", m_floor_two_across),
+    ("the floor switch forgets its floor", m_floor_forgets_fold),
+    ("a floor has no tab", m_floor_tab_missing),
+    ("the cameras are folded away", m_cameras_folded),
+    ("the entrance picture is conditional", m_door_picture_conditional),
+    ("the pictures slide below the alarm", m_pictures_below_alarm),
+    ("a page loses the theme", m_page_without_theme),
     ("the Climate tab grows a forecast again", m_climate_repeats_forecast),
     ("the Climate tab hand-places a generated reading", m_climate_repeats_reading),
 ]
@@ -1552,7 +1611,10 @@ def main():
     if absent and absent != [ADM]:
         print("missing store(s): %s" % ", ".join(absent))
         return 2
-    for name, fn in MUTATIONS:
+    # "--part 2/4" runs every fourth mutation from the second, so parts can run side by side.
+    part, of = (int(x) for x in sys.argv[2].split("/")) if sys.argv[1:2] == ["--part"] else (1, 1)
+    mine = MUTATIONS[part - 1::of]
+    for name, fn in mine:
         d = tempfile.mkdtemp(prefix="dashlint-")
         try:
             for f in present:
@@ -1583,7 +1645,7 @@ def main():
     if bad:
         print("%d mutation(s) not caught - the lint has a blind spot" % bad)
         return 1
-    print("all %d mutations caught%s" % (len(MUTATIONS) - skipped,
+    print("all %d mutations caught%s" % (len(mine) - skipped,
                                          (", %d skipped" % skipped) if skipped else ""))
     return 0
 

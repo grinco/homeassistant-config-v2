@@ -11,8 +11,8 @@
    "cards": [
     {
      "type": "heading",
-     "heading": "Load now",
-     "icon": "mdi:speedometer"
+     "heading": "House",
+     "icon": "mdi:home-lightning-bolt"
     },
     {
      "type": "custom:mini-graph-card",
@@ -20,7 +20,7 @@
       {
        "entity": "sensor.corridor_distribution_box_power",
        "name": "Whole house",
-       "color": "#d08a2e"
+       "color": "#1c7ed6"
       }
      ],
      "icon": "mdi:home-lightning-bolt",
@@ -42,50 +42,6 @@
       "columns": 12,
       "rows": "auto"
      },
-     "decimals": 0
-    },
-    {
-     "type": "custom:mini-graph-card",
-     "name": "By phase",
-     "entities": [
-      {
-       "entity": "sensor.corridor_phase_a_power",
-       "name": "A",
-       "color": "#8d6e63",
-       "show_legend_state": true
-      },
-      {
-       "entity": "sensor.corridor_phase_b_power",
-       "name": "B",
-       "color": "#546e7a",
-       "show_legend_state": true
-      },
-      {
-       "entity": "sensor.corridor_phase_c_power",
-       "name": "C",
-       "color": "#26a69a",
-       "show_legend_state": true
-      }
-     ],
-     "icon": "mdi:sine-wave",
-     "hours_to_show": 24,
-     "points_per_hour": 4,
-     "line_width": 2,
-     "height": 120,
-     "show": {
-      "name": true,
-      "icon": true,
-      "state": false,
-      "labels": true,
-      "legend": true,
-      "fill": false,
-      "extrema": false
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": "auto"
-     },
-     "lower_bound": 0,
      "decimals": 0
     },
     {
@@ -146,37 +102,6 @@
        "above": 0
       }
      ]
-    },
-    {
-     "type": "tile",
-     "entity": "sensor.ac_power_total",
-     "name": "Air conditioners",
-     "icon": "mdi:air-conditioner",
-     "color": "green",
-     "grid_options": {
-      "columns": 12
-     },
-     "features": [
-      {
-       "type": "trend-graph",
-       "hours_to_show": 24
-      }
-     ]
-    },
-    {
-     "type": "tile",
-     "entity": "sensor.all_lights_power",
-     "name": "Lights (modelled)",
-     "color": "amber",
-     "grid_options": {
-      "columns": 12
-     },
-     "features": [
-      {
-       "type": "trend-graph",
-       "hours_to_show": 24
-      }
-     ]
     }
    ]
   },
@@ -189,24 +114,18 @@
      "entity": "sensor.socket_power_total",
      "name": "Sockets",
      "icon": "mdi:power-socket-de",
-     "color": "cyan",
+     "color": "blue",
      "grid_options": {
       "columns": 12
-     },
-     "features": [
-      {
-       "type": "trend-graph",
-       "hours_to_show": 24
-      }
-     ]
+     }
     },
     {
      "type": "custom:auto-entities",
+     "card_param": "cards",
+     "show_empty": false,
      "card": {
       "type": "vertical-stack"
      },
-     "card_param": "cards",
-     "show_empty": false,
      "sockets": {
       "sensor.living_room_tv_socket_power": {
        "name": "TV",
@@ -252,39 +171,21 @@
       }
      },
      "filter": {
-      "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set out = namespace(l=[], idle=[]) -%}\n{%- for s in ns.s -%}{%- set o = ov.get(s.power, {}) -%}\n{%- if not is_number(states(s.power)) or states(s.power) | float(0) >= 2 -%}\n{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_socket', 'entity': s.power, 'name': o.get('name') or s.name, 'icon': o.get('icon') or 'mdi:power-socket-de', 'variables': {'sw': s.switch, 'base': o.get('color') or 'var(--primary-color)', 'max': o.get('max') or 200, 'tint': 'var(--primary-color)'}}] -%}\n{%- else -%}{%- set out.idle = out.idle + [o.get('name') or s.name] -%}{%- endif -%}\n{%- endfor -%}\n{{ ([{'type': 'grid', 'columns': 2, 'square': false, 'cards': out.l}] if out.l else []) + ([{'type': 'markdown', 'text_only': true, 'content': '**' ~ (out.idle | count) ~ ' idle** · ' ~ (out.idle | join(' · '))}] if out.idle else []) }}"
+      "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set out = namespace(l=[], idle=[]) -%}\n{%- for s in ns.s -%}{%- set o = ov.get(s.power, {}) -%}\n{%- if not is_number(states(s.power)) or states(s.power) | float(0) >= 2 -%}\n{%- set out.l = out.l + [{'entity': s.power, 'name': o.get('name') or s.name}] -%}\n{%- else -%}{%- set out.idle = out.idle + [o.get('name') or s.name] -%}{%- endif -%}\n{%- endfor -%}\n{{ [{'type': 'custom:house-bars', 'entities': out.l + config.get('totals', [])}] + ([{'type': 'markdown', 'text_only': true, 'content': '**' ~ (out.idle | count) ~ ' idle** · ' ~ (out.idle | join(' · '))}] if out.idle else []) }}"
      },
      "grid_options": {
       "columns": "full"
-     }
-    },
-    {
-     "type": "heading",
-     "heading": "Unmetered outlets",
-     "heading_style": "subtitle",
-     "icon": "mdi:power-plug-outline"
-    },
-    {
-     "type": "custom:auto-entities",
-     "card": {
-      "type": "grid",
-      "columns": 2,
-      "square": false
      },
-     "card_param": "cards",
-     "show_empty": false,
-     "outlets": {
-      "switch.living_room_tv_socket_switchbot_bridge": {
-       "name": "Switchbot bridge",
-       "icon": "mdi:bridge"
+     "totals": [
+      {
+       "entity": "sensor.all_lights_power",
+       "name": "Lights"
+      },
+      {
+       "entity": "sensor.ac_power_total",
+       "name": "Air conditioners"
       }
-     },
-     "filter": {
-      "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set mains = ns.s | map(attribute='switch') | list -%}\n{%- set oo = config.get('outlets', {}) -%}\n{%- set out = namespace(l=[]) -%}\n{%- for s in states.switch | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','outlet') | map(attribute='entity_id') | reject('in', mains) | sort -%}\n{%- set o = oo.get(s, {}) -%}\n{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_outlet', 'entity': s, 'name': o.get('name') or state_attr(s, 'friendly_name'), 'icon': o.get('icon') or 'mdi:power-plug-outline'}] -%}\n{%- endfor -%}\n{{ out.l }}"
-     },
-     "grid_options": {
-      "columns": "full"
-     }
+     ]
     }
    ]
   },
@@ -298,36 +199,12 @@
      "icon": "mdi:cash-clock"
     },
     {
-     "type": "custom:button-card",
-     "entity": "sensor.current_spot_electricity_hour_order",
-     "name": "Electricity now",
-     "label": "[[[ var h = states['sensor.current_spot_electricity_hour_order']; if (!h) return ''; var n = parseInt(h.state, 10); if (isNaN(n)) return ''; if (n === 1) return 'Cheapest hour today'; if (n >= 24) return 'Dearest hour today'; var suf = n === 2 ? 'nd' : n === 3 ? 'rd' : (n === 21 ? 'st' : n === 22 ? 'nd' : n === 23 ? 'rd' : 'th'); return n + suf + ' cheapest of 24 hours'; ]]]",
-     "tap_action": {
-      "action": "more-info",
-      "entity": "sensor.current_spot_electricity_price"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "[[[ var p = parseFloat((states['sensor.current_spot_electricity_price'] || {}).state); var lo = parseFloat(states['sensor.spot_cheapest_electricity_today'].state); var hi = parseFloat(states['sensor.spot_most_expensive_electricity_today'].state); if (isNaN(p) || isNaN(lo) || isNaN(hi) || hi <= lo) return '#9e9e9e'; var f = (p - lo) / (hi - lo); if (f < 0.25) return '#4caf50'; if (f < 0.5) return '#8bc34a'; if (f < 0.75) return '#ffc107'; return '#ff5722'; ]]]"
-       }
-      ]
-     },
-     "template": "vg_stat",
-     "show_label": true,
-     "show_state": false,
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     }
-    },
-    {
      "type": "custom:mini-graph-card",
      "entities": [
       {
        "entity": "sensor.current_spot_electricity_price",
        "name": "Electricity",
-       "color": "#ff9800"
+       "color": "#1c7ed6"
       }
      ],
      "name": "Spot price, last 24 h",
@@ -339,12 +216,13 @@
      "aggregate_func": "max",
      "show": {
       "name": true,
-      "icon": true,
+      "icon": false,
       "state": true,
       "labels": true,
       "legend": false,
       "fill": "fade",
-      "extrema": true
+      "extrema": true,
+      "graph": "bar"
      },
      "grid_options": {
       "columns": 12,
@@ -353,23 +231,51 @@
     },
     {
      "type": "custom:button-card",
-     "entity": "sensor.spot_cheapest_electricity_today",
-     "name": "Cheapest today",
-     "template": "vg_stat",
+     "template": "vg_button",
+     "entity": "sensor.current_spot_electricity_hour_order",
+     "name": "Electricity now",
+     "label": "[[[ var h = states['sensor.current_spot_electricity_hour_order']; if (!h) return ''; var n = parseInt(h.state, 10); if (isNaN(n)) return ''; if (n === 1) return 'Cheapest hour today'; if (n >= 24) return 'Dearest hour today'; var suf = n === 2 ? 'nd' : n === 3 ? 'rd' : (n === 21 ? 'st' : n === 22 ? 'nd' : n === 23 ? 'rd' : 'th'); return n + suf + ' cheapest of 24 hours'; ]]]",
+     "icon": "mdi:cash-clock",
+     "show_state": false,
+     "tap_action": {
+      "action": "more-info",
+      "entity": "sensor.current_spot_electricity_price"
+     },
      "grid_options": {
-      "columns": 6,
+      "columns": 12,
       "rows": 1
      }
     },
     {
-     "type": "custom:button-card",
-     "entity": "sensor.spot_most_expensive_electricity_today",
-     "name": "Dearest today",
-     "template": "vg_stat",
+     "type": "grid",
+     "columns": 3,
+     "square": false,
      "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
+      "columns": "full"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.spot_cheapest_electricity_today",
+       "name": "Lowest",
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + ('Kč') + '</span>'; ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.spot_most_expensive_electricity_today",
+       "name": "Highest",
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + ('Kč') + '</span>'; ]]]"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.current_spot_gas_price",
+       "name": "Gas",
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + ('Kč') + '</span>'; ]]]"
+      }
+     ]
     },
     {
      "type": "custom:button-card",
@@ -391,86 +297,6 @@
       "columns": 12,
       "rows": 1
      }
-    },
-    {
-     "type": "heading",
-     "heading": "Tomorrow",
-     "heading_style": "subtitle",
-     "icon": "mdi:calendar-arrow-right",
-     "visibility": [
-      {
-       "condition": "state",
-       "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
-       "state": "on"
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.spot_cheapest_electricity_tomorrow",
-     "name": "Cheapest",
-     "visibility": [
-      {
-       "condition": "state",
-       "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
-       "state": "on"
-      }
-     ],
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.spot_most_expensive_electricity_tomorrow",
-     "name": "Dearest",
-     "visibility": [
-      {
-       "condition": "state",
-       "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
-       "state": "on"
-      }
-     ],
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "heading",
-     "heading": "Gas",
-     "heading_style": "subtitle",
-     "icon": "mdi:fire"
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.current_spot_gas_price",
-     "name": "Today",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.tomorrow_spot_gas_price",
-     "name": "Tomorrow",
-     "visibility": [
-      {
-       "condition": "state",
-       "entity": "binary_sensor.spot_gas_has_tomorrow_data",
-       "state": "on"
-      }
-     ],
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
     }
    ]
   },
@@ -484,6 +310,71 @@
      "icon": "mdi:home-thermometer"
     },
     {
+     "type": "custom:button-card",
+     "entity": "sensor.energy_class",
+     "show_icon": false,
+     "show_name": false,
+     "show_state": false,
+     "triggers_update": [
+      "sensor.energy_class_all_in",
+      "sensor.energy_heating_per_m2_year",
+      "sensor.energy_all_in_per_m2_year"
+     ],
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": 12,
+      "rows": 2
+     },
+     "custom_fields": {
+      "scale": "[[[\nvar all = states['sensor.energy_class_all_in'], now = entity.state, tot = all ? all.state : '';\nif (now.length !== 1) return '<span style=\"color:var(--secondary-text-color)\">Too early to say</span>';\nreturn '<div style=\"display:grid;grid-template-columns:repeat(7,1fr);gap:4px\">' + ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(function (c) {\n  return '<div style=\"box-sizing:border-box;height:32px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:600;' +\n    (c === now ? 'background:#1c7a53;color:#fff' : 'background:var(--house-well);color:var(--secondary-text-color)') +\n    (c === tot && c !== now ? ';border:2px solid #a86a00;color:var(--primary-text-color)' : '') + '\">' + c + '</div>'; }).join('') + '</div>';\n]]]",
+      "say": "[[[ var y = states['sensor.energy_heating_per_m2_year'], a = states['sensor.energy_all_in_per_m2_year'];\nvar n = function (s) { var v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? '' : Math.round(v); };\nreturn (entity.state.length === 1 ? '<b>Class ' + entity.state + ' estimate' + (n(y) !== '' ? ', ' + n(y) + ' kWh/m² a year' : '') + '</b>' : '') +\n  (n(a) !== '' ? '<br><span style=\"font-size:14px;color:var(--secondary-text-color)\">With all electricity included, ' + n(a) + '</span>' : ''); ]]]"
+     },
+     "styles": {
+      "card": [
+       {
+        "height": "120px"
+       },
+       {
+        "box-sizing": "border-box"
+       },
+       {
+        "padding": "12px 14px"
+       }
+      ],
+      "grid": [
+       {
+        "height": "100%"
+       },
+       {
+        "grid-template-areas": "\"say\" \"scale\""
+       },
+       {
+        "align-content": "space-between"
+       }
+      ],
+      "custom_fields": {
+       "say": [
+        {
+         "text-align": "left"
+        },
+        {
+         "line-height": "1.35"
+        },
+        {
+         "font-size": "16px"
+        }
+       ],
+       "scale": [
+        {
+         "width": "100%"
+        }
+       ]
+      }
+     }
+    },
+    {
      "type": "markdown",
      "text_only": true,
      "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Last 24 h / last 7 days**: estimated energy for heating and hot water (gas and the air conditioners), per square metre of the flat.\n\n**Degree-day**: one degree of outdoor cold for one day, counted from 19 °C. A day averaging 5 °C outside is 14 degree-days.\n\n**Gas / AC per degree-day**: how much energy the whole flat needs for each degree-day: its heat loss through walls, windows, roof and gaps. Lower is better.\n\n**Class (estimate)**: a year scaled to a normal Prague winter, on the former A–G scale for apartment buildings. Not an official energy certificate; it shows once about four winter weeks are measured.\n\n**All-in**: the same class with the house's other electricity added (the whole-house meter, less the air conditioners). Appliances heat the flat too, and that heat saves gas the class alone does not see. Shows once a week of electricity is averaged.\n\n</details>",
@@ -492,191 +383,56 @@
      }
     },
     {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_class",
-     "name": "Class (estimate)",
-     "tap_action": {
-      "action": "more-info"
-     },
+     "type": "grid",
+     "columns": 3,
+     "square": false,
      "grid_options": {
-      "columns": 6,
-      "rows": 1
+      "columns": "full"
      },
-     "state_display": "[[[ return entity.state === 'not enough data' ? 'too early' : entity.state; ]]]"
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_class_all_in",
-     "name": "All-in (estimate)",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "state_display": "[[[ const e = states['sensor.energy_all_in_per_m2_year']; return entity.state === 'not enough data' || !e || isNaN(parseFloat(e.state)) ? 'too early' : entity.state + ' · ' + Math.round(parseFloat(e.state)); ]]]"
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_heating_per_m2_year",
-     "name": "Per m² a year",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
+     "cards": [
       {
-       "condition": "numeric_state",
-       "entity": "sensor.energy_heating_per_m2_year",
-       "above": 0
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_heating_per_m2_last_24h",
-     "name": "Last 24 h",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
+       "type": "custom:button-card",
+       "template": "vg_fact",
        "entity": "sensor.energy_heating_per_m2_last_24h",
-       "above": 0
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_heating_per_m2_last_7_days",
-     "name": "Last 7 days",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
+       "name": "Last 24 h",
+       "visibility": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.energy_heating_per_m2_last_24h",
+         "above": 0
+        }
+       ],
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + (entity.attributes.unit_of_measurement || '') + '</span>'; ]]]"
+      },
       {
-       "condition": "numeric_state",
+       "type": "custom:button-card",
+       "template": "vg_fact",
        "entity": "sensor.energy_heating_per_m2_last_7_days",
-       "above": 0
-      }
-     ]
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_gas_heating_per_degree_day",
-     "name": "Gas per degree-day",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
+       "name": "Last 7 days",
+       "visibility": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.energy_heating_per_m2_last_7_days",
+         "above": 0
+        }
+       ],
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + (entity.attributes.unit_of_measurement || '') + '</span>'; ]]]"
+      },
       {
-       "condition": "numeric_state",
+       "type": "custom:button-card",
+       "template": "vg_fact",
        "entity": "sensor.energy_gas_heating_per_degree_day",
-       "above": 0
+       "name": "Gas/degree",
+       "visibility": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.energy_gas_heating_per_degree_day",
+         "above": 0
+        }
+       ],
+       "state_display": "[[[ var v = parseFloat(entity.state); if (isNaN(v)) return entity.state; return v.toFixed(2) + ' <span style=\"font-size:12px;font-weight:400\">' + (entity.attributes.unit_of_measurement || '') + '</span>'; ]]]"
       }
      ]
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.energy_ac_heating_per_degree_day",
-     "name": "AC per degree-day",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "sensor.energy_ac_heating_per_degree_day",
-       "above": 0
-      }
-     ],
-     "state_display": "[[[ var n = parseFloat(entity.state); return isNaN(n) ? entity.state : n.toFixed(2) + ' kWh/K·d'; ]]]"
-    },
-    {
-     "type": "heading",
-     "heading": "Airtightness",
-     "heading_style": "subtitle",
-     "icon": "mdi:weather-windy"
-    },
-    {
-     "type": "markdown",
-     "text_only": true,
-     "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Heat loss** (Leaks most) is measured each time the flat is empty (alarm on Away) and the heating turned down. **Air changes** are measured whenever a room is empty with its windows shut, from how fast its CO₂ falls towards outdoors.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals. Each figure is against the flat's middle room (1.0×).\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
-     "grid_options": {
-      "columns": "full"
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "input_number.leak_ach_living_room",
-     "name": "[[[ var f = function (s) { var v = s ? parseFloat(s.state) : NaN; return v > 0 ? s.state : '–'; }; return 'Air changes per hour · office ' + f(states['input_number.leak_ach_office']) + ' · bedroom ' + f(states['input_number.leak_ach_bedroom']); ]]]",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     },
-     "visibility": [
-      {
-       "condition": "numeric_state",
-       "entity": "input_number.leak_ach_living_room",
-       "above": 0
-      }
-     ],
-     "state_display": "[[[ var w = states['sensor.energy_air_change_rating']; return entity.state + ' /h · ' + (w ? w.state : ''); ]]]"
-    },
-    {
-     "type": "markdown",
-     "entity_id": [
-      "sensor.energy_leak_ranking",
-      "input_text.leak_meter_verdict",
-      "input_text.leak_meter_snapshot",
-      "alarm_control_panel.home"
-     ],
-     "grid_options": {
-      "columns": "full"
-     },
-     "content": "**Leaks most**\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined and is_state('alarm_control_panel.home', 'armed_away') %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
-    },
-    {
-     "type": "markdown",
-     "entity_id": [
-      "sensor.energy_airing_ranking"
-     ],
-     "grid_options": {
-      "columns": "full"
-     },
-     "content": "**Aired most** this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') if not x.endswith(' 0.0 h') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}"
     }
    ]
   },
@@ -690,43 +446,32 @@
      "icon": "mdi:water"
     },
     {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.water_daily",
-     "name": "Today",
-     "tap_action": {
-      "action": "more-info"
-     },
+     "type": "grid",
+     "columns": 3,
+     "square": false,
      "grid_options": {
-      "columns": 12,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.water_this_month",
-     "name": "This month",
-     "tap_action": {
-      "action": "more-info"
+      "columns": "full"
      },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_stat",
-     "entity": "sensor.water_this_year",
-     "name": "This year",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.water_daily",
+       "name": "Today"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.water_this_month",
+       "name": "This month"
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_fact",
+       "entity": "sensor.water_this_year",
+       "name": "This year"
+      }
+     ]
     },
     {
      "type": "custom:button-card",
@@ -773,36 +518,6 @@
        ]
       }
      ]
-    },
-    {
-     "type": "custom:mini-graph-card",
-     "entities": [
-      {
-       "entity": "sensor.water_flow",
-       "name": "Flow",
-       "color": "#2196f3"
-      }
-     ],
-     "name": "Water flow, last 24 h",
-     "icon": "mdi:water-pump",
-     "hours_to_show": 24,
-     "points_per_hour": 6,
-     "line_width": 2,
-     "height": 130,
-     "aggregate_func": "max",
-     "show": {
-      "name": true,
-      "icon": true,
-      "state": true,
-      "labels": true,
-      "legend": false,
-      "fill": "fade",
-      "extrema": true
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": "auto"
-     }
     }
    ]
   },
@@ -812,130 +527,475 @@
    "cards": [
     {
      "type": "heading",
-     "heading": "Car",
-     "icon": "mdi:car-electric",
-     "tap_action": {
-      "action": "navigate",
-      "navigation_path": "/lovelace/appliances"
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.volvo_xc40_battery",
-     "name": "Battery",
-     "icon": "mdi:battery-charging",
-     "template": "vg_meter",
-     "variables": {
-      "max": 100,
-      "tint": "green"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "green"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.volvo_xc40_charging_status",
-     "name": "Charging",
-     "template": "vg_stat",
-     "grid_options": {
-      "columns": 6,
-      "rows": 1
-     }
-    },
-    {
-     "type": "custom:button-card",
-     "entity": "sensor.volvo_xc40_charging_power",
-     "name": "Charging now",
-     "template": "vg_meter",
-     "variables": {
-      "max": 3700,
-      "tint": "amber"
-     },
-     "styles": {
-      "icon": [
-       {
-        "color": "amber"
-       }
-      ]
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": 1
-     }
-    },
-    {
-     "type": "heading",
-     "heading": "Solix C2000 (office UPS)",
+     "heading": "Batteries",
      "icon": "mdi:battery-charging"
     },
     {
-     "type": "gauge",
+     "type": "custom:button-card",
+     "template": "vg_button",
      "entity": "sensor.guest_room_solix_c2000_gen_2_state_of_charge",
-     "name": "Battery",
-     "min": 0,
-     "max": 100,
-     "needle": true,
-     "severity": {
-      "green": 50,
-      "yellow": 20,
-      "red": 0
+     "name": "Office UPS",
+     "icon": "mdi:home-battery-outline",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "show_label": false,
+     "tap_action": {
+      "action": "more-info"
      }
     },
     {
-     "type": "entities",
-     "entities": [
+     "type": "custom:button-card",
+     "template": "vg_button",
+     "entity": "sensor.volvo_xc40_battery",
+     "name": "Car",
+     "icon": "mdi:car-electric",
+     "grid_options": {
+      "columns": 6,
+      "rows": 1
+     },
+     "show_label": false,
+     "tap_action": {
+      "action": "navigate",
+      "navigation_path": "/lovelace/appliances"
+     },
+     "state_display": "[[[ return isNaN(parseFloat(entity.state)) ? 'Not reporting' : entity.state + '%'; ]]]"
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "energy-air",
+     "title-card": {
+      "type": "heading",
+      "heading": "Airtightness",
+      "icon": "mdi:weather-windy"
+     },
+     "cards": [
       {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
-       "name": "Grid in (AC)"
-      },
-      {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_ac_output_power",
-       "name": "Load out (AC)"
-      },
-      {
-       "entity": "sensor.solix_dc_load_out",
-       "name": "Load out (DC)"
-      },
-      {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_dc_input_power",
-       "name": "Solar in (DC)"
-      },
-      {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_battery_energy",
-       "name": "Battery stored"
-      },
-      {
-       "type": "conditional",
-       "conditions": [
+       "type": "custom:button-card",
+       "template": "vg_stat",
+       "entity": "input_number.leak_ach_living_room",
+       "name": "[[[ var f = function (s) { var v = s ? parseFloat(s.state) : NaN; return v > 0 ? s.state : '–'; }; return 'Air changes per hour · office ' + f(states['input_number.leak_ach_office']) + ' · bedroom ' + f(states['input_number.leak_ach_bedroom']); ]]]",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 12,
+        "rows": 1
+       },
+       "visibility": [
         {
          "condition": "numeric_state",
-         "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
-         "below": 1
+         "entity": "input_number.leak_ach_living_room",
+         "above": 0
         }
        ],
-       "row": {
-        "entity": "sensor.guest_room_solix_c2000_gen_2_remaining_time",
-        "name": "Remaining"
+       "state_display": "[[[ var w = states['sensor.energy_air_change_rating']; return entity.state + ' /h · ' + (w ? w.state : ''); ]]]"
+      },
+      {
+       "type": "markdown",
+       "text_only": true,
+       "content": "<details><summary><ha-icon icon=\"mdi:information-outline\"></ha-icon></summary>\n\n**Heat loss** (Leaks most) is measured each time the flat is empty (alarm on Away) and the heating turned down. **Air changes** are measured whenever a room is empty with its windows shut, from how fast its CO₂ falls towards outdoors.\n\n**Air changes per hour**: how often the air is replaced by outdoor air through gaps, with the windows shut. Low below 0.2, moderate 0.2–0.5, high 0.5–1, very high above 1.\n\n**Leaks most**: the room that cools fastest when nobody is home: walls, roof, window seals. Each figure is against the flat's middle room (1.0×).\n\n**Aired most this week**: hours a window was detected open (fresh air, humidity dropping towards outdoors) over the last 7 days.\n\n</details>",
+       "grid_options": {
+        "columns": "full"
        }
       },
       {
-       "entity": "sensor.guest_room_solix_c2000_gen_2_temperature",
-       "name": "Temperature"
+       "type": "markdown",
+       "entity_id": [
+        "sensor.energy_leak_ranking",
+        "input_text.leak_meter_verdict",
+        "input_text.leak_meter_snapshot",
+        "alarm_control_panel.home"
+       ],
+       "grid_options": {
+        "columns": "full"
+       },
+       "content": "**Leaks most**\n\n{% set l = states('sensor.energy_leak_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% set sj = states('input_text.leak_meter_snapshot') %}{% set sn = sj | from_json(none) if sj not in ['', 'unknown', 'unavailable'] else none %}{% if sn is mapping and sn.t is defined and is_state('alarm_control_panel.home', 'armed_away') %}\n<small>Measuring since {{ sn.t | timestamp_custom('%-d.%-m. %H:%M') }} · result when Away ends</small>{% endif %}{% set v = states('input_text.leak_meter_verdict') %}{% set p = v.split(' ') %}{% if ' skipped: ' in v %}\n<small>Last run {{ p[0] }} · skipped, {{ v.split(' skipped: ')[1] }}</small>{% elif p | count > 2 and p[2] == 'h' %}\n<small>Last run {{ p[0] }} · {{ p[1] }} h measured</small>{% endif %}"
+      },
+      {
+       "type": "markdown",
+       "entity_id": [
+        "sensor.energy_airing_ranking"
+       ],
+       "grid_options": {
+        "columns": "full"
+       },
+       "content": "**Aired most** this week\n\n{% set l = states('sensor.energy_airing_ranking') %}{% if ' h' in l or '×' in l %}{% for x in l.split(' · ') if not x.endswith(' 0.0 h') %}{{ loop.index }}. {{ x | replace('Living Room', 'Living room') | replace('Kids room 1’ Room', 'Kids room 1') | replace('Kids room 2’s Room', 'Kids room 2') | replace('Guest Room', 'Office') }}\n{% endfor %}{% else %}{{ l }}{% endif %}{% if is_state('binary_sensor.climate_window_detector_blind', 'on') %}\n<small>Window detector blind since {{ as_local(states.binary_sensor.climate_window_detector_blind.last_changed).strftime('%-d.%-m. %H:%M') }} · hours may be short</small>{% endif %}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "energy-tomorrow",
+     "title-card": {
+      "type": "heading",
+      "heading": "Tomorrow's prices",
+      "icon": "mdi:calendar-arrow-right"
+     },
+     "cards": [
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.spot_cheapest_electricity_tomorrow",
+       "name": "Cheapest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
+         "state": "on"
+        }
+       ],
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.spot_most_expensive_electricity_tomorrow",
+       "name": "Dearest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.spot_electricity_has_tomorrow_data",
+         "state": "on"
+        }
+       ],
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.tomorrow_spot_gas_price",
+       "name": "Tomorrow",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.spot_gas_has_tomorrow_data",
+         "state": "on"
+        }
+       ],
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "energy-charts",
+     "title-card": {
+      "type": "heading",
+      "heading": "Phases & water flow",
+      "icon": "mdi:sine-wave"
+     },
+     "cards": [
+      {
+       "type": "custom:mini-graph-card",
+       "name": "By phase",
+       "entities": [
+        {
+         "entity": "sensor.corridor_phase_a_power",
+         "name": "A",
+         "color": "#8d6e63",
+         "show_legend_state": true
+        },
+        {
+         "entity": "sensor.corridor_phase_b_power",
+         "name": "B",
+         "color": "#546e7a",
+         "show_legend_state": true
+        },
+        {
+         "entity": "sensor.corridor_phase_c_power",
+         "name": "C",
+         "color": "#26a69a",
+         "show_legend_state": true
+        }
+       ],
+       "icon": "mdi:sine-wave",
+       "hours_to_show": 24,
+       "points_per_hour": 4,
+       "line_width": 2,
+       "height": 120,
+       "show": {
+        "name": true,
+        "icon": true,
+        "state": false,
+        "labels": true,
+        "legend": true,
+        "fill": false,
+        "extrema": false
+       },
+       "grid_options": {
+        "columns": 12,
+        "rows": "auto"
+       },
+       "lower_bound": 0,
+       "decimals": 0
+      },
+      {
+       "type": "custom:mini-graph-card",
+       "entities": [
+        {
+         "entity": "sensor.water_flow",
+         "name": "Flow",
+         "color": "#2196f3"
+        }
+       ],
+       "name": "Water flow, last 24 h",
+       "icon": "mdi:water-pump",
+       "hours_to_show": 24,
+       "points_per_hour": 6,
+       "line_width": 2,
+       "height": 130,
+       "aggregate_func": "max",
+       "show": {
+        "name": true,
+        "icon": true,
+        "state": true,
+        "labels": true,
+        "legend": false,
+        "fill": "fade",
+        "extrema": true
+       },
+       "grid_options": {
+        "columns": 12,
+        "rows": "auto"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "energy-outlets",
+     "title-card": {
+      "type": "heading",
+      "heading": "Outlets",
+      "icon": "mdi:power-plug-outline"
+     },
+     "cards": [
+      {
+       "type": "custom:auto-entities",
+       "card": {
+        "type": "grid",
+        "columns": 2,
+        "square": false
+       },
+       "card_param": "cards",
+       "show_empty": false,
+       "outlets": {
+        "switch.living_room_tv_socket_switchbot_bridge": {
+         "name": "Switchbot bridge",
+         "icon": "mdi:bridge"
+        }
+       },
+       "filter": {
+        "template": "\n{%- set pc = integration_entities('powercalc') -%}\n{%- set ns = namespace(s=[]) -%}\n{%- for p in states.sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','power') | map(attribute='entity_id') | reject('in', pc) | reject('in', integration_entities('anker_solix')) | sort -%}\n{%- set d = device_id(p) -%}\n{%- if d -%}\n{%- set ents = device_entities(d) -%}\n{%- set sw = ents | select('match','switch\\.') | list -%}\n{%- if sw and not (ents | select('match','climate\\.') | list) -%}\n{%- set ml = sw | map('length') | min -%}\n{%- set main = sw | select('search', '^.{' ~ ml ~ '}$') | first -%}\n{%- set en = ents | select('match','sensor\\.') | reject('in', pc) | select('is_state_attr','device_class','energy') | list -%}\n{%- set ns.s = ns.s + [{'power': p, 'energy': en | first | default(''), 'switch': main, 'name': device_attr(d,'name_by_user') or device_attr(d,'name')}] -%}\n{%- endif -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set ov = config.get('sockets', {}) -%}\n{%- set ord = namespace(l=[]) -%}{%- for k in ov.keys() -%}{%- set ord.l = ord.l + (ns.s | selectattr('power','eq',k) | list) -%}{%- endfor -%}\n{%- set ns.s = ord.l + (ns.s | rejectattr('power','in', ov.keys() | list) | list) -%}\n\n{%- set mains = ns.s | map(attribute='switch') | list -%}\n{%- set oo = config.get('outlets', {}) -%}\n{%- set out = namespace(l=[]) -%}\n{%- for s in states.switch | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','eq','outlet') | map(attribute='entity_id') | reject('in', mains) | sort -%}\n{%- set o = oo.get(s, {}) -%}\n{%- set out.l = out.l + [{'type': 'custom:button-card', 'template': 'vg_outlet', 'entity': s, 'name': o.get('name') or state_attr(s, 'friendly_name'), 'icon': o.get('icon') or 'mdi:power-plug-outline'}] -%}\n{%- endfor -%}\n{{ out.l }}"
+       },
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "column_span": 1,
+   "cards": [
+    {
+     "type": "custom:expander-card",
+     "title-card-clickable": true,
+     "expanded": false,
+     "clear": true,
+     "padding": "0",
+     "child-padding": "0",
+     "expanded-gap": "8px",
+     "gap": "0px",
+     "expander-card-display": "grid",
+     "grid_options": {
+      "columns": "full"
+     },
+     "storage-id": "energy-ups",
+     "title-card": {
+      "type": "heading",
+      "heading": "UPS & car details",
+      "icon": "mdi:car-battery"
+     },
+     "cards": [
+      {
+       "type": "entities",
+       "entities": [
+        {
+         "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
+         "name": "Grid in (AC)"
+        },
+        {
+         "entity": "sensor.guest_room_solix_c2000_gen_2_ac_output_power",
+         "name": "Load out (AC)"
+        },
+        {
+         "entity": "sensor.solix_dc_load_out",
+         "name": "Load out (DC)"
+        },
+        {
+         "entity": "sensor.guest_room_solix_c2000_gen_2_dc_input_power",
+         "name": "Solar in (DC)"
+        },
+        {
+         "entity": "sensor.guest_room_solix_c2000_gen_2_battery_energy",
+         "name": "Battery stored"
+        },
+        {
+         "type": "conditional",
+         "conditions": [
+          {
+           "condition": "numeric_state",
+           "entity": "sensor.guest_room_solix_c2000_gen_2_ac_input_power",
+           "below": 1
+          }
+         ],
+         "row": {
+          "entity": "sensor.guest_room_solix_c2000_gen_2_remaining_time",
+          "name": "Remaining"
+         }
+        },
+        {
+         "entity": "sensor.guest_room_solix_c2000_gen_2_temperature",
+         "name": "Temperature"
+        }
+       ]
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.volvo_xc40_charging_status",
+       "name": "Charging",
+       "template": "vg_stat",
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "entity": "sensor.volvo_xc40_charging_power",
+       "name": "Charging now",
+       "template": "vg_meter",
+       "variables": {
+        "max": 3700,
+        "tint": "amber"
+       },
+       "styles": {
+        "icon": [
+         {
+          "color": "amber"
+         }
+        ]
+       },
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 12,
+        "rows": 1
+       }
+      },
+      {
+       "type": "custom:button-card",
+       "template": "vg_stat",
+       "entity": "sensor.energy_ac_heating_per_degree_day",
+       "name": "AC per degree-day",
+       "tap_action": {
+        "action": "more-info"
+       },
+       "grid_options": {
+        "columns": 6,
+        "rows": 1
+       },
+       "visibility": [
+        {
+         "condition": "numeric_state",
+         "entity": "sensor.energy_ac_heating_per_degree_day",
+         "above": 0
+        }
+       ],
+       "state_display": "[[[ var n = parseFloat(entity.state); return isNaN(n) ? entity.state : n.toFixed(2) + ' kWh/K·d'; ]]]"
       }
      ]
     }
@@ -950,5 +1010,6 @@
    "user": "dc0e9b3ce0814ca78dffa7cd73dee180"
   }
  ],
- "dense_section_placement": true
+ "dense_section_placement": true,
+ "theme": "House"
 }

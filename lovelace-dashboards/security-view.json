@@ -8,6 +8,99 @@
  "sections": [
   {
    "type": "grid",
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "At the front door",
+     "icon": "mdi:cctv",
+     "badges": [
+      {
+       "type": "entity",
+       "entity": "sensor.home_door_battery",
+       "name": "Battery",
+       "show_state": true,
+       "color": "green"
+      },
+      {
+       "type": "entity",
+       "entity": "binary_sensor.home_door_motion",
+       "name": "PIR",
+       "show_state": true,
+       "color": "amber"
+      }
+     ]
+    },
+    {
+     "type": "picture-entity",
+     "entity": "image.home_door_last_motion_image",
+     "name": "Last motion",
+     "show_state": false,
+     "show_name": false,
+     "fit_mode": "cover",
+     "grid_options": {
+      "columns": "full"
+     },
+     "tap_action": {
+      "action": "more-info"
+     },
+     "aspect_ratio": "16:9"
+    },
+    {
+     "type": "markdown",
+     "text_only": true,
+     "content": "{% set i = states.image.home_door_last_motion_image %}{% if i %}**Last motion** — {{ as_timestamp(i.last_changed) | timestamp_custom('%H:%M' if as_local(i.last_changed).date() == now().date() else '%-d %b, %H:%M') }} · {{ relative_time(i.last_changed) }} ago · {{ states('sensor.home_door_last_alarm_type_name') | replace(' Alarm', '') }}{% else %}No motion image yet.{% endif %}"
+    },
+    {
+     "type": "custom:button-card",
+     "template": "vg_action",
+     "entity": "camera.home_door",
+     "name": "Live view",
+     "icon": "mdi:cctv",
+     "tap_action": {
+      "action": "more-info"
+     },
+     "grid_options": {
+      "columns": "full",
+      "rows": 1
+     },
+     "variables": {
+      "solo": true
+     }
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "cards": [
+    {
+     "type": "heading",
+     "heading": "Cameras",
+     "icon": "mdi:cctv"
+    },
+    {
+     "type": "custom:auto-entities",
+     "card_param": "cards",
+     "show_empty": false,
+     "card": {
+      "type": "grid",
+      "columns": 1,
+      "square": false
+     },
+     "exclude": [
+      "camera.home_door"
+     ],
+     "filter": {
+      "template": "\n{%- set ex = config.get('exclude', []) -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.camera | sort(attribute='entity_id') -%}\n{%- if s.entity_id not in ex and area_id(s.entity_id) and not is_hidden_entity(s.entity_id) -%}\n{%- set dev = device_id(s.entity_id) -%}\n{%- set dn = (device_attr(dev, 'name_by_user') or device_attr(dev, 'name')) if dev else none -%}\n{%- set ns.l = ns.l + [{'type': 'picture-entity', 'entity': s.entity_id, 'name': dn or area_name(s.entity_id), 'camera_view': 'auto', 'show_state': false, 'fit_mode': 'cover', 'aspect_ratio': '16:9', 'tap_action': {'action': 'more-info'}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.l | sort(attribute='name') }}"
+     },
+     "grid_options": {
+      "columns": "full"
+     }
+    }
+   ],
+   "column_span": 1
+  },
+  {
+   "type": "grid",
    "column_span": 1,
    "cards": [
     {
@@ -202,116 +295,6 @@
      "gap": "0px"
     }
    ]
-  },
-  {
-   "type": "grid",
-   "cards": [
-    {
-     "type": "heading",
-     "heading": "Front door camera",
-     "icon": "mdi:cctv",
-     "badges": [
-      {
-       "type": "entity",
-       "entity": "sensor.home_door_battery",
-       "name": "Battery",
-       "show_state": true,
-       "color": "green"
-      },
-      {
-       "type": "entity",
-       "entity": "binary_sensor.home_door_motion",
-       "name": "PIR",
-       "show_state": true,
-       "color": "amber"
-      }
-     ]
-    },
-    {
-     "type": "picture-entity",
-     "entity": "image.home_door_last_motion_image",
-     "name": "Last motion",
-     "show_state": false,
-     "show_name": false,
-     "fit_mode": "cover",
-     "grid_options": {
-      "columns": "full"
-     },
-     "tap_action": {
-      "action": "more-info"
-     },
-     "aspect_ratio": "16:9"
-    },
-    {
-     "type": "markdown",
-     "text_only": true,
-     "content": "{% set i = states.image.home_door_last_motion_image %}{% if i %}**Last motion** — {{ as_timestamp(i.last_changed) | timestamp_custom('%H:%M' if as_local(i.last_changed).date() == now().date() else '%-d %b, %H:%M') }} · {{ relative_time(i.last_changed) }} ago · {{ states('sensor.home_door_last_alarm_type_name') | replace(' Alarm', '') }}{% else %}No motion image yet.{% endif %}"
-    },
-    {
-     "type": "custom:button-card",
-     "template": "vg_action",
-     "entity": "camera.home_door",
-     "name": "Live view",
-     "icon": "mdi:cctv",
-     "tap_action": {
-      "action": "more-info"
-     },
-     "grid_options": {
-      "columns": 12,
-      "rows": "auto"
-     }
-    }
-   ],
-   "background": {
-    "color": "blue-grey",
-    "opacity": 10
-   }
-  },
-  {
-   "type": "grid",
-   "cards": [
-    {
-     "type": "custom:expander-card",
-     "title-card-clickable": true,
-     "expanded": true,
-     "clear": true,
-     "padding": "0",
-     "child-padding": "0",
-     "expanded-gap": "8px",
-     "grid_options": {
-      "columns": "full"
-     },
-     "title-card": {
-      "type": "heading",
-      "heading": "Cameras",
-      "icon": "mdi:cctv"
-     },
-     "storage-id": "security-cameras",
-     "cards": [
-      {
-       "type": "custom:auto-entities",
-       "card": {
-        "type": "grid",
-        "columns": 2,
-        "square": false
-       },
-       "card_param": "cards",
-       "show_empty": false,
-       "exclude": [
-        "camera.home_door"
-       ],
-       "filter": {
-        "template": "\n{%- set ex = config.get('exclude', []) -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.camera | sort(attribute='entity_id') -%}\n{%- if s.entity_id not in ex and area_id(s.entity_id) and not is_hidden_entity(s.entity_id) -%}\n{%- set dev = device_id(s.entity_id) -%}\n{%- set dn = (device_attr(dev, 'name_by_user') or device_attr(dev, 'name')) if dev else none -%}\n{%- set ns.l = ns.l + [{'type': 'picture-entity', 'entity': s.entity_id, 'name': dn or area_name(s.entity_id), 'camera_view': 'auto', 'show_state': false, 'fit_mode': 'contain', 'aspect_ratio': '16:9', 'tap_action': {'action': 'more-info'}}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.l | sort(attribute='name') }}"
-       },
-       "grid_options": {
-        "columns": "full"
-       }
-      }
-     ],
-     "expander-card-display": "grid",
-     "gap": "0px"
-    }
-   ]
   }
  ],
  "visible": [
@@ -322,5 +305,6 @@
    "user": "dc0e9b3ce0814ca78dffa7cd73dee180"
   }
  ],
- "dense_section_placement": true
+ "dense_section_placement": true,
+ "theme": "House"
 }

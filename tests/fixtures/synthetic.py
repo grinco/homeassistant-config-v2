@@ -162,6 +162,7 @@ def build_house():
     h.entity("sensor.weather_ahead", "Weather ahead", "partlycloudy", {"scene": "cloudy"}, platform="template")
     h.entity("alarm_control_panel.home", "Alarm", "disarmed",
              {"code_arm_required": False, "supported_features": 63}, platform="alarm_ci")
+    h.entity("lock.lock_ultra_max_7b06", "Front door", "locked", platform="lock_ci")
     h.entity("binary_sensor.lighting_night", "Lighting night", "off", platform="template")
     h.entity("binary_sensor.any_safety_alarm", "Any safety alarm", "off", platform="template",
              device_class="safety")
@@ -221,7 +222,8 @@ def dashboard():
     for sec in home.get("sections") or []:
         for c in walk(sec.get("cards") or []):  # the floor generators sit inside an expander-card
             if "rooms" in c and "floor" in c:
-                c["rooms"] = {a: dict({"icon": icon, "name": name, "page": page},
+                look = {k: v for o in c["rooms"].values() if o.get("size") for k, v in o.items() if k in ("size", "lamp")}
+                c["rooms"] = {a: dict({"icon": icon, "name": name, "page": page}, **look,
                                       **({"special": "kitchen"} if a == "kitchen" else {}))
                               for a, (name, floor, icon, page) in ROOMS.items() if floor == c.get("floor")}
 
@@ -272,7 +274,8 @@ def main():
         "lovelace.lovelace": store("lovelace.lovelace", {"config": dashboard()}),
         "lovelace_resources": store("lovelace_resources", {"items": [
             {"id": _id("res", c["dir"]), "type": "module",
-             "url": "/hacsfiles/%s/%s" % (c["dir"], c["file"])} for c in cards]}),
+             "url": "/hacsfiles/%s/%s" % (c["dir"], c["file"])} for c in cards] + [
+            {"id": _id("res", "house-cards"), "type": "module", "url": "/local/house/house-cards.js"}]}),
     }
     for name, doc in docs.items():
         with io.open(os.path.join(st, name), "w", encoding="utf-8") as fh:

@@ -109,7 +109,15 @@ def prepare(cfg):
 
     # Card resources: where HACS would serve them, from files checked against cards.json.
     res = _load("lovelace_resources")
+    house = os.path.join(REPO, "lovelace-dashboards")
     for item in res["data"]["items"]:
+        if item["url"] == "/local/house/house-cards.js":   # the repo's own cards, with their font
+            www = os.path.join(cfg, "www", "house")
+            os.makedirs(www, exist_ok=True)
+            shutil.copy(os.path.join(house, "house-cards.js"), www)
+            for f in ("figtree.woff2", "figtree-ext.woff2"):
+                shutil.copy(os.path.join(house, "fonts", f), www)
+            continue
         m = HACS_RE.match(item["url"])
         if not m or (m.group(1), m.group(2)) not in pinned:
             raise SystemExit("REFUSING: resource %s has no pinned, checksummed entry in cards.json"
@@ -120,6 +128,8 @@ def prepare(cfg):
         _fetch(c["url"], c["sha256"], os.path.join(cfg, "www", "community", c["dir"], c["file"]))
     for t in pins.get("themes", []):
         _fetch(t["url"], t["sha256"], os.path.join(cfg, "themes", t["file"]))
+    os.makedirs(os.path.join(cfg, "themes"), exist_ok=True)
+    shutil.copy(os.path.join(house, "house-theme.yaml"), os.path.join(cfg, "themes", "house.yaml"))
 
     # The household dashboard is a registered dashboard at /lovelace, not the built-in
     # default (which in 2026.x is Home Assistant's own overview). Only it is registered.
