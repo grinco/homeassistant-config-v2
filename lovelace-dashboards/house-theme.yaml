@@ -1,6 +1,6 @@
 # Theme for the main dashboard's views (`theme: House` on each view). Installed as
 # /config/themes/house/house.yaml. It holds only what differs from the default theme, so
-# the app's own chrome, dialogs and the bottom bar stay Material You.
+# the app's own chrome, dialogs and the bottom bar are recoloured by house-app.css.
 # Light or dark follows the phone. The house-* names are read by the button-card templates
 # and by house-cards.js.
 House:

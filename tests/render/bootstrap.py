@@ -115,6 +115,7 @@ def prepare(cfg):
             www = os.path.join(cfg, "www", "house")
             os.makedirs(www, exist_ok=True)
             shutil.copy(os.path.join(house, "house-cards.js"), www)
+            shutil.copy(os.path.join(house, "house-app.css"), www)
             for f in ("figtree.woff2", "figtree-ext.woff2"):
                 shutil.copy(os.path.join(house, "fonts", f), www)
             continue

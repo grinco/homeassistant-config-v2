@@ -132,6 +132,7 @@ def state_for(e):
 EXTRA = [
     # Material You reads its seed from a helper; the live seed is the operator's brand blue.
     ("input_text.material_you_base_color", "#1C7ED6", {"friendly_name": "Material You base color"}),
+    ("input_text.material_you_css_file", "/local/house/house-app.css", {"friendly_name": "Material You CSS file"}),
 ]
 
 

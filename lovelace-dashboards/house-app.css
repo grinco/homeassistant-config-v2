@@ -1,0 +1,54 @@
+/* The House colours for everything around the dashboards: Settings, sidebar, dialogs, bottom bar.
+   Material You Utilities loads it from input_text.material_you_css_file. It only recolours: the
+   theme stays Material You, because its bottom bar works under no other theme name.
+   Values follow house-theme.yaml. Installed as /config/www/house/house-app.css. */
+:host, html, body {
+  --md-sys-color-surface-light: #d9e2e5 !important;
+  --md-sys-color-surface-dim-light: #b9c5ca !important;
+  --md-sys-color-surface-bright-light: #eef2f3 !important;
+  --md-sys-color-surface-variant-light: #ccd6da !important;
+  --md-sys-color-surface-container-lowest-light: #f4f7f8 !important;
+  --md-sys-color-surface-container-low-light: #dde4e7 !important;
+  --md-sys-color-surface-container-light: #c6d1d5 !important;
+  --md-sys-color-surface-container-high-light: #e4eaec !important;
+  --md-sys-color-surface-container-highest-light: #cbd5d9 !important;
+  --md-sys-color-on-surface-light: #1a2429 !important;
+  --md-sys-color-on-surface-variant-light: #46555c !important;
+  --md-sys-color-inverse-surface-light: #2b353a !important;
+  --md-sys-color-inverse-on-surface-light: #edf2f3 !important;
+  --md-sys-color-outline-light: #64737a !important;
+  --md-sys-color-outline-variant-light: #b3bfc4 !important;
+  --md-sys-color-primary-light: #155fa6 !important;
+  --md-sys-color-on-primary-light: #ffffff !important;
+  --md-sys-color-secondary-light: #46555c !important;
+  --md-sys-color-on-secondary-light: #ffffff !important;
+  --md-sys-color-secondary-container-light: #f1f5f6 !important;
+  --md-sys-color-on-secondary-container-light: #1a2429 !important;
+
+  --md-sys-color-surface-dark: #2b383d !important;
+  --md-sys-color-surface-dim-dark: #172126 !important;
+  --md-sys-color-surface-bright-dark: #45535a !important;
+  --md-sys-color-surface-variant-dark: #3a474d !important;
+  --md-sys-color-surface-container-lowest-dark: #10181c !important;
+  --md-sys-color-surface-container-low-dark: #2b353a !important;
+  --md-sys-color-surface-container-dark: #172126 !important;
+  --md-sys-color-surface-container-high-dark: #303b41 !important;
+  --md-sys-color-surface-container-highest-dark: #3a474d !important;
+  --md-sys-color-on-surface-dark: #edf2f3 !important;
+  --md-sys-color-on-surface-variant-dark: #a9b8be !important;
+  --md-sys-color-inverse-surface-dark: #edf2f3 !important;
+  --md-sys-color-inverse-on-surface-dark: #1a2429 !important;
+  --md-sys-color-outline-dark: #84949b !important;
+  --md-sys-color-outline-variant-dark: #45535a !important;
+  --md-sys-color-primary-dark: #7db8ee !important;
+  --md-sys-color-on-primary-dark: #0b2c49 !important;
+  --md-sys-color-secondary-dark: #a9b8be !important;
+  --md-sys-color-on-secondary-dark: #172126 !important;
+  --md-sys-color-secondary-container-dark: #45535a !important;
+  --md-sys-color-on-secondary-container-dark: #edf2f3 !important;
+
+  --font-family: Figtree, Roboto, Noto, sans-serif !important;
+  --ha-card-border-radius: 14px !important;
+  --ha-config-card-border-radius: 14px !important;
+  --ha-card-box-shadow: none !important;
+}
