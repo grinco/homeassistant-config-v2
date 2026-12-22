@@ -1613,7 +1613,7 @@ def main():
                 for i, c in enumerate(sec_cards(sec)):
                     cv = c.get("visibility")
                     # A heading that only shows on wide screens hides no alarm (2026-12-22).
-                    if not cv or c.get("type") == "heading":
+                    if not cv or (c.get("type") == "heading" and all(x.get("condition") == "screen" for x in cv)):
                         continue
                     if len(cv) != 1 or cv[0] not in branches:
                         ungated.append("card %d (%s) is shown on %s, which the section gate lacks"

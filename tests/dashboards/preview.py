@@ -1,10 +1,11 @@
 """Render a CANDIDATE dashboard against the live house, without writing anything to it.
 
-usage: preview.py <storage dir> <out prefix> <path>[@width][+dark] ...
+usage: preview.py <storage dir> <out prefix> <path>[@width[xheight]][+dark] ...
+       /echo-office/office@960x480 draws lovelace.echo_office on a screen of that size
 
 The browser logs in as the guest user (as render.py does) and talks to the live Home
 Assistant, but these answers are swapped on their way to the page: the dashboard config
-(from <storage dir>/lovelace.lovelace), the theme in lovelace-dashboards/house-theme.yaml
+(from the <storage dir>/lovelace.* the path names), the theme in lovelace-dashboards/house-theme.yaml
 and the resource
 list, so the cards in lovelace-dashboards/house-cards.js load the way Home Assistant loads them. Live states, draft design.
 
@@ -13,6 +14,7 @@ whether each one loaded instead. The house's cameras look at people.
 """
 import json
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -24,6 +26,9 @@ SRC = os.path.join(HERE, os.pardir, os.pardir, "lovelace-dashboards")
 HA = os.environ.get("HA_URL", "http://localhost:8123")
 TOKEN = os.environ.get("HA_TOKEN") or open(os.path.expanduser("~/guest.key")).read().strip()
 SETTLE = float(os.environ.get("PREVIEW_SETTLE", "10"))
+
+# Commands that change something. Refused here, so "writes nothing" does not rest on the cards.
+WRITES = re.compile(r"^(call_service|fire_event|execute_script)$|/(save|create|update|delete|remove|set\w*|reorder|import)$|^assist_pipeline/run$")
 
 PROBE = """
 () => {
@@ -54,10 +59,12 @@ def shoot(job):
     dark = spec.endswith("+dark")
     spec = spec[:-5] if dark else spec
     path, _, w = spec.partition("@")
-    width = int(w or 390)
-    cfg = json.load(open(os.path.join(storage, "lovelace.lovelace"), encoding="utf-8"))["data"]["config"]
+    w, _, h = w.partition("x")
+    width, height = int(w or 390), int(h or 844)
+    board = path.strip("/").split("/")[0]
+    cfg = json.load(open(os.path.join(storage, "lovelace." + board.replace("-", "_")), encoding="utf-8"))["data"]["config"]
     theme = yaml.safe_load(open(os.path.join(SRC, "house-theme.yaml"), encoding="utf-8"))
-    asked = {}
+    asked, blocked = {}, []
 
     def route(ws):
         server = ws.connect_to_server()
@@ -68,13 +75,18 @@ def shoot(job):
             except ValueError:
                 return server.send(msg)
             for m in data if isinstance(data, list) else [data]:
-                if m.get("type") == "lovelace/config" and m.get("url_path") in (None, "lovelace"):
+                if WRITES.search(m.get("type", "")):       # a draft card must not touch the house
+                    ws.send(json.dumps({"id": m["id"], "type": "result", "success": False,
+                                        "error": {"code": "preview", "message": "preview writes nothing"}}))
+                    blocked.append(m["type"])
+                    continue
+                if m.get("type") == "lovelace/config" and (m.get("url_path") or "lovelace") == board:
                     asked[m["id"]] = "config"
                 elif m.get("type") == "frontend/get_themes":
                     asked[m["id"]] = "themes"
                 elif m.get("type") == "lovelace/resources":
                     asked[m["id"]] = "resources"
-            server.send(msg)
+                server.send(json.dumps(m))
 
         def down(msg):
             try:
@@ -100,7 +112,7 @@ def shoot(job):
     name = "%s%s-%d%s.png" % (prefix, path.strip("/").replace("/", "-"), width, "-dark" if dark else "")
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--no-sandbox"])
-        ctx = b.new_context(viewport={"width": width, "height": 844}, device_scale_factor=1,
+        ctx = b.new_context(viewport={"width": width, "height": height}, device_scale_factor=1,
                             color_scheme="dark" if dark else "light")
         ctx.add_init_script("""
             localStorage.setItem('hassTokens', JSON.stringify({access_token: %s, token_type: 'Bearer',
@@ -119,12 +131,12 @@ def shoot(job):
         page.goto(HA + path, wait_until="domcontentloaded")
         page.wait_for_timeout((SETTLE + 4) * 1000)   # not time.sleep: it would stall the socket handlers
         probe = page.evaluate(PROBE)
-        page.set_viewport_size({"width": width, "height": max(844, probe["height"])})   # the backdrop is fixed to the screen
+        page.set_viewport_size({"width": width, "height": max(height, probe["height"])})   # the backdrop is fixed to the screen
         page.wait_for_timeout(1500)
         page.evaluate(PROBE)
         page.screenshot(path=name, full_page=True, animations="disabled", timeout=60000)
         b.close()
-    return name, probe, logs
+    return name, probe, logs + ["blocked: " + t for t in blocked]
 
 
 def main():

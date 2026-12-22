@@ -63,6 +63,16 @@ def main():
         light("L('on', 128)", 60, 105)
         case("a slide sets brightness once, on release, and does not also toggle", calls(),
              [["light.turn_on", {"brightness_pct": 75}, "light.a"]])
+        light("L('off')", 120, 40)
+        case("a slide to the left on a dark light does not turn it on", calls(), [])
+        light("L('off')", 60, 105)
+        case("... a slide to the right does, at that brightness", calls(), [["light.turn_on", {"brightness_pct": 25}, "light.a"]])
+        pg.evaluate("mk('house-light', {entity:'light.a'}, {'light.a': L('on', 51)}); el.shadowRoot.querySelector('button').focus()")
+        for _ in range(6):
+            pg.keyboard.down("ArrowRight")     # held: the keyboard repeats
+        pg.keyboard.up("ArrowRight")
+        pg.wait_for_timeout(500)
+        case("a held arrow key sends one final brightness, not one per repeat", calls(), [["light.turn_on", {"brightness_pct": 80}, "light.a"]])
         light("L('on', 128)", 100, 104, 90)
         case("a vertical move is a scroll: nothing is switched", calls(), [])
         light("L('on', 255, ['onoff'])", 60, 120)
@@ -77,6 +87,10 @@ def main():
         case("a refused command falls back to the real state", text(".s"), "Off")
         pg.evaluate("window.fail = false")
 
+        pg.evaluate("mk('house-light', {entity:'light.a', size:'big'}, {'light.a': L('on', 128)})")
+        case("a big light is a tile, its name under its icon", pg.evaluate("""() => {
+          const r = (s) => el.shadowRoot.querySelector(s).getBoundingClientRect();
+          return [r('button').height, r('.n').top >= r('.icon').bottom, r('.fill').width]; }"""), [120, True, 90])
         pg.evaluate("mk('house-climate', %s, %s)" % (CL, CS % "heating"))
         case("a heating room says so, with its humidity", text(".s"), "Heating, 41%")
         case("the ring shows the room, not the target", text(".ring"), "20.4")
@@ -91,6 +105,11 @@ def main():
         pg.evaluate("mk('house-climate', %s, %s); set('input_number.t', N('unavailable')); el.shadowRoot.querySelector('.up').click()" % (CL, CS % "idle"))
         pg.wait_for_timeout(900)
         case("an unavailable target sends nothing", calls(), [])
+        thrown = []
+        pg.on("pageerror", lambda e: thrown.append(str(e)))
+        pg.evaluate("mk('house-climate', %s, %s); el.shadowRoot.querySelector('.up').click(); set('input_number.t', undefined); el.shadowRoot.querySelector('.up').click()" % (CL, CS % "idle"))
+        pg.wait_for_timeout(900)
+        case("a target removed between two taps does not break the row", thrown, [])
         pg.evaluate("mk('house-climate', %s, %s); el.shadowRoot.querySelector('.up').click(); el.remove()" % (CL, CS % "idle"))
         pg.wait_for_timeout(900)
         case("leaving the page right after a tap still sends it", calls(), [["input_number.set_value", {"value": 21.5}, "input_number.t"]])

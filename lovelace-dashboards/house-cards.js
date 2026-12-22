@@ -2,6 +2,7 @@
 // house-tabs   one tab per floor on a phone, all floors side by side when there is width.
 //              Which tab is open is remembered by the browser, never shared with other phones.
 // house-light  a light as one button: tap toggles, slide sets the brightness, hold opens details.
+//              `size: big` is the same thing as a room-sized tile.
 // house-climate  a room in one row: its temperature in a ring, its target with - and +, one switch.
 // house-bars   who is using power now, largest first.
 (() => {
@@ -97,6 +98,9 @@
         .on .s{color:var(--house-on-mut)}
         .on .icon{background:var(--house-lamp-bg);color:var(--house-lamp)}
         .gone{opacity:.55}
+        .big{height:120px;padding:10px 12px 11px;flex-direction:column;align-items:flex-start;justify-content:space-between}
+        .big .icon{width:46px;height:46px}.big ha-state-icon,.big ha-icon{--mdc-icon-size:26px}
+        .big .text{flex:none;max-width:100%}.big .n{font-size:16px}
         </style><button><span class="fill"></span><span class="icon"></span><span class="text"><div class="n"></div><div class="s"></div></span></button>`;
       this._btn = this.shadowRoot.querySelector('button');
       this._wire();
@@ -129,7 +133,7 @@
       const q = (c) => this.shadowRoot.querySelector(c);
       const name = this._config.name || (s && (this._hass.formatEntityName ? this._hass.formatEntityName(s, [{ type: 'entity' }]) : '') || (s && s.attributes.friendly_name)) || this._config.entity;
       const word = gone ? 'Not responding' : on ? (this._dims ? pct + '%' : 'On') : 'Off';
-      this._btn.className = (on ? 'on' : '') + (gone ? ' gone' : '');
+      this._btn.className = (on ? 'on' : '') + (gone ? ' gone' : '') + (this._config.size === 'big' ? ' big' : '');
       q('.fill').style.width = on && this._dims ? pct + '%' : 0;
       q('.n').textContent = name;
       q('.s').textContent = word;
@@ -160,13 +164,14 @@
           if (Math.abs(dy) >= Math.abs(dx) || !this._dims) { start = null; held = true; return; }  // a scroll, not a slide
           b.setPointerCapture(ev.pointerId);
         }
-        this._drag = Math.max(1, Math.min(100, Math.round(start.pct + (dx / b.clientWidth) * 100)));
+        // 0 only for a dark light slid to the left: nothing to dim, so it stays dark.
+        this._drag = Math.max(start.pct ? 1 : 0, Math.min(100, Math.round(start.pct + (dx / b.clientWidth) * 100)));
         this._render();
       });
       b.addEventListener('pointerup', () => {
         const to = this._drag;
         end();
-        if (to != null) { held = true; this._ask(to, 'turn_on', { brightness_pct: to }); }
+        if (to != null) { held = true; if (to) this._ask(to, 'turn_on', { brightness_pct: to }); else this._render(); }
       });
       b.addEventListener('pointercancel', () => { end(); this._render(); });
       b.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -178,11 +183,14 @@
         if (!step || !this._dims) return;
         ev.preventDefault();
         const to = Math.max(1, Math.min(100, (this._want != null ? this._want : this._pct) + step));
-        this._ask(to, 'turn_on', { brightness_pct: to });
+        this._settle();
+        this._want = to;
+        this._render();
+        this._timer = setTimeout(() => this._ask(to, 'turn_on', { brightness_pct: to }), 250);  // a held key repeats
       });
     }
-    getCardSize() { return 1; }
-    getGridOptions() { return { columns: 6, rows: 1 }; }
+    getCardSize() { return this._config.size === 'big' ? 2 : 1; }
+    getGridOptions() { return { columns: 6, rows: this._config.size === 'big' ? 2 : 1 }; }
   }
 
   class HouseClimate extends HTMLElement {
@@ -236,7 +244,7 @@
     }
     _step(dir) {
       const s = this._hass.states[this._config.entity], now = this._want != null ? this._want : num(s);
-      if (now == null) return;
+      if (now == null || !s) return;
       const a = s.attributes, step = a.step || 0.5;
       this._want = Math.min(a.max ?? 30, Math.max(a.min ?? 5, Math.round((now + dir * step) * 100) / 100));
       clearTimeout(this._timer);

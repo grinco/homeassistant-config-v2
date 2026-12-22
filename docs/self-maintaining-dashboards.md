@@ -313,7 +313,7 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     `#view` rule outranks it: `padding-top: var(--kiosk-header-height, <header height>)
     !important`. The hidden toolbar therefore left a 56 px gap. The fix is an inline module
     resource, and unlike the WallPanel settings it is **global**: it loads on every page of
-    every dashboard. It sets `--kiosk-header-height: 0px` on `document.documentElement` while
+    every dashboard. It sets `--kiosk-header-height: 10px` (0 until 2026-12-22, which cut the pills off) on `document.documentElement` while
     the path starts with `/echo-`, and removes it everywhere else. The check re-runs on each
     navigation. Every dashboard not named `echo-…` keeps its header. The module is the one
     `data:` URI entry under Settings → Dashboards → Resources; remove it there. Its whole
@@ -572,6 +572,10 @@ never folded away and never behind a condition. The household looks at them many
 with a safe scroll, or a target with minus and plus that sends one call after the last tap.
 `tests/dashboards/housecards.py` drives them in a browser.
 
+**The Echo wall screen** (`echo-office`, 960 x 480) uses the same theme and cards: `house-light`,
+with `size: big` for the four lamps, and one `house-climate` row for the target in effect (day or
+night by `binary_sensor.lighting_night`). Draw it with `preview.py ... /echo-office/office@960x480`.
+
 **card-mod race.** card-mod styles only cards created after it has loaded. Measured on Home: the
 weather card came up without its picture on 3 of 5 cold loads. `house-cards.js` asks such cards to
 redraw once card-mod is there: 12 of 12 afterwards.
@@ -587,6 +591,6 @@ Register `/local/house/house-cards.js?v=<first 8 of its sha256>` as a module res
 `v` with every edit, or phones keep the old file for a month.
 
 **Before shipping a change**, `tests/dashboards/preview.py <storage dir> <out prefix> /lovelace/home@390`
-draws a candidate dashboard against live states without writing anything to Home Assistant.
+draws a candidate dashboard against live states. It refuses every command that would change something.
 
 Figtree is by Erik Kennedy, under the SIL Open Font License 1.1.

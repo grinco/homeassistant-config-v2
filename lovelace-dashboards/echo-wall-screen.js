@@ -1,7 +1,8 @@
 // Echo Show wall screens (/echo-* dashboards only). Three jobs:
 // 1. Toolbar space: WallPanel hides the toolbar, but HA 2026.12's own #view rule
 //    (padding-top: var(--kiosk-header-height, header height) !important) outranks WallPanel's
-//    padding reset. Zero that variable on /echo-* paths.
+//    padding reset. Set that variable to 10px on /echo-* paths: at 0 the
+//    row of pills was cut off by the top of the screen.
 // 2. Voice ring: a border ring around the screen while the Echo's assist satellite is
 //    listening (pulsing), processing (sweeping) or responding (steady), as stock Alexa does.
 //    While the ring shows, WallPanel's screensaver is stopped and its idle timer held, for at
@@ -23,7 +24,7 @@ const onEcho = () => location.pathname.startsWith(ECHO_PREFIX);
 
 const applyEchoPadding = () => {
   const root = document.documentElement.style;
-  if (onEcho()) root.setProperty("--kiosk-header-height", "0px");
+  if (onEcho()) root.setProperty("--kiosk-header-height", "10px");
   else root.removeProperty("--kiosk-header-height");
 };
 applyEchoPadding();
