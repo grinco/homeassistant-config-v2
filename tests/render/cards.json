@@ -44,12 +44,6 @@
    "sha256": "1d0ff89b3e095eab6954d194d5996e656847173278ee8b53ad5035ff1f8b77d0"
   },
   {
-   "dir": "material-you-utilities",
-   "file": "material-you-utilities.min.js",
-   "url": "https://raw.githubusercontent.com/Nerwyn/material-you-utilities/2.1.27/dist/material-you-utilities.min.js",
-   "sha256": "c83cf6e2163169e9fe8502147a4c89913b6c99d460e67d3934f5c4aa2863fd5e"
-  },
-  {
    "dir": "mini-graph-card",
    "file": "mini-graph-card-bundle.js",
    "url": "https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js",
@@ -84,13 +78,6 @@
    "file": "vacuum-card.js",
    "url": "https://github.com/denysdovhan/vacuum-card/releases/download/v2.12.0/vacuum-card.js",
    "sha256": "a1317490b90abda4863919c25a5ec04963030608f739dce177b36c90966062ea"
-  }
- ],
- "themes": [
-  {
-   "file": "material_you.yaml",
-   "url": "https://raw.githubusercontent.com/Nerwyn/material-you-theme/5.0.15/themes/material_you.yaml",
-   "sha256": "092b9239757bd3c606be297e39c0e5769c177a2888267a1a4db6f4fec243a08b"
   }
  ]
 }

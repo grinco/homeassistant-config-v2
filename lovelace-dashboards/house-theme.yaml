@@ -1,6 +1,7 @@
-# Theme for the main dashboard's views (`theme: House` on each view). Installed as
-# /config/themes/house/house.yaml. It holds only what differs from the default theme, so
-# the app's own chrome, dialogs and the bottom bar stay Material You.
+# The app's theme: the default for everybody, Settings, sidebar and dialogs included. Every
+# dashboard view also names it (`theme: House`), so a phone that picked another theme in its
+# profile still gets the right dashboards. Installed as /config/themes/house/house.yaml.
+# It holds only what differs from Home Assistant's own theme.
 # Light or dark follows the phone. The house-* names are read by the button-card templates
 # and by house-cards.js.
 House:
@@ -11,6 +12,7 @@ House:
   ha-card-border-width: 0px
   ha-card-box-shadow: none
   ha-heading-card-title-font-size: 20px
+  ha-config-card-border-radius: 14px
   ha-view-sections-row-gap: 16px
   ha-heading-card-title-font-weight: '600'
   house-green: '#35b37e'
@@ -29,6 +31,25 @@ House:
       card-background-color: '#dde4e7'
       secondary-background-color: 'rgba(26, 36, 41, .08)'
       divider-color: 'rgba(26, 36, 41, .16)'
+      primary-color: '#155fa6'
+      accent-color: '#155fa6'
+      text-primary-color: '#ffffff'
+      app-header-background-color: '#d9e2e5'
+      app-header-text-color: '#1a2429'
+      app-header-edit-background-color: '#c6d1d5'
+      app-header-edit-text-color: '#1a2429'
+      app-header-border-bottom: none
+      sidebar-background-color: '#c6d1d5'
+      sidebar-text-color: '#1a2429'
+      sidebar-icon-color: '#46555c'
+      sidebar-menu-button-text-color: '#1a2429'
+      sidebar-selected-text-color: '#155fa6'
+      sidebar-selected-icon-color: '#155fa6'
+      ha-dialog-surface-background: '#e4eaec'
+      ha-color-form-background: '#cbd5d9'
+      input-fill-color: '#cbd5d9'
+      input-ink-color: '#1a2429'
+      input-label-ink-color: '#46555c'
       house-on: '#ffffff'
       house-on-ink: '#1a2429'
       house-on-mut: '#46555c'
@@ -44,6 +65,25 @@ House:
       card-background-color: '#2b353a'
       secondary-background-color: 'rgba(0, 0, 0, .24)'
       divider-color: 'rgba(255, 255, 255, .18)'
+      primary-color: '#7db8ee'
+      accent-color: '#7db8ee'
+      text-primary-color: '#0b2c49'
+      app-header-background-color: '#2b383d'
+      app-header-text-color: '#edf2f3'
+      app-header-edit-background-color: '#172126'
+      app-header-edit-text-color: '#edf2f3'
+      app-header-border-bottom: none
+      sidebar-background-color: '#172126'
+      sidebar-text-color: '#edf2f3'
+      sidebar-icon-color: '#a9b8be'
+      sidebar-menu-button-text-color: '#edf2f3'
+      sidebar-selected-text-color: '#7db8ee'
+      sidebar-selected-icon-color: '#7db8ee'
+      ha-dialog-surface-background: '#303b41'
+      ha-color-form-background: '#3a474d'
+      input-fill-color: '#3a474d'
+      input-ink-color: '#edf2f3'
+      input-label-ink-color: '#a9b8be'
       house-on: '#eff2f2'
       house-on-ink: '#1a2429'
       house-on-mut: '#46555c'

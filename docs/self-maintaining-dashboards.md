@@ -458,28 +458,13 @@ silently**. The labelled-extras block on every room page used a list from its cr
 did not. Labelled entities also bypass the `entity_category` exclusion (the label is the opt-in),
 which is why Tuya's config-category *Clean now* button and *Auto clean* switch now show.
 
-## Theme: Material You (2026-09-25)
+## Theme (2026-12-22)
 
-The layout is unchanged; only the look is. HACS installs *Material You Theme* and *Material You
-Utilities* (loaded through `frontend.extra_module_url`). The theme is the default for light
-and dark. The palette is generated in the browser from a seed colour, so every card that uses
-theme variables follows it without an edit.
+`House` (`lovelace-dashboards/house-theme.yaml`) is the default theme, light and dark, for the
+whole app: dashboards, Settings, sidebar and dialogs. It replaced Material You, whose script and
+settings panel are gone; with them went the bottom navigation bar, so the tabs are Home
+Assistant's own, at the top.
 
-- Settings are helpers named `<domain>.material_you_<setting>` (house-wide; a per-user suffix
-  overrides): `input_text.material_you_base_color` = `#1C7ED6` (EaseIT Blue, brand manual v1.2;
-  until 2026-10-12 it was the warm amber `#D08A2E`), `input_select.material_you_spec` = `2025`.
-  The seed drives the whole palette, light and dark, so it is the only brand colour the theme
-  accepts. What it does NOT accept: Paper `#F6F4EF` / Navy `#101826` as exact surfaces (Material
-  You derives surfaces from the seed, so they come out faintly blue), and Space Grotesk / Manrope
-  (the theme sets its own font stack). Signal Green is deliberately not used as a fill. The amber of
-  a lit room and the orange/blue of heating and cooling are functional colours the cards hard-code;
-  they are not part of the brand palette and stay.
-- **Keep the spec at 2025.** With `2021`, utilities 2.1.25/2.1.26 threw
-  `RangeError: Maximum call stack size exceeded` in `toneDeltaPair` and silently fell back to
-  the stock blue palette. There was no visible error, only the wrong colours.
-- The theme turns the view tabs into a bottom navigation bar. Full-page renders show it
-  floating mid-page because it is `position: fixed`. That comes from the screenshot, not a
-  layout bug.
 - One device often has an entity from each of several integrations (Android TV Remote, Cast,
   Music Assistant, Denon). Keep the one with real controls on the room page and label the
   others `not_on_room_pages`.
@@ -554,8 +539,8 @@ generates the cards (area and label registries, `auto-entities`) did not change.
 rest, and every action, are small round-icon buttons. A lit room is the brightest thing on the
 page. Colours, font and radius come from the `House` theme (light by day, dark with the device),
 set per view, on every view (the admin dashboard's too) except `home-classic`, which stays as the
-rollback (lint C55). The
-default theme stays Material You, so the bottom navigation and the subview header keep its colour.
+rollback (lint C55). House is also
+the app's default theme, so Settings and the sidebar match (see Theme above).
 No floor plan and no 3D house: the operator ruled both out as impractical.
 
 **Home** fits about one phone screen: one sentence (lights on, who is home), weather, what needs
