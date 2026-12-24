@@ -8,6 +8,33 @@ A daily line, "the house used X kWh, the AC was Y % of it", and an anomaly flag,
 9 h today against about 3 h typical". Read-only, on the meters the house already has. Any
 anomaly threshold measured from history first, not guessed.
 
+## The house meter is dead (since 2026-12-22)
+
+The rewiring on 2026-12-22 killed the Shelly; its last reading is from 14:46. Until a new one is in,
+the Energy dashboard's grid is again **the sum of the metered devices**, as it was before 2026-12-16
+(*A made-up grid*, below):
+
+- `sensor.metered_grid_import` counts again: the same trigger template and `metered_total` macro, with
+  their tests back in `tests/energy/`. Both grid sources stay on the dashboard; the Shelly's holds
+  16-22 December.
+- The devices are flat again: *Whole house* is off the device list. Without statistics of its own it
+  would leave everything under it as negative untracked use. A flat list is right for the Shelly's
+  days too: the dashboard draws untracked as grid less devices.
+- **Backfilled from 2026-12-22 15:00** with `recorder/import_statistics`, each hour the sum of the
+  device meters' own hourly changes. It is a **lower bound**: the oven, the hob and unmetered lights
+  and outlets are in no device meter, so these days read lower than the Shelly's.
+- The digest still reads the Shelly, so the house day is -1 (no reading) and the briefing falls back
+  to the metered devices.
+
+`tests/climate/wiring.py` (`grid_problems`) holds that exactly one grid source counts at a time. **When
+the new meter is in**: make it the grid, freeze `sensor.metered_grid_import` at its reading then (and
+set `FROZEN_GRID_KWH`), put *Whole house* back on top of the devices, and point the digest's
+`house_id` at it. Until the freeze the devices are in the grid twice.
+
+**A false 222.54 kWh on 2026-12-21 is out.** When the five AC meters went back to the vendor counters
+(#180), the recorder took each counter's lifetime reading at 18:45 as an hour's use.
+`recorder/adjust_sum_statistics` took off exactly those readings; the day now shows 1.72 kWh for the ACs.
+
 ## The whole-house meter (2026-12-16)
 
 A Shelly Pro 3EM in the distribution box (in HA, "Distribution Box" in the corridor) now meters all
@@ -34,7 +61,8 @@ The 0.15 kWh booked as returned stays in the meter's counter, harmlessly, becaus
   literal, the last reading at the cutover (14:00 on 2026-12-16, the Shelly's first whole hour). It
   can never rise again. Still counting, it would add the device meters on top of a house meter
   that already holds them. `tests/climate/wiring.py` checks both: the two grid sources, and a
-  frozen sensor with no trigger. The `metered_total` macro and its tests went with the triggers.
+  frozen sensor with no trigger. The `metered_total` macro and its tests went with the triggers
+  (and came back on 2026-12-24, above).
 - **Untracked use is now real**: the house meter less the device meters is the oven, the hob, the
   unmetered lights and outlets.
 - **The digest also reads the house day**, into `input_number.energy_yesterday_house`, from the
@@ -213,7 +241,7 @@ adds only what it rose by:
 | below a tenth of last (a counter reset) | the reading | the reading |
 | otherwise lower (a group meter losing a member) | 0 | unchanged, so the recovery is not counted twice |
 
-Tests (retired with the macro on 2026-12-16, in git history): `tests/energy/run.py` (19 cases
+Tests (back with the macro since 2026-12-24): `tests/energy/run.py` (19 cases
 against the deployed macro, both sides of the tenth), `tests/energy/mutate.py` (10 mutations). Until then `tests/climate/wiring.py` also held the template's meter list to the
 dashboard's device list.
 
