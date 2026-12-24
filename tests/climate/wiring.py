@@ -254,6 +254,9 @@ PHASE_METERS = tuple("sensor.shellypro3em_5c013b05ab44_phase_%s_energy" % p for 
 # The made-up grid's reading at the cutover, 2026-12-16 14:00 (review 2026-12-16 F1): any other
 # literal means someone re-based it, which would book a jump on the dashboard.
 FROZEN_GRID_KWH = "411.4265"
+# The one right call while it counts: its own total and last readings, or every trigger starts from 0.
+GRID_STEP = ("metered_step(this.state, this.attributes.get('last'), "
+             "trigger.entity_id, trigger.to_state.state)")
 
 
 HOUSE_DAY = "input_number.energy_yesterday_house"
@@ -453,9 +456,10 @@ def grid_problems(prefs, conf, house_state):
     if any(HOUSE_METER in (d["stat_consumption"], d.get("included_in_stat")) for d in devices):
         problems.append("%s is still in the Energy dashboard's device tree: it has no statistics, "
                         "so its children turn into negative untracked use" % HOUSE_METER)
-    body = str(sensor.get("state") or "") + str((sensor.get("attributes") or {}).get("last") or "")
-    if body.count("metered_step(") != 2:
-        problems.append("sensor.%s: state and 'last' must both be computed by metered_step" % GRID_ID)
+    for part, body in (("state", sensor.get("state")),
+                       ("last", (sensor.get("attributes") or {}).get("last"))):
+        if str(body or "").count(GRID_STEP) != 1:
+            problems.append("sensor.%s: %s must be computed by %s" % (GRID_ID, part, GRID_STEP))
     return problems
 
 
@@ -467,7 +471,7 @@ def grid_problems_selftest():
     tree = [{"stat_consumption": HOUSE_METER}, dict(flat[0], included_in_stat=HOUSE_METER), flat[1]]
     base = dict(unique_id=GRID_ID, state_class="total_increasing", unit_of_measurement="kWh",
                 device_class="energy")
-    step = "{{ metered_step() }}"
+    step = "{{ %s }}" % GRID_STEP
     frozen = {"template": [{"sensor": [dict(base, state="{{ %s }}" % FROZEN_GRID_KWH)]}]}
 
     def counting(*ids):
@@ -479,6 +483,10 @@ def grid_problems_selftest():
              ("counting beside a working meter", flat, counting("sensor.a"), "12.5", True),
              ("a device missing from the count", flat, counting("sensor.x"), "unavailable", True),
              ("a nested device counted twice", flat, counting("sensor.a", "sensor.b"), "unavailable", True),
+             ("a step that forgets its total", flat,
+              {"template": [{"triggers": [{"entity_id": ["sensor.a"]}], "sensor": [dict(
+                  base, state="{{ metered_step(0, {}, trigger.entity_id, trigger.to_state.state) }}",
+                  attributes={"last": step})]}]}, "unavailable", True),
              ("devices under the dead meter", tree, counting("sensor.a"), "unavailable", True)]
     wrong = []
     for name, devices, conf, state, should_fail in cases:
