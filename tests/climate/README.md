@@ -6,9 +6,10 @@ Programmatic validation of the climate automation's decision logic, against the
 ```bash
 python3 tests/climate/run.py        # the scenario matrix
 python3 tests/climate/mutate.py     # does the matrix actually detect anything?
+python3 tests/climate/harness_test.py  # the harness's own file cache (offline, also in CI)
 ```
 
-Both exit non-zero on failure. No setup is needed on the Home Assistant host:
+All three exit non-zero on failure. No setup is needed on the Home Assistant host:
 the runner uses the local `ha-mcp` endpoint from `~/.claude.json` as transport.
 Elsewhere (CI, another machine), set `HA_TOKEN` or drop a long-lived token in
 `tests/climate/.ha_token` (gitignored), and `HA_URL` if it is not `:8123`.

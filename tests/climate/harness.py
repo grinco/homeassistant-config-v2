@@ -36,6 +36,27 @@ class ExtractionError(Exception):
     pass
 
 
+_AUTOMATIONS_CACHE = {}
+
+
+def live_automations():
+    """automations.yaml, parsed once per version of the file. Read-only: callers share the result.
+
+    Parsing takes ~1.6 s and every case naming an automation needs it (2026-12-25). Keyed on the
+    path, mtime and size, so an edit during a run is still seen.
+    """
+    import yaml
+
+    stat = os.stat(AUTOMATIONS)
+    key = (AUTOMATIONS, stat.st_mtime_ns, stat.st_size)
+    if key not in _AUTOMATIONS_CACHE:
+        with io.open(AUTOMATIONS, encoding="utf-8") as fh:
+            autos = yaml.safe_load(fh)
+        _AUTOMATIONS_CACHE.clear()
+        _AUTOMATIONS_CACHE[key] = autos
+    return _AUTOMATIONS_CACHE[key]
+
+
 def load_expressions(automation_id=AUTOMATION_ID):
     """Pull every named `variables:` expression out of a live automation.
 
@@ -43,10 +64,7 @@ def load_expressions(automation_id=AUTOMATION_ID):
     `alias` where it has one -- a guard expressed as a condition is still a
     decision, and this system's habit is to put the interesting logic there.
     """
-    import yaml
-
-    with io.open(AUTOMATIONS, encoding="utf-8") as fh:
-        autos = yaml.safe_load(fh)
+    autos = live_automations()
     match = [a for a in autos if str(a.get("id")) == automation_id]
     if not match:
         raise ExtractionError("automation %s not found in %s" % (automation_id, AUTOMATIONS))
@@ -95,14 +113,11 @@ def night_definitions():
     Yields (where, key) in the same shape as NIGHT_CONSUMERS.  An expression that only reads the
     schedule (the preheat window) or only the alarm (Away, the alarm sync) is not a definition.
     """
-    import yaml
-
     def defines(tpl):
         # Bare substrings, so neither quote style nor is_state() vs states() == hides a copy.
         return "armed_night" in tpl and "schedule.climate_night" in tpl
 
-    with io.open(AUTOMATIONS, encoding="utf-8") as fh:
-        autos = yaml.safe_load(fh)
+    autos = live_automations()
     for auto in autos:
         aid = str(auto.get("id"))
         found = {}
