@@ -2116,7 +2116,7 @@ CORRIDOR_GROUPS = {"accent_lights": (["light.wardrobe_light"], ["accented"]),
                    "task_lights": (["light.corridor_light"], ["occupied", "accented", "sleep"])}
 
 
-CORRIDOR_ZONE_REGIONS = {"binary_sensor.corridor_zone_wardrobe": 1, "binary_sensor.corridor_zone_entrance": 2}
+CORRIDOR_ZONE_REGIONS = {"binary_sensor.corridor_zone_wardrobe": 1, "binary_sensor.corridor_region_entrance": 2}
 FP1_TOPIC = "zigbee2mqtt/Corridor Presence"
 FP1_PRESENCE = "binary_sensor.corridor_presence_presence"
 
@@ -2190,7 +2190,7 @@ def corridor_zone_triggers_selftest():
             trig.append({"trigger": "state", "entity_id": FP1_PRESENCE, "to": "off", "id": "clear"})
         bs = [{"default_entity_id": e, "state": "{{ trigger.id == '%s_on' or (trigger.id not in "
                "['%s_off', 'clear'] and this.state == 'on') }}" % (k, k)}
-              for e, k in (("binary_sensor.corridor_zone_wardrobe", "1"), ("binary_sensor.corridor_zone_entrance", "2"))]
+              for e, k in (("binary_sensor.corridor_zone_wardrobe", "1"), ("binary_sensor.corridor_region_entrance", "2"))]
         return {"template": [{"triggers": trig, "binary_sensor": bs}]}
     out = []
     if corridor_zone_triggers(conf(1, 2)):
@@ -2218,12 +2218,16 @@ def _seconds(v):
     return 0.0
 
 
+ENTRANCE_REGION = "binary_sensor.corridor_region_entrance"
+
+
 def corridor_entrance_hold(conf=None):
-    """2026-12-07, operator: the entrance light went off with people standing in zone 2. The FP1
-    reports a region unoccupied after 10-60 s without movement, and the alarm's entrance PIR, which
-    kept firing, fed nothing. So the entrance zone holds ENTRANCE_HOLD_S after its region empties, and
-    the PIR counts as zone-2 movement, but only while the FP1 sees someone: an unguarded PIR 'on' with
-    the FP1 already clear would never be cleared. Returns a list of problems."""
+    """2026-12-07, operator: the entrance light went off with people standing in zone 2, because the
+    FP1 reports a region unoccupied after 10-60 s without movement. So the zone holds ENTRANCE_HOLD_S.
+    2026-12-25: it went off again. The zone was trigger-based and counted the entrance PIR only while
+    the FP1 saw someone; otherwise the PIR event evaluated to false, which STARTED the off delay. So
+    the zone is state-based: FP1 region 2 or the PIR, each read as it is now. A PIR event can
+    then never mean "off", and the PIR clears itself. Returns a list of problems."""
     import os
     if conf is None:
         path = os.path.join(os.path.dirname(os.path.dirname(harness.ENTRIES)), "configuration.yaml")
@@ -2236,7 +2240,6 @@ def corridor_entrance_hold(conf=None):
     for block in (conf or {}).get("template") or []:
         if not isinstance(block, dict):
             continue
-        trig = block.get("triggers") or block.get("trigger") or []
         for bs in block.get("binary_sensor") or []:
             if bs.get("default_entity_id") != eid:
                 continue
@@ -2245,51 +2248,45 @@ def corridor_entrance_hold(conf=None):
             if hold < ENTRANCE_HOLD_S:
                 out.append("%s holds %d s after its region empties, expected at least %d s"
                            % (eid, hold, ENTRANCE_HOLD_S))
+            if block.get("triggers") or block.get("trigger"):
+                out.append("%s is trigger-based: an event that evaluates to false starts the off delay" % eid)
             st = str(bs.get("state", ""))
-            pir = [t.get("id") for t in trig if t.get("trigger") == "state"
-                   and t.get("entity_id") == ENTRANCE_PIR and t.get("to") == "on"]
-            if not pir or not any("'%s'" % k in st for k in pir):
-                out.append("%s does not count the entrance PIR (%s) as movement" % (eid, ENTRANCE_PIR))
-            elif FP1_PRESENCE not in st:
-                out.append("%s counts the entrance PIR without the FP1 seeing anyone: nothing would clear it"
-                           % eid)
+            for src in (ENTRANCE_REGION, ENTRANCE_PIR):
+                if src not in st:
+                    out.append("%s does not count %s" % (eid, src))
+            if FP1_PRESENCE in st:
+                out.append("%s asks the FP1 before it believes the PIR" % eid)
             if "this.state" in st:
-                out.append("%s re-reads its own state: during the hold that reads 'on', so any other trigger "
-                           "would cancel the hold and latch the light" % eid)
+                out.append("%s re-reads its own state, which reads 'on' during the hold" % eid)
             return out
     return ["%s is not a template binary sensor in configuration.yaml" % eid]
 
 
 def corridor_entrance_hold_selftest():
-    """The check must pass the intended shape and catch no hold, a short hold, no PIR, an unguarded PIR."""
-    def conf(delay="00:02:00", pir=True, guard=True, latch=False):
-        trig = [{"trigger": "mqtt", "topic": FP1_TOPIC, "payload": "region_2_enter", "id": "2_on"}]
-        st = "{{ trigger.id == '2_on' }}"
-        if pir:
-            trig.append({"trigger": "state", "entity_id": ENTRANCE_PIR, "to": "on", "id": "2_pir"})
-            st = ("{{ trigger.id not in ['2_off', 'clear'] and (trigger.id == '2_on' or (trigger.id == '2_pir'%s)) }}"
-                  % (" and is_state('%s', 'on')" % FP1_PRESENCE if guard else ""))
-        if latch:
-            st = st.replace(" }}", " or this.state == 'on' }}")
-        bs = {"default_entity_id": "binary_sensor.corridor_zone_entrance", "state": st}
+    """The check must pass the intended shape and catch each way it has gone wrong."""
+    def conf(delay="00:02:00", trig=False, extra="", srcs=(ENTRANCE_REGION, ENTRANCE_PIR)):
+        bs = {"default_entity_id": "binary_sensor.corridor_zone_entrance",
+              "state": "{{ %s%s }}" % (" or ".join("is_state('%s', 'on')" % x for x in srcs), extra)}
         if delay is not None:
             bs["delay_off"] = delay
-        return {"template": [{"triggers": trig, "binary_sensor": [bs]}]}
+        block = {"binary_sensor": [bs]}
+        if trig:
+            block["triggers"] = [{"trigger": "state", "entity_id": ENTRANCE_PIR, "to": "on"}]
+        return {"template": [block]}
     out = []
     if corridor_entrance_hold(conf()):
         out.append("flags the intended shape: %s" % corridor_entrance_hold(conf()))
     if corridor_entrance_hold(conf(delay={"minutes": 2})):
         out.append("flags a {minutes: 2} hold")
-    if not corridor_entrance_hold(conf(delay=None)):
-        out.append("does not catch a missing hold")
-    if not corridor_entrance_hold(conf(delay="00:01:59")):
-        out.append("does not catch a hold under %d s" % ENTRANCE_HOLD_S)
-    if not corridor_entrance_hold(conf(pir=False)):
-        out.append("does not catch a missing entrance PIR")
-    if not corridor_entrance_hold(conf(guard=False)):
-        out.append("does not catch an entrance PIR counted with the FP1 clear")
-    if not corridor_entrance_hold(conf(latch=True)):
-        out.append("does not catch a state that re-reads itself during the hold")
+    for what, bad in (("a missing hold", conf(delay=None)),
+                      ("a hold under %d s" % ENTRANCE_HOLD_S, conf(delay="00:01:59")),
+                      ("a trigger-based zone", conf(trig=True)),
+                      ("a missing entrance PIR", conf(srcs=(ENTRANCE_REGION,))),
+                      ("a missing FP1 region", conf(srcs=(ENTRANCE_PIR,))),
+                      ("a PIR gated by the FP1", conf(extra=" and is_state('%s', 'on')" % FP1_PRESENCE)),
+                      ("a state that re-reads itself", conf(extra=" or this.state == 'on'"))):
+        if not corridor_entrance_hold(bad):
+            out.append("does not catch " + what)
     return out
 
 
@@ -2789,7 +2786,7 @@ def main():
         print("  ENTRANCE HOLD   %s" % p)
     if eh:
         return 1
-    print("  the entrance zone holds %d s and counts the entrance PIR while the FP1 sees someone"
+    print("  the entrance zone holds %d s and counts the entrance PIR, whatever the FP1 sees"
           % ENTRANCE_HOLD_S)
 
     heat_problems = leak_meter_heat()

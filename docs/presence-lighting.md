@@ -13,7 +13,7 @@ control* switch is on. Only rooms with a real presence sensor take part — a ro
 | room | presence sensor | on-group | dark gate | state |
 |---|---|---|---|---|
 | Closet | Closet Motion (Zigbee motion) | none since 2026-12-06: its bulb moved to the corridor | — | **on** (2026-10-11), nothing to switch |
-| Corridor | Corridor Presence (Aqara FP1 mmWave, zones since 2026-12-06) + the entrance PIR + the front-door contact + the Stairs Motion sensor | Wardrobe Light = FP1 zone 1; entrance light = FP1 zone 2; corridor light = anyone (see the 2026-12-06 zones section) | none — interior | **on**. The corridor ignores night since 2026-12-06: its *accented* and *sleep* states are the FP1's two zones |
+| Corridor | Corridor Presence (Aqara FP1 mmWave, zones since 2026-12-06) + the entrance PIR + the front-door contact + the Stairs Motion sensor | Wardrobe Light = FP1 zone 1; entrance light = FP1 zone 2 or the entrance PIR; corridor light = anyone (see the 2026-12-06 zones section) | none — interior | **on**. The corridor ignores night since 2026-12-06: its *accented* and *sleep* states are the FP1's two zones |
 | Living room | FP2 (zones) + kitchen motion, since 2026-10-11 | The Moon, Aurora (+ Beam Lights accent) | `living_room_bright` — the FP2 itself, real time (2026-10-20) | **on** |
 | Kitchen | FP2 zones + kitchen motion | see the 2026-10-11 and 2026-10-14 sections | accent gate `kitchen_dark` = NOT `living_room_bright` | **on** |
 | Hallway | Hallway Presence (FP300) | Hallway | `lighting_hallway_bright` — the FP300 lux (2026-10-20) | **on** |
@@ -760,22 +760,40 @@ the corridor as a whole stayed occupied. Meanwhile the alarm's entrance PIR
 by hand then released Magic Areas' control until the corridor cleared (the manual-override rule
 above), which is why the light did not come back on its own.
 
-Now the entrance zone sensor:
+The entrance zone sensor has since then **held 2 minutes** (`delay_off`) after the zone empties, and
+counted the entrance PIR as zone-2 movement. The first version did both in one trigger-based sensor,
+and believed the PIR only while the FP1 saw someone. That was wrong, see the next section. The doorstep
+camera's PIR stays out: it sees people outside the door. The cost: the entrance light stays on up to
+2 minutes after the zone empties. The wardrobe zone is unchanged.
 
-- **holds 2 minutes** (`delay_off`) after region 2 empties or the FP1 clears; any zone-2 event in
-  that time cancels the off;
-- **counts the entrance PIR as zone-2 movement**, but only while the FP1 sees someone. A PIR "on"
-  with the FP1 already clear would set the zone with nothing left to clear it.
+### The PIR no longer needs the FP1 to agree (2026-12-25)
 
-It has its own trigger block (region 2, the PIR, the FP1 clear), and its state never re-reads
-`this.state`. During the hold `this.state` still reads *on*, so the old "otherwise keep the current
-state" branch would turn any other trigger, such as a wardrobe-zone event, into a cancelled hold and a
-latched light. Every trigger in the block now decides the state outright. The doorstep camera's PIR
-stays out: it sees people outside the door. The cost: the entrance light stays on up to 2 minutes
-after the zone empties. The wardrobe zone is unchanged.
+The entrance light went off again over people at the door. At 10:16:53 the entrance PIR saw them; the
+FP1's overall presence had read *off* since 10:13, although its own region 2 had reported someone at
+10:16:15. The sensor was trigger-based, so a PIR event without the FP1's agreement was not ignored: it
+evaluated to *false*, and a false result **starts the off delay**. The light went off at 10:18:53,
+120.0 s after the movement that should have kept it on, while the PIR was firing again.
 
-`tests/climate/wiring.py` (`corridor_entrance_hold`) fails if the hold is under 2 minutes, if the
-PIR is not counted or is counted without the FP1 guard, or if the state re-reads itself.
+Now there are two sensors in `configuration.yaml`:
+
+- `binary_sensor.corridor_region_entrance`: the FP1's region 2 alone, latched from its MQTT events and
+  cleared when the FP1 sees nobody, exactly like the wardrobe zone;
+- `binary_sensor.corridor_zone_entrance` (what Magic Areas reads): **state-based**, that region *or* the
+  PIR, with the 2-minute `delay_off`. It reads both as they are now, so a PIR event can no longer
+  switch it off. It is in its own `template:` item, because triggers belong to the whole item.
+
+The FP1 guard existed because a PIR *on* had nothing to clear it. Reading the PIR's state removes the
+need: the PIR returns to *off* by itself after about 10 s. The PIR can now light the entrance alone,
+which is wanted: it covers the door better than the FP1 does.
+
+What is left: the FP1's *presence off* still clears its region, even when the region is occupied, because
+it is the only way out of a missed "unoccupied" message. The PIR and the 2-minute hold cover that. If the
+FP1 drops off the network with the region latched, the light goes off when Magic Areas clears the corridor. A person who stands still for more than
+2 minutes, unseen by both sensors, still loses the light.
+
+`tests/climate/wiring.py` (`corridor_entrance_hold`) fails if the hold is under 2 minutes, if either
+source is missing, if the PIR is gated by the FP1, or if the sensor is trigger-based or re-reads itself.
+The *corridor zone entrance* cases in `tests/climate/cases.py` test the expression.
 
 ## The bed keeps the bedroom occupied (2026-12-06)
 

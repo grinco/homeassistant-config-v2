@@ -1872,6 +1872,21 @@ _cp("False", ["binary_sensor.corridor_presence_presence"], listed=None,
     finding="Magic Areas not loaded: renders, does not error")
 
 
+# The entrance light's zone (2026-12-25). The 2-minute hold is `delay_off`, outside the expression.
+def _cz(expect, region, pir, finding=""):
+    A(sensor_case("corridor zone entrance: FP1 region %s, PIR %s" % (region, pir), expect,
+                  {"is_state('binary_sensor.corridor_region_entrance', 'on')": region,
+                   "is_state('binary_sensor.evo192_zone_entrance_pir_open', 'on')": pir},
+                  sensor="Corridor zone entrance", finding=finding))
+
+
+_cz("True", "false", "true",
+    finding="2026-12-25: the PIR saw people the FP1 did not, and its event switched the light OFF")
+_cz("True", "true", "false", finding="the PIR going quiet does not empty a zone the FP1 sees occupied")
+_cz("True", "true", "true", finding="both")
+_cz("False", "false", "false", finding="nobody: the hold starts")
+
+
 # ---------------------------------------------------------------- batteries and lights left on
 # 2026-10-12.  Two roll-ups that feed notifications.  `Any low battery` lists the house's battery
 # sensors under 20 % so a leak sensor at 15 % is not found by it failing.  Phones, the car and the
