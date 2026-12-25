@@ -2594,6 +2594,52 @@ def decay_rooms_selftest():
     return problems
 
 
+def leak_meter_windows(autos=None):
+    """The Away leak meter discards a CO2 room on the same window flags as the empty-room decay.
+
+    Both write input_number.leak_ach_<room>. decay_rooms() checks that the decay's rooms and flags
+    are complete and exist, so equality covers the leak meter too (2026-12-25: it had no flags, and
+    a door the cats opened was stored as the bedroom's air changes). Returns a list of problems.
+    """
+    try:
+        if autos is None:
+            autos = harness.live_automations()
+    except OSError as exc:
+        return ["cannot read the live config: %s" % exc]
+    found = {}
+    for aid, key in ((DECAY_ID, "rooms"), (LEAK_ID, "windows")):
+        for auto in autos:
+            if str(auto.get("id")) != aid:
+                continue
+            for step in auto.get("actions") or []:
+                block = (step.get("variables") or {}).get(key) if isinstance(step, dict) else None
+                if isinstance(block, dict) and aid not in found:
+                    found[aid] = block
+        if aid not in found:
+            return ["automation %s has no literal '%s' map" % (aid, key)]
+    want = {r: sorted(m.get("win") or []) for r, m in found[DECAY_ID].items()}
+    got = {r: sorted(l or []) for r, l in found[LEAK_ID].items()}
+    return ["%s: the leak meter reads %s, the empty-room decay %s" % (r, got.get(r), want.get(r))
+            for r in sorted(set(want) | set(got)) if want.get(r) != got.get(r)]
+
+
+def leak_meter_windows_selftest():
+    def autos(windows):
+        return [{"id": DECAY_ID, "actions": [{"variables": {"rooms": {"bedroom": {"win": ["b.x", "b.y"]}}}}]},
+                {"id": LEAK_ID, "actions": [{"variables": {"windows": windows}}]}]
+
+    problems = []
+    if leak_meter_windows(autos({"bedroom": ["b.y", "b.x"]})):
+        problems.append("the same flags in another order were flagged")
+    if not leak_meter_windows(autos({"bedroom": ["b.x"]})):
+        problems.append("a missing flag passed")
+    if not leak_meter_windows(autos({})):
+        problems.append("a missing room passed")
+    if not leak_meter_windows(autos(None)):
+        problems.append("a leak meter with no window map passed")
+    return problems
+
+
 PUSH_6H = "Climate — mould risk"            # 1792300000051, the 6-hour push
 RESCUE_30M = "Climate — wall rescue offer"  # 1792300000090, the 30-minute offer
 
@@ -2865,6 +2911,13 @@ def main():
     if dr:
         return 1
     print("  every CO2 room is measured by the empty-room decay, through existing presence and window entities")
+
+    lw = ["self-test: " + w for w in leak_meter_windows_selftest()] or leak_meter_windows()
+    for p in lw:
+        print("  LEAK WINDOWS    %s" % p)
+    if lw:
+        return 1
+    print("  the leak meter discards a CO2 room on the same window flags as the empty-room decay")
 
     co2_inputs = ["self-test: " + w for w in co2_window_inputs_selftest()] or co2_window_inputs()
     for p in co2_inputs:

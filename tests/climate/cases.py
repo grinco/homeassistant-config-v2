@@ -3913,6 +3913,8 @@ def leak(name, expr, expect, finding, subs=None, **given):
     if expr == "k":
         # socket heat has its own cases; a room with no meters and no heat-loss figure is uncorrected
         given = {"rooms_heat": {}, "heat_w": {}, "ua": {}} | given
+    if expr == "ach":
+        given = {"aired": []} | given   # a flagged window has its own cases
     return dict(name="leak meter: " + name, automation=LEAK, expr=expr, expect=expect, given=given,
                 subs=subs or {}, finding=finding)
 
@@ -4197,6 +4199,43 @@ A(leak("a start under 100 ppm over the floor is too little to measure", "ach", "
 A(leak("a start of exactly 100 ppm over the floor is measured", "ach", "{'office': 0.35}",
        "the threshold straddled from above", snap=_CSNAP | {"C": {"office": 500.0}},
        now_C={"office": 450.0}, hours=2))
+
+# 2026-12-25: the cats opened the bedroom door mid-run. CO2 fell 873 -> 511 ppm in 40 min, the CO2
+# window detector fired 15:02-15:27, and the run ending 16:08 stored 0.79 /h (the room's usual is
+# 0.1-0.36). The detector is off again by the end, so a flag counts if it changed since the snapshot.
+_A25 = "2026-12-25: a door opened mid-run was stored as the bedroom's air changes"
+
+
+def aired(name, expect, *flags, finding=_A25):
+    return leak(name, "aired", expect, finding, snap={"t": 1000, "o": 5.0, "T": {}, "C": {"bedroom": 1130}},
+                win_obs={"bedroom": [list(f) for f in flags], "office": [["on", 1500]]})
+
+
+A(aired("a window flag that came and went during the run marks the room", "['bedroom']", ("off", 1500), ("off", 900)))
+A(aired("a window flag still on marks the room, whenever it started", "['bedroom']", ("off", 900), ("on", 900)))
+A(aired("a flag that last changed before the snapshot does not", "[]", ("off", 999), ("off", 10)))
+A(aired("a flag that changed at the snapshot does", "['bedroom']", ("off", 1000), ("off", 10),
+        finding="the threshold straddled from above"))
+A(aired("a flag that cannot be read cannot clear the room", "['bedroom']", ("unavailable", 900), ("off", 900),
+        finding="unavailable is not closed"))
+A(leak("a room with no window flags listed is not measured", "aired", "['bedroom']",
+       "a missing entry must not read as a closed window",
+       snap={"t": 1000, "C": {"bedroom": 1130}}, win_obs={}))
+A(leak("an aired room gets no air-change figure, the others keep theirs", "ach", "{'living_room': 0.55}", _A25,
+       snap=_CSNAP | {"C": {"living_room": 700.0, "bedroom": 1130.0}},
+       now_C={"living_room": 500.0, "bedroom": 475.0}, hours=2, aired=["bedroom"]))
+_V25 = dict(hours=2.88, snap={"o": 8.0}, now_o=7.0, k={"bedroom": 2.6}, signals=[],
+            subs={"now().strftime('%d.%m')": "'25.12'"})
+A(leak("the verdict names an aired room instead of a figure", "verdict",
+       "25.12 2.88 h at 7.5 C. Air/h: living_room 0.03, bedroom aired. Heat loss %/h: bedroom 2.6. nothing odd",
+       "a dropped figure must say why, and never as '<room>:window', which the energy view reads as "
+       "a window left open", ach={"living_room": 0.03}, aired=["bedroom"], **_V25))
+A(leak("the verdict with no aired room is unchanged", "verdict",
+       "25.12 2.88 h at 7.5 C. Air/h: living_room 0.03. Heat loss %/h: bedroom 2.6. nothing odd",
+       "the usual line", ach={"living_room": 0.03}, aired=[], **_V25))
+A(leak("the verdict with only aired rooms still names them", "verdict",
+       "25.12 2.88 h at 7.5 C. Air/h: bedroom aired. Heat loss %/h: bedroom 2.6. nothing odd",
+       "no figure and an aired room is not 'nothing measured'", ach={}, aired=["bedroom"], **_V25))
 
 # 2026-11-21 measured: kid1 6.8, corridor 3.6, living room 2.7, kid2 2.1, office 1.1 (median 2.7)
 _K = {"kid1": 6.8, "corridor": 3.6, "living_room": 2.7, "kid2": 2.1, "office": 1.1}

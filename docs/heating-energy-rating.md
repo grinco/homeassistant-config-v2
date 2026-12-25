@@ -353,6 +353,28 @@ rate reads somewhat low (about 9 % for a decay from 900 to 600 ppm). Kept as an 
 stored baseline was computed the same way, the 1.8× comparison is between runs of one formula, and the
 sensors' own ±30–50 ppm drift is the larger error.
 
+### A door or window opened during Away (2026-12-25)
+
+On 25.12 the cats opened the bedroom door about 14:50, mid-run. The bedroom's CO₂ fell from 873 to
+511 ppm in 40 minutes, its CO₂ window detector fired from 15:02 to 15:27, and the run that ended at
+16:08 stored 0.79 /h for a room that usually measures 0.1–0.36. The empty-room decay below discarded
+its own run on that flag; the Away meter never read it.
+
+The Away meter now reads the same window flags as the decay (`windows` in the automation; `wiring.py`
+fails if the two lists differ). A room gets no air-change figure when a flag is on at the end or
+changed since the snapshot, because a detector is usually off again by then. A flag that cannot be
+read counts as open. The verdict then says `bedroom aired` in place of a figure. It does not say
+`bedroom:window`, which the Energy view reads as a window left open.
+
+- **Heat loss is still measured.** The door barely cooled the room, and a real window already has its
+  own rule (2× the flat's median and 1.8× the room's last run).
+- **Not caught:** the room the air went to. The living room's CO₂ rose about 50 ppm and its run read
+  0.03 /h, too tight. No flag marks that.
+- **Accepted:** a restart during the run resets the flags' timestamps, so that run stores no air changes.
+
+The two figures from that run were set back by hand to about their rates before the door opened:
+bedroom 0.3, living room 0.15.
+
 ### Air changes from an empty room (2026-12-07)
 
 The operator asked whether a measurement really needs everyone away. It does not. The heat-loss
