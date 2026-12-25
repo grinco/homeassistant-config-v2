@@ -140,7 +140,7 @@ def night_definitions():
 
 # Template sensors the suite is allowed to reach. The prefix filter is what keeps
 # an unrelated template helper elsewhere in the instance from being swept in.
-SENSOR_PREFIXES = ("Climate ", "House ", "Radiation ", "Lighting ", "Any ", "Energy ", "Presence ")
+SENSOR_PREFIXES = ("Climate ", "House ", "Radiation ", "Lighting ", "Any ", "Energy ", "Presence ", "Corridor zone ")
 
 
 def load_sensor_templates():
@@ -204,7 +204,7 @@ def load_yaml_sensor_templates():
     for block in conf.get("template") or []:
         if not isinstance(block, dict) or block.get("triggers") or block.get("trigger"):
             continue
-        for sensor in block.get("sensor") or []:
+        for sensor in (block.get("sensor") or []) + (block.get("binary_sensor") or []):
             name = sensor.get("name") or ""
             if not name.startswith(SENSOR_PREFIXES) or not isinstance(sensor.get("state"), str):
                 continue
