@@ -252,9 +252,9 @@ and the imported sums end exactly at the sensor's first live row, so the join bo
 grid then equals the daily device total on every day checked. The database was copied to
 `home-assistant_v2.db.bak-20261115-prebackfill` first.
 
-**Corrected 2026-12-25: the start of the backfill was wrong, and two hours were short.** Ending the
-imported sums at the first live row meant they began at -418.807 kWh on 2026-09-17 23:00. Home
-Assistant counts a series' first row as a change from 0, so September showed about -380 kWh.
+**Corrected 2026-12-25: the start of the backfill was wrong, and two hours were short.** The import
+was anchored at its end: the sums were counted back from the first live row, so they began at
+-418.807 kWh on 2026-09-17 23:00. Home Assistant counts a series' first row as a change from 0, so September showed about -380 kWh.
 All fixes are `recorder/adjust_sum_statistics` on `sensor.metered_grid_import`:
 
 | From (local time) | Added to the sum | Why |
@@ -263,13 +263,23 @@ All fixes are `recorder/adjust_sum_statistics` on `sensor.metered_grid_import`:
 | 2026-10-30 23:00 | +0.4748 kWh | the hour had missed most of the device meters' use |
 | 2026-10-31 14:00 | +0.7198 kWh | the hour had missed the media corner's 0.72 kWh |
 
-No other hour's change moved. **After any backfill, check the first row as well as the join:** its
-sum must be about 0. To make the join meet, shift the later rows, not the start.
+No other hour's change moved. The old rows are in `~/dashboard-backups/`
+(`metered-grid-import-stats.before-*-2026-12-25.json`). **After any backfill, check the first row as
+well as the join:** its sum is booked as that hour's use, so it must be 0 or that hour's real use,
+never negative. To make the join meet, raise the live rows by the imported total.
 
 **A slightly negative "Untracked consumption" is not export.** It is home use less the device
-meters. On 15 days up to 2026-12-25 it is still below zero, by less than 1 kWh. On the largest ones
-the Solix battery was charging: the dashboard takes the charge out of home use, while the mini rack
-socket still counts it. The grid and home totals are never negative, in any hour.
+meters. On 15 days up to 2026-12-25 it is still below zero, by less than 1 kWh:
+
+- 2026-11-21, 12-06 and 12-16 (0.5 to 1 kWh): the Solix battery was charging. The dashboard takes
+  the charge out of home use, while the mini rack socket still counts it.
+- 2026-12-20 (0.12 kWh): the house meter read less than the ACs, most likely because its clamps
+  were in the wrong place until 2026-12-21.
+- The other 11 (0.11 kWh at most): mostly rounding, a meter's first hour, or a reading that lands in
+  the next hour.
+
+Checked hour by hour from 2026-09-17 to 2026-12-25: neither the grid nor the home total is
+negative in any hour.
 
 **Restart.** The sensor restores its state and `last` after a template reload (checked
 2026-11-15: 0.1 kWh and all meters kept; `last` came back as a mapping, which the macro accepts
