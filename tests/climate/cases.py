@@ -5597,3 +5597,32 @@ A(cube("3299 K counts as warm and flips to neutral", "next_k", "4000", {_CM: "'c
        finding=_CUBE + "; review I6"))
 A(cube("3300 K counts as neutral and flips to cool", "next_k", "6000", {_CM: "'color_temp'", _CK: "3300"},
        finding=_CUBE + "; review I6"))
+
+
+# ---------------------------------------------------------------- one message to both phones
+# 2026-12-25: script.notify_both_phones replaced 19 pairs of identical pushes. Both phones get one
+# payload, so what the caller passed must arrive unchanged - and what it did not pass must stay out.
+def _bp(name, expect, given, finding):
+    # Cases share one template, so a field left out here would keep the last case's value: pin all three.
+    given = dict({"title": None, "message": None, "data": None}, **given)
+    return dict(name="both phones: " + name, automation="script.notify_both_phones", expr="payload",
+                expect=expect, given=given, subs={}, finding=finding)
+
+
+A(_bp("title, message and data arrive as given",
+      "{'message': 'M', 'data': {'tag': 't', 'push': {'interruption-level': 'critical'}}, 'title': 'T'}",
+      {"title": "T", "message": "M", "data": {"tag": "t", "push": {"interruption-level": "critical"}}},
+      "2026-12-25: a critical alarm push must stay critical"))
+A(_bp("a clear carries no title", "{'message': 'clear_notification', 'data': {'tag': 't'}}",
+      {"message": "clear_notification", "data": {"tag": "t"}},
+      "2026-12-25: clear_notification is a command; the pairs it replaced sent no title"))
+A(_bp("an empty title is left out", "{'message': 'M', 'data': {'tag': 't'}}",
+      {"title": "", "message": "M", "data": {"tag": "t"}}, "2026-12-25: no blank heading on the phone"))
+A(_bp("no data is an empty mapping", "{'message': 'M', 'data': {}, 'title': 'T'}",
+      {"title": "T", "message": "M"}, "2026-12-25: notify rejects data that is not a mapping"))
+A(_bp("a number stays text", "{'message': '21', 'data': {}, 'title': '7'}",
+      {"title": 7, "message": 21}, "2026-12-25: a template that renders to digits arrives as a number"))
+A(_bp("buttons survive",
+      "{'message': 'M', 'data': {'tag': 't', 'actions': [{'action': 'X', 'title': 'Not us'}]}, 'title': 'T'}",
+      {"title": "T", "message": "M", "data": {"tag": "t", "actions": [{"action": "X", "title": "Not us"}]}},
+      "2026-12-25: the arm offer and the welcome-home note are answered from the push"))

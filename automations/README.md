@@ -346,6 +346,24 @@ their trigger ids, the days, the off-guard, one push per trigger and the distinc
 - `house-everyone-left.json`: the arm offer gains a second answer, "<name> is at home" /
   "Someone is home", which clears the note and leaves the alarm and lights alone; tapping the note
   opens the Security view. iOS shows the buttons on a long press or pull-down of the banner.
+
+## One message to both phones (2026-12-25)
+
+- `house-message-both-phones.json`: `script.notify_both_phones` takes `message`, and `title` and
+  `data` when wanted, and pushes exactly that to both adults' phones. Seven automations held the
+  same push twice, 19 pairs in all; they call the script now, and a new phone is one edit.
+- Both pushes go out at once. A failed push is logged as an error and costs neither the other phone
+  its message nor the automation its next steps. Before, the alarm sync's pairs had no such guard:
+  a failed first push skipped the second and the steps after it.
+- **Not contained:** a phone whose `notify` action no longer exists (renamed or re-added). The other
+  phone still gets the message, but the automation stops there, `continue_on_error` or not (tested
+  2026-12-25; the direct pushes stopped too). After changing a phone, run the script once.
+- The pushes are still `notify.mobile_app_*` calls, so the push mirror (above) keeps its copies.
+- A push for one phone only (the climate, gas and water notes) stays a direct `notify` call.
+- `tests/climate/wiring.py` fails on a pair written into an automation, a call without a message, a
+  misspelt field, or a script that no longer reaches two phones. `cases.py` has six cases for the
+  payload itself.
+
 ## Mould risk and frost night target (2026-11-24)
 
 - `climate-mould-risk.json`: a room's mould figure (humidity at its coldest wall) above 80 % for

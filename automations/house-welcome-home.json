@@ -11,18 +11,7 @@
     {
      "else": [
       {
-       "action": "notify.mobile_app_adult_phone_1",
-       "continue_on_error": true,
-       "data": {
-        "data": {
-         "tag": "welcome-home"
-        },
-        "message": "{{ 'The alarm is ' ~ states('alarm_control_panel.home') ~ ', so the welcome-home note did not arm Away. Use the keypad.' }}",
-        "title": "Alarm NOT armed"
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
+       "action": "script.notify_both_phones",
        "continue_on_error": true,
        "data": {
         "data": {
@@ -64,18 +53,7 @@
        }
       },
       {
-       "action": "notify.mobile_app_adult_phone_1",
-       "continue_on_error": true,
-       "data": {
-        "data": {
-         "tag": "welcome-home"
-        },
-        "message": "{{ 'Set from the welcome-home note.' if ok else 'Arming Away from the welcome-home note failed; the alarm is ' ~ states('alarm_control_panel.home') ~ '.' }}",
-        "title": "{{ 'Alarm back on Away' if ok else 'Alarm NOT armed' }}"
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
+       "action": "script.notify_both_phones",
        "continue_on_error": true,
        "data": {
         "data": {
@@ -165,16 +143,7 @@
    }
   },
   {
-   "action": "notify.mobile_app_adult_phone_1",
-   "continue_on_error": true,
-   "data": {
-    "data": "{{ {'tag': 'welcome-home', 'actions': [{'action': 'WELCOME_NOT_US', 'title': 'Not us - arm Away'}]} if ok else {'tag': 'welcome-home', 'push': {'interruption-level': 'critical'}} }}",
-    "message": "{{ msg }}",
-    "title": "{{ title }}"
-   }
-  },
-  {
-   "action": "notify.mobile_app_adult_phone_2",
+   "action": "script.notify_both_phones",
    "continue_on_error": true,
    "data": {
     "data": "{{ {'tag': 'welcome-home', 'actions': [{'action': 'WELCOME_NOT_US', 'title': 'Not us - arm Away'}]} if ok else {'tag': 'welcome-home', 'push': {'interruption-level': 'critical'}} }}",
