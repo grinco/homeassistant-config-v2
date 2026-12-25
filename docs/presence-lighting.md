@@ -779,11 +779,16 @@ Now there are two sensors in `configuration.yaml`:
 - `binary_sensor.corridor_region_entrance`: the FP1's region 2 alone, latched from its MQTT events and
   cleared when the FP1 sees nobody, exactly like the wardrobe zone;
 - `binary_sensor.corridor_zone_entrance` (what Magic Areas reads): **state-based**, that region *or* the
-  PIR, with the 2-minute `delay_off`. It reads both as they are now, so no event can mean "off".
+  PIR, with the 2-minute `delay_off`. It reads both as they are now, so a PIR event can no longer
+  switch it off. It is in its own `template:` item, because triggers belong to the whole item.
 
 The FP1 guard existed because a PIR *on* had nothing to clear it. Reading the PIR's state removes the
 need: the PIR returns to *off* by itself after about 10 s. The PIR can now light the entrance alone,
-which is wanted: it covers the door better than the FP1 does. A person who stands still for more than
+which is wanted: it covers the door better than the FP1 does.
+
+What is left: the FP1's *presence off* still clears its region, even when the region is occupied, because
+it is the only way out of a missed "unoccupied" message. The PIR and the 2-minute hold cover that. If the
+FP1 drops off the network with the region latched, the light goes off when Magic Areas clears the corridor. A person who stands still for more than
 2 minutes, unseen by both sensors, still loses the light.
 
 `tests/climate/wiring.py` (`corridor_entrance_hold`) fails if the hold is under 2 minutes, if either

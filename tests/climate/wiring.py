@@ -2226,8 +2226,8 @@ def corridor_entrance_hold(conf=None):
     FP1 reports a region unoccupied after 10-60 s without movement. So the zone holds ENTRANCE_HOLD_S.
     2026-12-25: it went off again. The zone was trigger-based and counted the entrance PIR only while
     the FP1 saw someone; otherwise the PIR event evaluated to false, which STARTED the off delay. So
-    the zone is state-based: FP1 region 2 or the PIR, each read as it is now. No event can then mean
-    "off", and the PIR clears itself. Returns a list of problems."""
+    the zone is state-based: FP1 region 2 or the PIR, each read as it is now. A PIR event can
+    then never mean "off", and the PIR clears itself. Returns a list of problems."""
     import os
     if conf is None:
         path = os.path.join(os.path.dirname(os.path.dirname(harness.ENTRIES)), "configuration.yaml")

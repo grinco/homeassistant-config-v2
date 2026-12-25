@@ -73,7 +73,7 @@ BUGS = [
   lambda t: t.replace(" | reject('eq', 'binary_sensor.stairs_motion_occupancy')", "")),
  ("corridor presence: inverted to 'nobody' (entrance dark under someone)", "sensor", "Lighting corridor presence",
   lambda t: t.replace("| count > 0", "| count == 0")),
- ("corridor zone: the PIR counts only with the FP1 (its event switched the light off)", "sensor", "Corridor zone entrance",
+ ("corridor zone: the PIR counts only when the FP1 region agrees", "sensor", "Corridor zone entrance",
   lambda t: t.replace(" or ", " and ")),
  ("corridor zone: the FP1 region is ignored", "sensor", "Corridor zone entrance",
   lambda t: t.replace("is_state('binary_sensor.corridor_region_entrance', 'on') or ", "")),
