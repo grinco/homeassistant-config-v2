@@ -352,6 +352,7 @@ their trigger ids, the days, the off-guard, one push per trigger and the distinc
 - `house-message-both-phones.json`: `script.notify_both_phones` takes `message`, and `title` and
   `data` when wanted, and pushes exactly that to both adults' phones. Seven automations held the
   same push twice, 19 pairs in all; they call the script now, and a new phone is one edit.
+  Six are exported here; the seventh, *House — new Home Assistant login*, is live only.
 - Both pushes go out at once. A failed push is logged as an error and costs neither the other phone
   its message nor the automation its next steps. Before, the alarm sync's pairs had no such guard:
   a failed first push skipped the second and the steps after it.
