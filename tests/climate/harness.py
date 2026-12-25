@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 
 AUTOMATIONS = os.environ.get("HA_AUTOMATIONS", "/usr/share/hassio/homeassistant/automations.yaml")
+SCRIPTS = os.environ.get("HA_SCRIPTS", "/usr/share/hassio/homeassistant/scripts.yaml")
 ENTRIES = os.environ.get("HA_ENTRIES", "/usr/share/hassio/homeassistant/.storage/core.config_entries")
 CONFIGURATION = os.environ.get("HA_CONFIGURATION", "/usr/share/hassio/homeassistant/configuration.yaml")
 AUTOMATION_ID = "1789725511503"          # climate -- maintain per-room targets
@@ -57,15 +58,29 @@ def live_automations():
     return _AUTOMATIONS_CACHE[key]
 
 
+def live_scripts():
+    """scripts.yaml: {script id: config}."""
+    import yaml
+
+    with io.open(SCRIPTS, encoding="utf-8") as fh:
+        return yaml.safe_load(fh) or {}
+
+
 def load_expressions(automation_id=AUTOMATION_ID):
-    """Pull every named `variables:` expression out of a live automation.
+    """Pull every named `variables:` expression out of a live automation, or of a script when the
+    id is written "script.<id>".
 
     Also collects `value_template` strings from conditions, keyed by the step's
     `alias` where it has one -- a guard expressed as a condition is still a
     decision, and this system's habit is to put the interesting logic there.
     """
-    autos = live_automations()
-    match = [a for a in autos if str(a.get("id")) == automation_id]
+    if automation_id.startswith("script."):
+        script = live_scripts().get(automation_id[len("script."):])
+        if script is None:
+            raise ExtractionError("%s not found in %s" % (automation_id, SCRIPTS))
+        match = [{"actions": script.get("sequence")}]
+    else:
+        match = [a for a in live_automations() if str(a.get("id")) == automation_id]
     if not match:
         raise ExtractionError("automation %s not found in %s" % (automation_id, AUTOMATIONS))
 

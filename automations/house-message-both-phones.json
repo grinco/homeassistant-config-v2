@@ -1,0 +1,54 @@
+{
+ "id": "notify_both_phones",
+ "alias": "House — message both phones",
+ "description": "One push to both adults' phones (2026-12-25). Pass message, and title and data when wanted; both phones get exactly that. Each phone's error is contained, so one dead phone cannot cost the other its message. To change a phone, change it here. The pushes are still notify.mobile_app_* calls, so 'House — keep every push in HA' keeps its copy.",
+ "icon": "mdi:cellphone-message",
+ "mode": "parallel",
+ "max": 20,
+ "fields": {
+  "title": {
+   "name": "Title",
+   "description": "Leave out for clear_notification.",
+   "selector": {
+    "text": {}
+   }
+  },
+  "message": {
+   "name": "Message",
+   "required": true,
+   "selector": {
+    "text": {
+     "multiline": true
+    }
+   }
+  },
+  "data": {
+   "name": "Data",
+   "description": "tag, actions, url, push: as for notify.mobile_app_*.",
+   "selector": {
+    "object": {}
+   }
+  }
+ },
+ "sequence": [
+  {
+   "variables": {
+    "payload": "{% set p = {'message': message | string, 'data': data | default({}, true)} %}{{ dict(p, title=title | string) if title | default('') else p }}"
+   }
+  },
+  {
+   "parallel": [
+    {
+     "action": "notify.mobile_app_adult_phone_1",
+     "data": "{{ payload }}",
+     "continue_on_error": true
+    },
+    {
+     "action": "notify.mobile_app_adult_phone_2",
+     "data": "{{ payload }}",
+     "continue_on_error": true
+    }
+   ]
+  }
+ ]
+}

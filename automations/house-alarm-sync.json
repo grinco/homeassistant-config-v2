@@ -219,7 +219,7 @@
          ]
         },
         {
-         "action": "notify.mobile_app_adult_phone_1",
+         "action": "script.notify_both_phones",
          "data": {
           "title": "Alarm not set to {{ label }}",
           "message": "{{ why | capitalize }}. Both alarms stay {{ revert_to | replace('armed_', '') | replace('home', 'Home (Stay)') }}.",
@@ -229,20 +229,8 @@
             "interruption-level": "time-sensitive"
            }
           }
-         }
-        },
-        {
-         "action": "notify.mobile_app_adult_phone_2",
-         "data": {
-          "title": "Alarm not set to {{ label }}",
-          "message": "{{ why | capitalize }}. Both alarms stay {{ revert_to | replace('armed_', '') | replace('home', 'Home (Stay)') }}.",
-          "data": {
-           "tag": "alarm-sync",
-           "push": {
-            "interruption-level": "time-sensitive"
-           }
-          }
-         }
+         },
+         "continue_on_error": true
         }
        ]
       }
@@ -301,7 +289,7 @@
          ]
         },
         {
-         "action": "notify.mobile_app_adult_phone_1",
+         "action": "script.notify_both_phones",
          "data": {
           "title": "Physical alarm did not disarm",
           "message": "The EVO192 did not confirm the disarm (panel: {{ states('alarm_control_panel.evo192_partition_paradox_alarm') }}, PAI: {{ states('sensor.evo192_pai_status') }}). Use the keypad.",
@@ -311,20 +299,8 @@
             "interruption-level": "time-sensitive"
            }
           }
-         }
-        },
-        {
-         "action": "notify.mobile_app_adult_phone_2",
-         "data": {
-          "title": "Physical alarm did not disarm",
-          "message": "The EVO192 did not confirm the disarm (panel: {{ states('alarm_control_panel.evo192_partition_paradox_alarm') }}, PAI: {{ states('sensor.evo192_pai_status') }}). Use the keypad.",
-          "data": {
-           "tag": "alarm-sync",
-           "push": {
-            "interruption-level": "time-sensitive"
-           }
-          }
-         }
+         },
+         "continue_on_error": true
         }
        ]
       }
@@ -375,7 +351,7 @@
        ]
       },
       {
-       "action": "notify.mobile_app_adult_phone_1",
+       "action": "script.notify_both_phones",
        "data": {
         "title": "Alarm not set to {{ label }}",
         "message": "The physical alarm is offline (PAI: {{ states('sensor.evo192_pai_status') }}). The house alarm stays {{ revert_to | replace('armed_', '') }}.",
@@ -385,20 +361,8 @@
           "interruption-level": "time-sensitive"
          }
         }
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
-       "data": {
-        "title": "Alarm not set to {{ label }}",
-        "message": "The physical alarm is offline (PAI: {{ states('sensor.evo192_pai_status') }}). The house alarm stays {{ revert_to | replace('armed_', '') }}.",
-        "data": {
-         "tag": "alarm-sync",
-         "push": {
-          "interruption-level": "time-sensitive"
-         }
-        }
-       }
+       },
+       "continue_on_error": true
       }
      ]
     },
@@ -424,7 +388,7 @@
        "continue_on_timeout": true
       },
       {
-       "action": "notify.mobile_app_adult_phone_1",
+       "action": "script.notify_both_phones",
        "data": {
         "title": "ALARM: {{ (state_attr('alarm_control_panel.home', 'open_sensors') or {}) | list | map('state_attr', 'friendly_name') | join(', ') or 'house alarm triggered' }}",
         "message": "{{ 'The physical alarm is sounding too.' if wait.completed else 'The physical alarm did NOT confirm the panic - check the keypad.' }}",
@@ -434,20 +398,8 @@
           "interruption-level": "critical"
          }
         }
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
-       "data": {
-        "title": "ALARM: {{ (state_attr('alarm_control_panel.home', 'open_sensors') or {}) | list | map('state_attr', 'friendly_name') | join(', ') or 'house alarm triggered' }}",
-        "message": "{{ 'The physical alarm is sounding too.' if wait.completed else 'The physical alarm did NOT confirm the panic - check the keypad.' }}",
-        "data": {
-         "tag": "alarm-triggered",
-         "push": {
-          "interruption-level": "critical"
-         }
-        }
-       }
+       },
+       "continue_on_error": true
       }
      ]
     },
@@ -501,7 +453,7 @@
        }
       },
       {
-       "action": "notify.mobile_app_adult_phone_1",
+       "action": "script.notify_both_phones",
        "data": {
         "title": "ALARM: the physical alarm is going off",
         "message": "The EVO192 was triggered. Disarm on the keypad or in the app.",
@@ -511,20 +463,8 @@
           "interruption-level": "critical"
          }
         }
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
-       "data": {
-        "title": "ALARM: the physical alarm is going off",
-        "message": "The EVO192 was triggered. Disarm on the keypad or in the app.",
-        "data": {
-         "tag": "alarm-triggered",
-         "push": {
-          "interruption-level": "critical"
-         }
-        }
-       }
+       },
+       "continue_on_error": true
       }
      ]
     },
@@ -537,7 +477,7 @@
      ],
      "sequence": [
       {
-       "action": "notify.mobile_app_adult_phone_1",
+       "action": "script.notify_both_phones",
        "data": {
         "title": "Physical alarm offline",
         "message": "The EVO192 could not be told to disarm (PAI: {{ states('sensor.evo192_pai_status') }}). Disarm it at the keypad.",
@@ -547,20 +487,8 @@
           "interruption-level": "time-sensitive"
          }
         }
-       }
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
-       "data": {
-        "title": "Physical alarm offline",
-        "message": "The EVO192 could not be told to disarm (PAI: {{ states('sensor.evo192_pai_status') }}). Disarm it at the keypad.",
-        "data": {
-         "tag": "alarm-sync",
-         "push": {
-          "interruption-level": "time-sensitive"
-         }
-        }
-       }
+       },
+       "continue_on_error": true
       }
      ]
     },

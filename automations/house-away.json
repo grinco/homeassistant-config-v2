@@ -107,18 +107,7 @@
        }
       },
       {
-       "action": "notify.mobile_app_adult_phone_1",
-       "data": {
-        "title": "House is set to Away",
-        "message": "{{ note }}",
-        "data": {
-         "tag": "house-away"
-        }
-       },
-       "continue_on_error": true
-      },
-      {
-       "action": "notify.mobile_app_adult_phone_2",
+       "action": "script.notify_both_phones",
        "data": {
         "title": "House is set to Away",
         "message": "{{ note }}",

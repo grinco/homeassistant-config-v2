@@ -1396,6 +1396,16 @@ BUGS = [
   lambda t: t.replace("(day|night)", "day"), "1797100000001"),
  ("trim reset: the count restarts at 1 (v6.14)", "expr2", "cleared",
   lambda t: t.replace("}} 0", "}} 1"), "1797100000001"),
+ ("both phones: the title is dropped", "expr2", "payload",
+  lambda t: t.replace("dict(p, title=title | string)", "p"), "script.notify_both_phones"),
+ ("both phones: a clear gets a blank title", "expr2", "payload",
+  lambda t: t.replace(" if title | default('') else p", " if true else p"), "script.notify_both_phones"),
+ ("both phones: the tag and buttons are dropped", "expr2", "payload",
+  lambda t: t.replace("data | default({}, true)", "{}"), "script.notify_both_phones"),
+ ("both phones: a message of digits is sent as a number", "expr2", "payload",
+  lambda t: t.replace("message | string", "message"), "script.notify_both_phones"),
+ ("both phones: no data is sent as nothing", "expr2", "payload",
+  lambda t: t.replace("data | default({}, true)", "data | default(none)"), "script.notify_both_phones"),
 ]
 
 print("MUTATION CHECK -- each row re-introduces a bug that actually shipped\n")

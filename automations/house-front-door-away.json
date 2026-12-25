@@ -39,36 +39,18 @@
    "value_template": "{{ tell }}"
   },
   {
-   "parallel": [
-    {
-     "action": "notify.mobile_app_adult_phone_1",
-     "continue_on_error": true,
-     "data": {
-      "title": "Front door {{ what }}",
-      "message": "The front door was {{ what }} at {{ now().strftime('%H:%M') }} while the house is armed Away. If that is you, disarm.",
-      "data": {
-       "tag": "door-while-away",
-       "push": {
-        "interruption-level": "time-sensitive"
-       }
-      }
-     }
-    },
-    {
-     "action": "notify.mobile_app_adult_phone_2",
-     "continue_on_error": true,
-     "data": {
-      "title": "Front door {{ what }}",
-      "message": "The front door was {{ what }} at {{ now().strftime('%H:%M') }} while the house is armed Away. If that is you, disarm.",
-      "data": {
-       "tag": "door-while-away",
-       "push": {
-        "interruption-level": "time-sensitive"
-       }
-      }
+   "action": "script.notify_both_phones",
+   "data": {
+    "title": "Front door {{ what }}",
+    "message": "The front door was {{ what }} at {{ now().strftime('%H:%M') }} while the house is armed Away. If that is you, disarm.",
+    "data": {
+     "tag": "door-while-away",
+     "push": {
+      "interruption-level": "time-sensitive"
      }
     }
-   ]
+   },
+   "continue_on_error": true
   }
  ],
  "mode": "queued",

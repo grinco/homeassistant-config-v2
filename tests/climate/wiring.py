@@ -1401,6 +1401,105 @@ def _is_push(a):
     return isinstance(a, dict) and str(a.get("action", "")).startswith("notify.mobile_app_")
 
 
+BOTH_PHONES = "notify_both_phones"
+
+
+def both_phones(scripts=None, autos=None):
+    """A message for both phones goes through script.notify_both_phones (2026-12-25).
+
+    Seven automations each held the same push twice, 19 pairs: changing a phone meant 19 edits, and
+    one missed is one parent not told the alarm went off. Checked: no action list pushes the same
+    data to two phones itself; the script sends its one payload to two different phones, in
+    parallel and each with continue_on_error, so one dead phone cannot cost the other its message;
+    it runs in parallel mode, at least 10 at once, so automations firing together each get their
+    message out. Every call passes a message and only fields the script reads: HA ignores a
+    misspelt one silently.
+    """
+    if scripts is None:
+        scripts = harness.live_scripts()
+    if autos is None:
+        autos = _load_autos()
+    script = scripts.get(BOTH_PHONES)
+    if not script:
+        return ["script.%s does not exist" % BOTH_PHONES]
+    out = []
+    if script.get("mode") != "parallel":
+        out.append("the script's mode is %s: a second message at once is dropped" % script.get("mode"))
+    elif int(script.get("max", 10)) < 10:
+        out.append("the script runs at most %s at once: more are dropped" % script["max"])
+    legs = [s["parallel"] for s in script.get("sequence") or [] if isinstance(s, dict) and "parallel" in s]
+    legs = legs[0] if len(legs) == 1 else []
+    if len(legs) < 2 or not all(_is_push(p) for p in legs) or len({p["action"] for p in legs}) != len(legs):
+        out.append("the script does not push to two or more different phones in parallel")
+    for p in legs:
+        if p.get("continue_on_error") is not True:
+            out.append("%s: an error on this phone is not contained" % p.get("action"))
+        if p.get("data") != "{{ payload }}":
+            out.append("%s does not get the script's payload" % p.get("action"))
+    fields = set(script.get("fields") or {})
+    for aid, auto in autos.items():
+        name = auto.get("alias") or aid
+        for seq in _sequences(auto.get("actions") or auto.get("action") or []):
+            sent = {}
+            for a in seq:
+                if _is_push(a):
+                    sent.setdefault(json.dumps(a.get("data"), sort_keys=True, default=str), set()).add(a["action"])
+                if isinstance(a, dict) and a.get("action") == "script." + BOTH_PHONES:
+                    data = a.get("data") or {}
+                    if "message" not in data:
+                        out.append("%s: a call to the script has no message" % name)
+                    if set(data) - fields:
+                        out.append("%s: the script does not read %s" % (name, sorted(set(data) - fields)))
+            for phones in sent.values():
+                if len(phones) > 1:
+                    out.append("%s pushes one message to %d phones itself" % (name, len(phones)))
+    return out
+
+
+def both_phones_selftest():
+    def leg(x):
+        return {"action": "notify.mobile_app_" + x, "data": "{{ payload }}", "continue_on_error": True}
+
+    def good():
+        script = {"mode": "parallel", "fields": {"title": {}, "message": {}, "data": {}},
+                  "sequence": [{"variables": {"payload": "x"}}, {"parallel": [leg("a"), leg("b")]}]}
+        call = {"action": "script." + BOTH_PHONES, "data": {"title": "T", "message": "M"}}
+        return {BOTH_PHONES: script}, {"1": {"alias": "X", "actions": [{"if": [], "then": [call]}]}}
+
+    out = ["flags the intended shape: %s" % w for w in both_phones(*good())]
+
+    def mutant(why, f):
+        s, a = good()
+        f(s, a)
+        if not both_phones(s, a):
+            out.append("passes: " + why)
+
+    def legs(s):
+        return s[BOTH_PHONES]["sequence"][1]["parallel"]
+
+    def then(a):
+        return a["1"]["actions"][0]["then"]
+    push = {"action": "notify.mobile_app_a", "data": {"message": "M"}}
+    mutant("no script", lambda s, a: s.clear())
+    mutant("single mode", lambda s, a: s[BOTH_PHONES].update(mode="single"))
+    mutant("a low cap", lambda s, a: s[BOTH_PHONES].update(max=2))
+    mutant("one phone", lambda s, a: legs(s).pop())
+    mutant("the same phone twice", lambda s, a: legs(s)[1].update(action="notify.mobile_app_a"))
+    mutant("one after the other", lambda s, a: s[BOTH_PHONES].update(sequence=[leg("a"), leg("b")]))
+    mutant("an error that stops", lambda s, a: legs(s)[1].pop("continue_on_error"))
+    mutant("another payload", lambda s, a: legs(s)[1].update(data={"message": "M"}))
+    mutant("a call without a message", lambda s, a: then(a)[0]["data"].pop("message"))
+    mutant("a misspelt field", lambda s, a: then(a)[0]["data"].update(titel="T"))
+    mutant("a pair in an automation", lambda s, a: then(a).extend([push, dict(push, action="notify.mobile_app_b")]))
+    mutant("a pair in a parallel step", lambda s, a: then(a).append(
+        {"parallel": [push, dict(push, action="notify.mobile_app_b")]}))
+    s, a = good()
+    then(a).extend([push, {"action": "notify.mobile_app_b", "data": {"message": "another"}}])
+    if both_phones(s, a):
+        out.append("flags two different messages")
+    return out
+
+
 def hot_water_shock_warns(hw=None):
     """The 65 C hold after a long pause must push a scald warning (PR #155 review, 2026-12-14).
 
@@ -2838,6 +2937,13 @@ def main():
     if hw_problems:
         return 1
     print("  the hot-water shock after a long pause lasts long enough to disinfect")
+
+    bp = ["self-test: " + w for w in both_phones_selftest()] or both_phones()
+    for p in bp:
+        print("  BOTH PHONES     %s" % p)
+    if bp:
+        return 1
+    print("  every message for both phones goes through script.%s, which contains one phone's failure" % BOTH_PHONES)
 
     scald = flush_reminder_selftest()
     if scald:

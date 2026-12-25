@@ -97,36 +97,18 @@
    }
   },
   {
-   "parallel": [
-    {
-     "action": "notify.mobile_app_adult_phone_1",
-     "continue_on_error": true,
-     "data": {
-      "title": "Front door NOT locked",
-      "message": "The house is armed Away and the front door is not locked: the lock reads {{ lock_state }}, the door reads {{ door_state }}. Lock it from the SwitchBot app.",
-      "data": {
-       "tag": "door-lock-away",
-       "push": {
-        "interruption-level": "time-sensitive"
-       }
-      }
-     }
-    },
-    {
-     "action": "notify.mobile_app_adult_phone_2",
-     "continue_on_error": true,
-     "data": {
-      "title": "Front door NOT locked",
-      "message": "The house is armed Away and the front door is not locked: the lock reads {{ lock_state }}, the door reads {{ door_state }}. Lock it from the SwitchBot app.",
-      "data": {
-       "tag": "door-lock-away",
-       "push": {
-        "interruption-level": "time-sensitive"
-       }
-      }
+   "action": "script.notify_both_phones",
+   "data": {
+    "title": "Front door NOT locked",
+    "message": "The house is armed Away and the front door is not locked: the lock reads {{ lock_state }}, the door reads {{ door_state }}. Lock it from the SwitchBot app.",
+    "data": {
+     "tag": "door-lock-away",
+     "push": {
+      "interruption-level": "time-sensitive"
      }
     }
-   ]
+   },
+   "continue_on_error": true
   }
  ],
  "mode": "single",
