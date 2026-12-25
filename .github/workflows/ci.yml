@@ -55,3 +55,5 @@ jobs:
         run: |
           pip install -q pyyaml==6.0.2
           python3 tests/fixtures/test_synthetic.py
+      - name: the climate harness parses the automations once and never serves a stale copy
+        run: python3 tests/climate/harness_test.py
