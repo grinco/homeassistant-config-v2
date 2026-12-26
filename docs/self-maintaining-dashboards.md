@@ -260,21 +260,27 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     "What happens when you add…" table applies (a probe somewhere else in the room stays shown), so it stays in the
     room's *Environment* block; it feeds no resolved room sensor.
 - **Wall-screen dashboards** are separate dashboards, one per screen, not in the sidebar
-  (`echo-office` for the Office Echo Show 5, 960×480 landscape). VACA opens it through its
+  (`echo-office` for the Office Echo Show 5, landscape: a 960×480 panel, but a **788×394** page viewport). VACA opens it through its
   integration option `default_dashboard`; the device's Refresh button reloads it. Renaming
   the dashboard or its view breaks that path, so update the option in the same change.
-  A sections view gets at most two 320 px columns at 960 px (the rest is margin and
-  gaps), so the page is a row of reading pills (outside temperature, room temperature,
-  humidity, CO₂) over two sections of five rows: clock and music on that Echo on the left,
-  the room's lights and Day/Night targets on the right. Rendered at 960×480 with
-  `tests/dashboards/render.py out.png /echo-office/office 960 --height 480`, the full-page
-  screenshot comes out 480 px tall: the content does not overflow the viewport, so there is
-  nothing to scroll. The page is hand-curated, the one exception to the rule that everything listing devices is generated
+  A sections view gets at most two 320 px columns at 788 px, so the page is a row of
+  pills (outside temperature, CO₂, microphone; room temperature and humidity moved into the
+  climate row on 2026-12-22) over two sections: clock and music on that
+  Echo on the left; all lights, the four lamps and one climate row on the right.
+  **Draw it at 788×394, never at 960×480.** Measured on the device, 2026-12-26: its
+  device-pixel ratio is 1.21875, so the page is laid out in 788×394 CSS pixels. The 2026-12-22 redesign was checked at 960×480, where it fitted;
+  on the Echo the page was 462 px tall, and the climate row and the music volume slider were below the edge.
+  The section area can be at most 312 px tall (pills and padding take 82). Lamps are therefore
+  one-row buttons, not `size: big`, and the clock has `rows: auto`. That leaves the left section
+  275 px tall and the right 252. The Stop/Mute overlay sits in the right one: even a fixed card
+  adds an 8 px grid gap when it shows.
+  `preview.py <storage dir> <prefix> /echo-office/office` draws at that size and fails if the page is taller
+  than the screen. The page is hand-curated, the one exception to the rule that everything listing devices is generated
   from the registry: a screen has a fixed size, and a generated list would push controls
   off it. **`lint.py` does not cover it, on purpose** (`DASHBOARDS` names `lovelace` and
   `admin-panel` only): the lint rules describe the generated room and home pages, and this
   page is neither. When the room gains a light or a control, or an entity id it names
-  is renamed, edit this page by hand and render it again at 960×480.
+  is renamed, edit this page by hand and render it again at 788×394.
   - **WallPanel** (j-a-n/lovelace-wallpanel, from the Marketplace, 2026-12-14) makes the
     screen a panel. Its settings live under a `wallpanel:` key in the `echo-office` config, so
     it is active on no other dashboard. It hides the toolbar and sidebar and goes fullscreen
@@ -297,14 +303,14 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     checked every second and redrawn only when it changes. `?echo_np` shows the playing
     layout with the last track, on any page carrying the card, for as long as it is in the
     URL:
-    `tests/dashboards/render.py np.png "/echo-office/office?echo_np&wp_idle_time=1&wp_fade_in_time=0.1" 960 --height 480`
+    `tests/dashboards/render.py np.png "/echo-office/office?echo_np&wp_idle_time=1&wp_fade_in_time=0.1" 788 --height 394`
     passes when the shot shows the cover beside the time, title, artist and album on black. The info box moves every 60 s so a
     static image does not burn in. The Echo's own screen timeout (VACA `screen_timeout`)
     is also 60 s, and applies on top. Nothing locks scrolling: neither WallPanel nor Kiosk
     Mode (NemesisRE/kiosk-mode, which only hides the header and sidebar) can, so the page is
     kept shorter than the screen instead.
     Render the screensaver with
-    `tests/dashboards/render.py screensaver.png "/echo-office/office?wp_idle_time=1&wp_fade_in_time=0.1" 960 --height 480`;
+    `tests/dashboards/render.py screensaver.png "/echo-office/office?wp_idle_time=1&wp_fade_in_time=0.1" 788 --height 394`;
     It passes when the clock and the outside temperature, room temperature and CO₂ readings
     are visible on a black background, and no dashboard cards show through. A second project, ha-wall-panel (juju35), is not installed: it is
     young, and a dashboard strategy rather than an add-on, so it replaces the whole
@@ -351,7 +357,7 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     forces the state (any other value is ignored). While it is in the URL, on any `/echo-*`
     page and not only in renders, the ring stays on and the hold lasts 30 s, as for a stuck
     satellite. So
-    `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 960 --height 480`
+    `tests/dashboards/render.py ring.png "/echo-office/office?echo_ring=listening" 788 --height 394`
     passes when a cyan band frames all four edges and the cards are drawn as in the plain
     render. The plain render has no band. Adding `&wp_idle_time=1&wp_fade_in_time=0.1` to the
     listening render checks the hold: it fails if the frame is black. The state wiring and
@@ -378,10 +384,10 @@ rendered at phone and desktop width before it shipped (`tests/dashboards/render.
     Echo when it wakes on a meeting conversation, and the Echo's hardware mute key does
     nothing under VACA. While the satellite is `listening`, `processing` or `responding`
     (and `input_boolean.office_echo_voice_stopped` and the mute switch are off), the last
-    card of the left section, a `custom:button-card` with `position: fixed`, dims the page
+    card of the right section, a `custom:button-card` with `position: fixed`, dims the page
     and floats two tiles over about 84 % of the screen: red **Stop**
     (`script.echo_office_stop_talking`) and yellow **Mute** (`script.echo_office_mute`).
-    The reading pills gained a fifth: *Mic on*, or red *Muted*; a tap toggles the mute
+    The pills gained one more: *Mic on*, or red *Muted*; a tap toggles the mute
     switch.
     - **What VACA can and cannot do, measured that day.** Its *Interrupt* button only
       forwards a custom action to the closed-source app. Pressed while the reply played, a
@@ -579,9 +585,9 @@ never folded away and never behind a condition. The household looks at them many
 with a safe scroll, or a target with minus and plus that sends one call after the last tap.
 `tests/dashboards/housecards.py` drives them in a browser.
 
-**The Echo wall screen** (`echo-office`, 960 x 480) uses the same theme and cards: `house-light`,
-with `size: big` for the four lamps, and one `house-climate` row for the target in effect (day or
-night by `binary_sensor.lighting_night`). Draw it with `preview.py ... /echo-office/office@960x480`.
+**The Echo wall screen** (`echo-office`) uses the same theme and cards: `house-light`,
+one row each for the lamps (big ones do not fit), and one `house-climate` row for the target in effect (day or
+night by `binary_sensor.lighting_night`). Draw it with `preview.py ... /echo-office/office`.
 
 **card-mod race.** card-mod styles only cards created after it has loaded. Measured on Home: the
 weather card came up without its picture on 3 of 5 cold loads. `house-cards.js` asks such cards to

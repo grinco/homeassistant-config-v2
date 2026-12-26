@@ -1,7 +1,8 @@
 """Render a CANDIDATE dashboard against the live house, without writing anything to it.
 
 usage: preview.py <storage dir> <out prefix> <path>[@width[xheight]][+dark] ...
-       /echo-office/office@960x480 draws lovelace.echo_office on a screen of that size
+       a wall screen (a dashboard with a wallpanel: key) is drawn at the Echo Show 5's page
+       size unless told otherwise, and fails the run if it is taller than its screen
 
 The browser logs in as the guest user (as render.py does) and talks to the live Home
 Assistant, but these answers are swapped on their way to the page: the dashboard config
@@ -60,9 +61,12 @@ def shoot(job):
     spec = spec[:-5] if dark else spec
     path, _, w = spec.partition("@")
     w, _, h = w.partition("x")
-    width, height = int(w or 390), int(h or 844)
     board = path.strip("/").split("/")[0]
     cfg = json.load(open(os.path.join(storage, "lovelace." + board.replace("-", "_")), encoding="utf-8"))["data"]["config"]
+    wall = bool(cfg.get("wallpanel"))
+    width, height = int(w or (788 if wall else 390)), int(h or (394 if wall else 844))
+    if wall:
+        cfg["wallpanel"]["fullscreen"] = False   # a fullscreen window cannot be resized for the shot
     theme = yaml.safe_load(open(os.path.join(SRC, "house-theme.yaml"), encoding="utf-8"))
     asked, blocked = {}, []
 
@@ -131,6 +135,8 @@ def shoot(job):
         page.goto(HA + path, wait_until="domcontentloaded")
         page.wait_for_timeout((SETTLE + 4) * 1000)   # not time.sleep: it would stall the socket handlers
         probe = page.evaluate(PROBE)
+        if wall and probe["height"] > height:       # a wall screen must not scroll
+            probe["errors"].append("page is %d px tall on a %d px screen" % (probe["height"], height))
         page.set_viewport_size({"width": width, "height": max(height, probe["height"])})   # the backdrop is fixed to the screen
         page.wait_for_timeout(1500)
         page.evaluate(PROBE)
