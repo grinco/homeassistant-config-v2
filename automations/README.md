@@ -155,9 +155,9 @@ locks it, on four triggers:
   time would make them all exit silently, which is the incident again. The watchdog says so
   whenever the door is not `locked` for any reason, and names what the lock and door read.
 
-It only throws the bolt when the lock reads `unlocked`, its own contact reads closed and the
-panel's entrance zone does not read open. An unavailable panel zone does not block it; the lock
-contact is still required. It waits up to 60 s for `locked` and tries once more, but only while
+It only throws the bolt when the lock reads `unlocked` and `binary_sensor.house_front_door` reads
+closed. That is the alarm panel's contact, with the lock's own only while the panel is offline
+(2026-12-26: the lock's contact stuck at open for hours, which would have held the bolt back). It waits up to 60 s for `locked` and tries once more, but only while
 the door is still closed and the house still armed Away. A failed attempt tells both adults at
 once (time-sensitive, tag `door-lock-away`, separate from the while-away note's tag because it
 is a different fact).
