@@ -24,7 +24,7 @@ BASE = dict(
     manual_active=False, away=False, enabled=True, house="heat", now_mode="off",
     target=22.0, hyst=1.0, room_hyst=0.5, filter_on=False,
     has_rad=False, night=False, boost=1.5, preheat=False, window_open=False, sleeping=False,
-    away_t=18.0, dry_needed=False, ac_night=False,
+    away_t=18.0, dry_needed=False, ac_night=False, radiator_first=False,
 )
 
 def case(name, expr, expect, given=None, subs=None, finding=""):
@@ -2735,6 +2735,63 @@ A(ph("warm-up: midnight inside the night is not the morning edge", "False", {},
 A(ph("warm-up: the real morning edge after midnight still warms", "True", {},
      {NEXT: "'2026-11-01T06:00:00+01:00'", NOWTS: "1793507400.0"},
      "the midnight rule must not cost the 05:15 warm-up"))
+
+
+# ---------------------------------------------------------------- v6.16: radiators get the first hour (2026-12-26)
+# 2026-12-26, observed: night ended at 06:00, the bedroom's target went from 21 to 22, the room was
+# 20.8, and the AC started 3 s later with its morning warm-up OFF. Operator: "give the radiators a
+# chance to warm the air up before judging if AC help is needed". For an hour after night, a room
+# whose warm-up is off does not START its day boost. target 22, boost 1.5, so 20.0 calls for it.
+_RF = "2026-12-26 operator: the radiator gets the first hour after night"
+A(case("first hour: the AC does not start a day boost", "mode", "off",
+       rad({"temp": 20.0, "radiator_first": True}), finding=_RF))
+A(case("first hour over: the same room gets its boost", "mode", "heat",
+       rad({"temp": 20.0, "radiator_first": False}), finding=_RF))
+# The incident's own numbers (review #200 F8): 1.2 behind, with the live boost of 1.0.
+A(case("first hour: the bedroom of 2026-12-26 is left to its radiator", "mode", "off",
+       rad({"temp": 20.8, "boost": 1.0, "radiator_first": True}), finding=_RF))
+A(case("first hour over: the bedroom of 2026-12-26 gets its boost", "mode", "heat",
+       rad({"temp": 20.8, "boost": 1.0, "radiator_first": False}), finding=_RF))
+A(case("first hour: a room far behind waits too, down to the safety floor", "mode", "off",
+       rad({"temp": 18.1, "radiator_first": True}),
+       finding="review #200 F1, accepted: the floor (18 here) bounds how cold the wait can be"))
+A(case("first hour: a unit already heating is not cut off", "mode", "heat",
+       rad({"temp": 21.0, "now_mode": "heat", "radiator_first": True}),
+       finding="a room with Night AC hands over warm: the rule holds back a start, not a run"))
+A(case("first hour: a unit already heating still hands back near target", "mode", "off",
+       rad({"temp": 21.6, "now_mode": "heat", "radiator_first": True}), finding="v6 hand-back unchanged"))
+A(case("first hour: the safety floor still heats", "mode", "heat",
+       rad({"temp": 17.5, "radiator_first": True}), finding="safety outranks comfort"))
+A(case("first hour: a room without a working radiator is heated by the AC", "mode", "heat",
+       {"temp": 20.0, "has_rad": False, "radiator_first": True},
+       finding="v6 fallback: nothing else would warm it"))
+A(case("first hour: the air-filter toggle still runs the unit", "mode", "heat",
+       rad({"temp": 20.0, "filter_on": True, "radiator_first": True}), finding="an explicit toggle wins"))
+
+
+def rf(name, expect, given=None, preheat="false", ago=1200.0, finding=_RF):
+    g = {"night": False, "night_seen_ts": 1790000000.0 - ago}; g.update(given or {})
+    return case(name, "radiator_first", expect, g, {PH_ON: preheat, NOWTS: "1790000000.0"}, finding=finding)
+
+
+A(rf("first hour: 20 min after night, warm-up off", "True"))
+A(rf("first hour: the very edge, night seen seconds ago", "True", ago=5.0,
+     finding="2026-12-26: the AC started 3 s after the edge"))
+A(rf("first hour: 59 min after night still waits", "True", ago=3540.0))
+A(rf("first hour: exactly 60 min after night is over", "False", ago=3600.0, finding="review #200 F10"))
+A(rf("first hour: 61 min after night is over", "False", ago=3660.0))
+A(rf("first hour: a room with its warm-up on does not wait", "False", preheat="true",
+     finding="2026-12-26 operator: warm-up on means the AC helps"))
+A(rf("first hour: night itself is not the hour after it", "False", {"night": True}, ago=5.0,
+     finding="Night AC and safety follow the night rules"))
+A(rf("first hour: no stamp means no wait", "False", {"night_seen_ts": 0.0},
+     finding="a missing helper must not block the boost"))
+A(rf("first hour: a stamp in the future means no wait", "False", ago=-600.0,
+     finding="a wrong clock must not block the boost"))
+A(case("first hour: the stamp is read as a timestamp", "night_seen_ts", "1782856800.0", {},
+       {"states('input_datetime.climate_night_seen')": "'2026-07-01 00:00:00'"}, finding=_RF))
+A(case("first hour: an unavailable stamp reads 0", "night_seen_ts", "0.0", {},
+       {"states('input_datetime.climate_night_seen')": "'unavailable'"}, finding="no stamp, no wait"))
 
 # Review 2026-10-11 (v6): Tado's OWN open-window detection switches a zone off by itself.  Without
 # this, HA called that "changed by hand", held the zone 2 h and pushed a false notification - and

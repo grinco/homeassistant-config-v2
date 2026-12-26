@@ -299,9 +299,31 @@
     "boost": "{{ states('input_number.climate_ac_boost_below') | float(1.5) }}",
     "preheat_min": "{{ states('input_number.climate_preheat_minutes') | float(45) }}",
     "dry_on": "{{ states('input_number.climate_dry_above') | float(60) }}",
-    "dry_off": "{{ states('input_number.climate_dry_until') | float(55) }}"
+    "dry_off": "{{ states('input_number.climate_dry_until') | float(55) }}",
+    "night_seen_ts": "{{ as_timestamp(states('input_datetime.climate_night_seen'), 0) | float(0) }}"
    },
    "note": "The room list is an explicit ALLOW-LIST OF ACTUATED ENTITIES: the only entity ever passed to a climate.* service is r.climate. The gas boiler and its Tado zones are NEVER commanded HERE - since v6 they are commanded by automation Climate - radiators, from the same targets; r.rad tells this loop that a room has a radiator, and the AC yields to it ONLY while that zone can actually heat (has_rad). r.resolved and r.trv_watch are READ-ONLY. r.bad is the per-room 'sensor unusable since' stamp (R10-6); r.ext is the per-room 'last external change' stamp (F11-4). ROUND 12 (F-3.2): input_datetime.climate_ha_started now has TWO consumers again - the restart guard inside unit_moved, and the boot half of the blackout grace. Round 9 killed that coupling when the two needed OPPOSITE things from the stamp; here both tolerate a stale stamp in the same direction, so the coupling is benign - but R10-8, when it is fixed, MUST update both readers or the blackout grace silently breaks."
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ night }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "input_datetime.set_datetime",
+     "target": {
+      "entity_id": "input_datetime.climate_night_seen"
+     },
+     "data": {
+      "timestamp": "{{ now().timestamp() }}"
+     },
+     "continue_on_error": true
+    }
+   ],
+   "note": "v6.16: NIGHT LAST SEEN, stamped on every run at night, read by radiator_first. Not the alarm's last_changed: that also moves on a restart, on coming home from Away and on home -> disarmed. Stamped before the edge, so the run AT the edge already sees it."
   },
   {
    "variables": {
@@ -417,9 +439,10 @@
       "variables": {
        "preheat": "{{ is_state(r.preheat, 'on') and house == 'heat' and night and is_state('schedule.climate_night','on') and 0 < ((as_timestamp(state_attr('schedule.climate_night','next_event'), 0) | float(0)) - now().timestamp()) <= (preheat_min | float(45)) * 60 and (as_timestamp(state_attr('schedule.climate_night','next_event'), 0) | timestamp_custom('%H:%M')) != '00:00' }}",
        "rad_entity": "{{ r.rad }}",
-       "rad_window": "{{ r.rad_window }}"
+       "rad_window": "{{ r.rad_window }}",
+       "radiator_first": "{{ not night and not is_state(r.preheat, 'on') and 0 <= now().timestamp() - night_seen_ts < 3600 }}"
       },
-      "note": "v6 MORNING WARM-UP (2026-10-11, operator: 'pleasant to enter in the morning a room that has been also warmed by the AC'). In the last preheat_min minutes before the night schedule's MORNING edge, a room with its warm-up toggle on aims at its DAY target and the AC may heat it even with a radiator. Only while the schedule itself is on: a manual night has no morning edge, and a manual day already ended the night. MIDNIGHT IS NOT AN EDGE (2026-10-31, observed): the schedule stores a night as one block per weekday (21:00-24:00, then 00:00-06:00), so before midnight next_event is 00:00 local while the state stays on across it. Read as the morning edge, it heated the living room to its DAY target from 23:15. A next_event at local 00:00 is therefore never the warm-up edge; the real one (06:00) becomes next_event at midnight. Cost: a night that genuinely ends at midnight gets no warm-up."
+      "note": "v6 MORNING WARM-UP (2026-10-11, operator: 'pleasant to enter in the morning a room that has been also warmed by the AC'). In the last preheat_min minutes before the night schedule's MORNING edge, a room with its warm-up toggle on aims at its DAY target and the AC may heat it even with a radiator. Only while the schedule itself is on: a manual night has no morning edge, and a manual day already ended the night. MIDNIGHT IS NOT AN EDGE (2026-10-31, observed): the schedule stores a night as one block per weekday (21:00-24:00, then 00:00-06:00), so before midnight next_event is 00:00 local while the state stays on across it. Read as the morning edge, it heated the living room to its DAY target from 23:15. A next_event at local 00:00 is therefore never the warm-up edge; the real one (06:00) becomes next_event at midnight. Cost: a night that genuinely ends at midnight gets no warm-up. RADIATOR FIRST (v6.16, 2026-12-26, operator: 'give the radiators a chance to warm the air up before judging if AC help is needed'): for an hour after night, a room with its warm-up toggle OFF does not START its day boost."
      },
      {
       "variables": {
@@ -467,10 +490,10 @@
      },
      {
       "variables": {
-       "mode": "{% if temp <= -900 %}skip{% elif safety_on and temp < frost %}heat{% elif safety_on and temp < away_min %}heat{% elif safety_on and temp > away_max %}cool{% elif manual_active %}manual{% elif not comfort %}off{% elif not enabled %}off{% elif window_open %}off{% elif away %}{% if house == 'heat' and not has_rad and temp < away_t - (0 if now_mode == 'heat' else room_hyst) %}heat{% elif house in ['cool', 'shoulder'] and dry_needed %}dry{% else %}off{% endif %}{% elif sleeping %}off{% elif house == 'heat' %}{% if filter_on %}heat{% elif has_rad and night and not preheat and not ac_night %}off{% elif has_rad and not preheat and not (night and ac_night) %}{% if temp < target - (room_hyst if now_mode == 'heat' else boost) %}heat{% else %}off{% endif %}{% elif temp < target - (0 if now_mode == 'heat' else room_hyst) %}heat{% else %}off{% endif %}{% elif house == 'cool' %}{% if temp > target + (0 if now_mode == 'cool' else room_hyst) and (ac_night or not night) %}cool{% elif dry_needed and (ac_night or not night) %}dry{% elif filter_on %}cool{% else %}off{% endif %}{% else %}{% if dry_needed and (ac_night or not night) %}dry{% elif filter_on %}fan_only{% else %}off{% endif %}{% endif %}",
+       "mode": "{% if temp <= -900 %}skip{% elif safety_on and temp < frost %}heat{% elif safety_on and temp < away_min %}heat{% elif safety_on and temp > away_max %}cool{% elif manual_active %}manual{% elif not comfort %}off{% elif not enabled %}off{% elif window_open %}off{% elif away %}{% if house == 'heat' and not has_rad and temp < away_t - (0 if now_mode == 'heat' else room_hyst) %}heat{% elif house in ['cool', 'shoulder'] and dry_needed %}dry{% else %}off{% endif %}{% elif sleeping %}off{% elif house == 'heat' %}{% if filter_on %}heat{% elif has_rad and night and not preheat and not ac_night %}off{% elif has_rad and not preheat and not (night and ac_night) %}{% if temp < target - (room_hyst if now_mode == 'heat' else boost) and (now_mode == 'heat' or not radiator_first) %}heat{% else %}off{% endif %}{% elif temp < target - (0 if now_mode == 'heat' else room_hyst) %}heat{% else %}off{% endif %}{% elif house == 'cool' %}{% if temp > target + (0 if now_mode == 'cool' else room_hyst) and (ac_night or not night) %}cool{% elif dry_needed and (ac_night or not night) %}dry{% elif filter_on %}cool{% else %}off{% endif %}{% else %}{% if dry_needed and (ac_night or not night) %}dry{% elif filter_on %}fan_only{% else %}off{% endif %}{% endif %}",
        "want_target": "{% if safety_on and temp > -900 and temp < frost %}{{ frost }}{% elif safety_on and temp > -900 and temp < away_min %}{{ away_min }}{% elif safety_on and temp > -900 and temp > away_max %}{{ away_max }}{% elif away %}{{ away_t }}{% else %}{{ target }}{% endif %}"
       },
-      "note": "Precedence: skip > frost > away floor > away ceiling > manual hold > comfort. v6 (2026-10-11): in a room WITH A RADIATOR in heating season the radiator is the heat source - at night the AC heats only through the safety branches above; by day it boosts only when the room is `boost` behind and hands back at target - room_hyst."
+      "note": "Precedence: skip > frost > away floor > away ceiling > manual hold > comfort. v6 (2026-10-11): in a room WITH A RADIATOR in heating season the radiator is the heat source - at night the AC heats only through the safety branches above; by day it boosts only when the room is `boost` behind and hands back at target - room_hyst. v6.16: that boost does not start while radiator_first; a unit already heating carries on."
      },
      {
       "variables": {
