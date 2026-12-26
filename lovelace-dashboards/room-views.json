@@ -16,6 +16,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "living_room",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -1104,6 +1254,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kitchen",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -2187,6 +2487,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "corridor",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {
@@ -3280,6 +3730,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -4364,6 +4964,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "stairs",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {
@@ -5456,6 +6206,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bedroom_2",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -6540,6 +7440,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid1_room",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {
@@ -7632,6 +8682,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "kid2_room",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -8716,6 +9916,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "hallway",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {
@@ -9808,6 +11158,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "bathroom",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -10892,6 +12392,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "shower",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {
@@ -11984,6 +13634,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "laundry_room",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -13072,6 +14872,156 @@
       "type": "custom:auto-entities",
       "card": {
        "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "closet",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
        "heading": "Automation",
        "heading_style": "subtitle",
        "icon": "mdi:robot-outline"
@@ -14156,6 +16106,156 @@
     "type": "grid",
     "column_span": 1,
     "cards": [
+     {
+      "type": "custom:auto-entities",
+      "card": {
+       "type": "heading",
+       "heading": "Status",
+       "heading_style": "subtitle",
+       "icon": "mdi:shield-home-outline"
+      },
+      "card_param": "badges",
+      "show_empty": false,
+      "unique": "entity",
+      "filter": {
+       "include": [
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "garage_door"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "window"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "opening"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "moisture"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "smoke"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "carbon_monoxide"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        },
+        {
+         "domain": "binary_sensor",
+         "area": "tea_room",
+         "attributes": {
+          "device_class": "gas"
+         },
+         "options": {
+          "type": "entity",
+          "show_state": true,
+          "color": "state",
+          "tap_action": {
+           "action": "more-info"
+          }
+         }
+        }
+       ],
+       "exclude": [
+        {
+         "entity_category": "config"
+        },
+        {
+         "entity_category": "diagnostic"
+        },
+        {
+         "hidden_by": "/.+/"
+        },
+        {
+         "label": "not_on_room_pages"
+        }
+       ]
+      }
+     },
      {
       "type": "custom:auto-entities",
       "card": {

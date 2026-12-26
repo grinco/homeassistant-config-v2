@@ -3767,3 +3767,36 @@ AT the edge already sees it; a stamp made at the edge would race that run.
 Tests: `cases.py` *first hour: …*; `mutate.py` *first hour: …*; `wiring.py` `night_seen_stamp` checks
 the stamp is written at night only, before the rooms, and cannot stop the loop. Not covered by a test:
 the live edge itself, to be read from the next morning's history.
+
+## v6.17 — Sleeping here with Night AC, and a stop that stops at once (2026-12-26)
+
+**Asked.** Sleeping here should prepare the room for sleep, with the AC off "unless night ac is enabled and its
+required to run by automation logic". Guests have only the room page: if the AC blows in their face, switching
+Night AC off must stop it immediately.
+
+**Sleeping here.** It used to outrank Night AC. Now, with Night AC on, the night law runs under it: heat, cool or
+dry, only when that law asks. Still off under Sleeping here, Night AC or not: everything by day, the morning
+warm-up, and the air filter (`filter_on` reads false). Those are the 06:00 blast of v6.2, 45 minutes of it early.
+
+`{% elif sleeping and (preheat or not (night and ac_night)) %}off`
+
+**Stop at once.** The loop was always triggered by the toggle, but could decline to act: inside
+`climate_command_settle` (240 s) of its last command, that is just after the AC started; under a person's hold
+(2 h); with the breaker tripped (1 h). `automation.climate_stop_the_ac_at_once` sends OFF directly when
+Night AC goes off at night, or Sleeping here goes on where Night AC does not cover it. It re-sends up to twice, 20 s
+apart, while the unit runs and the toggle still says stop; that also covers a loop run already under way. It
+stamps the loop's command clock, so its OFF is not read as a person at the remote.
+
+**Only where HA controls the climate** (operator): Automatic climate and the room's HA control both on. Otherwise
+neither toggle sends anything or ends a hold.
+
+**Not stopped:** a safety run (heating below `climate_away_min`, 16 °C today, or cooling above `climate_away_max`, 30 °C). An AC
+cooling a room already below the floor is stopped. **Can start again after Night AC off:** a room whose
+radiator valve is offline (the v6 fallback), and a room with its air filter on. Sleeping here stops both.
+
+Either stop also ends a person's hold on the AC (reason `external` only: ending a stand-down could
+start a unit that had switched itself off). Turning the AC on at the remote afterwards is a new hold and wins.
+
+Tests: `cases.py` *sleeping with Night AC: …*, *sleeping without Night AC: …*, *stop now: …*; `mutate.py` *sleeping: …*,
+*stop now: …*. Actuation and the re-send are not covered by the suite.
+Live check, 23:22 that night with the AC off: toggle to decision in 8 ms, nothing sent. Not yet seen with an AC running.

@@ -1,7 +1,7 @@
 {
  "id": "1792400000011",
- "alias": "Sleeping — pause presence lighting",
- "description": "2026-11-27 (operator: 'the lights might turn on as well while people are sleeping'). While a room's input_boolean.sleeping_<room> is on, its Magic Areas light_control is off, so movement in bed does not light the room. Only rooms whose presence lighting was ON are paused, and they are remembered in input_text.sleeping_paused (area slugs) so a restart loses nothing; clearing the toggle (by hand or at noon) releases only those. A room released while the house is Away is handed to input_text.house_away_paused instead, so Away's return restores it. If another automation (Away's return) switches a sleeping room's presence lighting back on, it is paused again; a PERSON switching it on is left alone until the next toggle change. The room's switch is found by area, so no list to keep. Tests: tests/climate/cases.py (sleeping lights). Design: docs/presence-lighting.md.",
+ "alias": "Sleeping here — prepare the room, pause presence lighting",
+ "description": "2026-11-27 (operator: 'the lights might turn on as well while people are sleeping'). While a room's input_boolean.sleeping_<room> is on, its Magic Areas light_control is off, so movement in bed does not light the room. Only rooms whose presence lighting was ON are paused, and they are remembered in input_text.sleeping_paused (area slugs) so a restart loses nothing; clearing the toggle (by hand or at noon) releases only those. A room released while the house is Away is handed to input_text.house_away_paused instead, so Away's return restores it. If another automation (Away's return) switches a sleeping room's presence lighting back on, it is paused again; a PERSON switching it on is left alone until the next toggle change. The room's switch is found by area, so no list to keep. 2026-12-26 (operator: 'the room would be prepared for sleep'): a PRESS (off to on, never a toggle restored after a restart) also switches the room's lights off (its Magic Areas all-lights group, so no switch or camera LEDs), switches off or stops its media players (hidden twins left out), and, where HA controls the room's climate, ends a person's hold on its AC, so the climate loop switches the AC off unless Night AC needs it. Lights go off after presence lighting is paused, so nothing lights the room again. Whatever is switched on after the press stays on. Tests: tests/climate/cases.py (sleeping lights). Design: docs/presence-lighting.md.",
  "triggers": [
   {
    "trigger": "state",
@@ -131,6 +131,107 @@
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "variables": {
+    "prepare": "{{ trigger.id == 'toggle' and trigger.from_state is not none and trigger.from_state.state == 'off' }}",
+    "room": "{{ trigger.entity_id | replace('input_boolean.sleeping_', '') if trigger.id == 'toggle' else '' }}",
+    "in_room": "{{ (area_entities(area_id(trigger.entity_id)) | reject('is_hidden_entity') | list) if trigger.id == 'toggle' and area_id(trigger.entity_id) else [] }}"
+   }
+  },
+  {
+   "variables": {
+    "ha_control": "{{ is_state('input_boolean.climate_auto', 'on') and is_state('input_boolean.climate_room_' ~ room, 'on') }}",
+    "hold": "input_datetime.climate_manual_until_{{ room }}",
+    "players": "{% set ns = namespace(l=[]) %}{% for e in in_room if e.startswith('media_player.') %}{% set ns.l = ns.l + [[e, states(e), state_attr(e, 'supported_features') | int(0)]] %}{% endfor %}{{ ns.l }}",
+    "lights_off": "{{ (in_room | select('match', '^light\\.magic_areas_light_groups_.+_all_lights$') | list) if prepare else [] }}"
+   }
+  },
+  {
+   "variables": {
+    "media_off": "{% set ns = namespace(l=[]) %}{% if prepare %}{% for e, s, f in players %}{% if f | bitwise_and(256) and s not in ['off', 'standby', 'unavailable', 'unknown'] %}{% set ns.l = ns.l + [e] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}",
+    "media_stop": "{% set ns = namespace(l=[]) %}{% if prepare %}{% for e, s, f in players %}{% if not f | bitwise_and(256) and f | bitwise_and(4096) and s in ['playing', 'buffering'] %}{% set ns.l = ns.l + [e] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}",
+    "end_hold": "{{ prepare and ha_control and states('input_select.climate_hold_reason_' ~ room) == 'external' and (state_attr(hold, 'timestamp') | float(0)) > now().timestamp() }}"
+   }
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ lights_off | count > 0 }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "light.turn_off",
+     "target": {
+      "entity_id": "{{ lights_off }}"
+     },
+     "continue_on_error": true
+    }
+   ]
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ media_off | count > 0 }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "media_player.turn_off",
+     "target": {
+      "entity_id": "{{ media_off }}"
+     },
+     "continue_on_error": true
+    }
+   ]
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ media_stop | count > 0 }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "media_player.media_stop",
+     "target": {
+      "entity_id": "{{ media_stop }}"
+     },
+     "continue_on_error": true
+    }
+   ]
+  },
+  {
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ end_hold }}"
+    }
+   ],
+   "then": [
+    {
+     "action": "input_datetime.set_datetime",
+     "target": {
+      "entity_id": "{{ hold }}"
+     },
+     "data": {
+      "datetime": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+     }
+    },
+    {
+     "action": "input_select.select_option",
+     "target": {
+      "entity_id": "input_select.climate_hold_reason_{{ room }}"
+     },
+     "data": {
+      "option": "none"
+     }
     }
    ]
   }

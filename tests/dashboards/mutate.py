@@ -1346,9 +1346,49 @@ def m_sleeping_below_occupancy(d):
     """2026-11-27: "Sleeping here" slides down under Occupancy."""
     doc = _cfg(d, LOV)
     cs = _room(doc, "guest-room")["sections"][0]["cards"]
-    cs[1], cs[2] = cs[2], cs[1]
+    i = [k for k, c in enumerate(cs) if "sleeping_" in json.dumps((c.get("filter") or {}).get("include"))][0]
+    cs[i], cs[i + 1] = cs[i + 1], cs[i]
     _save(d, LOV, doc)
     return "C48"
+
+
+def _status(doc, path):
+    return _room(doc, path)["sections"][0]["cards"][0]
+
+
+def m_status_missing(d):
+    """2026-12-26: a room page loses its Status line."""
+    doc = _cfg(d, LOV)
+    del _room(doc, "bedroom")["sections"][0]["cards"][0]
+    _save(d, LOV, doc)
+    return "C56"
+
+
+def m_status_no_windows(d):
+    """2026-12-26: Status forgets the windows."""
+    doc = _cfg(d, LOV)
+    f = _status(doc, "bedroom")["filter"]
+    f["include"] = [r for r in f["include"] if r["attributes"]["device_class"] != "window"]
+    _save(d, LOV, doc)
+    return "C56"
+
+
+def m_status_problems(d):
+    """2026-12-26: Status takes appliance problem flags too (the printer's lid)."""
+    doc = _cfg(d, LOV)
+    f = _status(doc, "bedroom")["filter"]
+    f["include"].append({"domain": "binary_sensor", "area": f["include"][0]["area"],
+                         "attributes": {"device_class": "problem"}, "options": {"type": "entity", "color": "state"}})
+    _save(d, LOV, doc)
+    return "C56"
+
+
+def m_status_colourless(d):
+    """2026-12-26: an open window looks like a shut one."""
+    doc = _cfg(d, LOV)
+    del _status(doc, "bedroom")["filter"]["include"][0]["options"]["color"]
+    _save(d, LOV, doc)
+    return "C56"
 
 
 def _room_badges(doc):
@@ -1485,6 +1525,10 @@ MUTATIONS = [
     ("Now playing shows title-less phantoms", m_now_playing_phantom),
     ("Now playing lists paused players", m_now_playing_paused),
     ("Now playing takes room-less players", m_now_playing_no_area),
+    ("a room page without its Status line", m_status_missing),
+    ("Status forgets the windows", m_status_no_windows),
+    ("Status lists appliance problems", m_status_problems),
+    ("Status badges without a state colour", m_status_colourless),
     ("sleeping toggle below occupancy", m_sleeping_below_occupancy),
     ("sleeping toggle back in the Climate grid", m_sleeping_back_in_climate),
     ("room shortcut opens no page", m_room_badge_dead_page),

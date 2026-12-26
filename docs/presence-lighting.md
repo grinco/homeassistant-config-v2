@@ -638,8 +638,11 @@ that stops its AC, see the climate design v6.2) now also pauses the room's Magic
 - **Away's return cannot wake a sleeper.** If an automation switches a sleeping room's
   `light_control` back on, the room is paused again. A person who switches it on by hand
   (`context.user_id` set) is left alone until the next toggle change.
-- Lights already on are left as they are: the toggle usually goes on just before someone switches
-  the lamp off themselves.
+- **A press prepares the room (2026-12-26).** Once presence lighting is paused, the room's lights go off (its
+  Magic Areas all-lights group, which leaves out switch and camera LEDs) and its media stops: a player that
+  can be switched off is, a speaker playing is stopped, a paused one keeps its place. Only off -> on counts,
+  so a restart restoring the toggle leaves a night lamp alone. What is switched on afterwards stays on. This
+  replaces "lights already on are left as they are". The AC side is climate design v6.17.
 
 Tests: `tests/climate/cases.py` *sleeping lights: …*; `mutate.py` has a mutation for each rule.
 Verified live on 2026-11-27: the office toggle paused `guest_room`, recorded it, and clearing the
