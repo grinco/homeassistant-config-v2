@@ -5891,3 +5891,20 @@ _st("a person's hold is ended with the stop", "end_hold", "True", _EH, {_HR: "'e
     finding="companion review 2026-12-26 F9: else the loop leaves the room alone for up to 2 h")
 _st("a stand-down keeps its hold", "end_hold", "False", _EH, {_HR: "'stood_down'", _HT: "2000", "now().timestamp()": "1000"})
 _st("an expired hold is left alone", "end_hold", "False", _EH, {_HR: "'external'", _HT: "500", "now().timestamp()": "1000"})
+
+
+# ---------------------------------------------------------------- auto-lock on Away reads the panel's contact (2026-12-26)
+def _al(name, expr, expect, subs, given=None, finding="2026-12-26 operator: the lock's own contact stuck at open for hours"):
+    A(dict(name="auto-lock: " + name, automation="1792500000001", expr=expr, expect=expect,
+           given=given or {}, subs=subs, finding=finding))
+
+
+_LK = "is_state('lock.lock_ultra_max_7b06', 'unlocked')"
+_DC = "is_state('binary_sensor.house_front_door', 'off')"
+_DO = "is_state('binary_sensor.house_front_door', 'on')"
+_al("unlocked and the door is closed: lock", "can_lock", "True", {_LK: "true", _DC: "true"})
+_al("the door is open or unknown: never throw the bolt", "can_lock", "False", {_LK: "true", _DC: "false"})
+_al("not unlocked: nothing to do", "can_lock", "False", {_LK: "false", _DC: "true"})
+_al("the note says open", "door_state", "open", {_DO: "true", _DC: "false"})
+_al("the note says closed", "door_state", "closed", {_DO: "false", _DC: "true"})
+_al("the note says unknown", "door_state", "unknown", {_DO: "false", _DC: "false"})

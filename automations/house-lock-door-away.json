@@ -1,7 +1,7 @@
 {
  "id": "1792500000001",
  "alias": "House — lock the front door on Away",
- "description": "2026-12-05. Armed Away at 10:06 that day with the SwitchBot lock unlocked, the door stayed unlocked until 12:01: the front-door-while-away note fires only on a change to unlocked, so a door left unlocked before arming was never said. This locks it. TRIGGERS: armed Away; the door closes for 10 s while Away (someone arms, then walks out); the lock sits unlocked 5 min while Away (an unlock nobody came through); and a WATCHDOG at 10 min armed Away (review #103 F1: a lock reading unavailable, unknown or jammed at arm time made every other run exit silently). GUARD: the bolt is thrown only when the lock reads unlocked, its own contact reads closed and the EVO entrance zone does not read open (an unavailable EVO zone does not block; the lock contact is still required). RETRY: waits up to 60 s for locked, tries once more while the door is still closed and the house still Away. TOLD: both adults, time-sensitive, when a lock attempt failed, or at the watchdog whenever the door is not locked for any reason (open, offline, jammed). Not gated on zone.home: a phone still counted home a minute after the door shuts must not keep it unlocked.",
+ "description": "2026-12-05. Armed Away at 10:06 that day with the SwitchBot lock unlocked, the door stayed unlocked until 12:01: the front-door-while-away note fires only on a change to unlocked, so a door left unlocked before arming was never said. This locks it. TRIGGERS: armed Away; the door closes for 10 s while Away (someone arms, then walks out); the lock sits unlocked 5 min while Away (an unlock nobody came through); and a WATCHDOG at 10 min armed Away (review #103 F1: a lock reading unavailable, unknown or jammed at arm time made every other run exit silently). GUARD: the bolt is thrown only when the lock reads unlocked, binary_sensor.house_front_door reads closed (2026-12-26, operator: the alarm panel's contact, the lock's own only while the panel is offline; the lock's contact had stuck at open for hours, which would have kept the bolt back). RETRY: waits up to 60 s for locked, tries once more while the door is still closed and the house still Away. TOLD: both adults, time-sensitive, when a lock attempt failed, or at the watchdog whenever the door is not locked for any reason (open, offline, jammed). Not gated on zone.home: a phone still counted home a minute after the door shuts must not keep it unlocked. Tests: tests/climate/cases.py (auto-lock).",
  "triggers": [
   {
    "trigger": "state",
@@ -11,7 +11,7 @@
   },
   {
    "trigger": "state",
-   "entity_id": "binary_sensor.lock_ultra_max_7b06",
+   "entity_id": "binary_sensor.house_front_door",
    "to": "off",
    "for": {
     "seconds": 10
@@ -47,7 +47,7 @@
  "actions": [
   {
    "variables": {
-    "can_lock": "{{ is_state('lock.lock_ultra_max_7b06', 'unlocked') and is_state('binary_sensor.lock_ultra_max_7b06', 'off') and not is_state('binary_sensor.evo192_zone_entrance_door_open', 'on') }}"
+    "can_lock": "{{ is_state('lock.lock_ultra_max_7b06', 'unlocked') and is_state('binary_sensor.house_front_door', 'off') }}"
    }
   },
   {
@@ -79,7 +79,7 @@
       "until": [
        {
         "condition": "template",
-        "value_template": "{{ is_state('lock.lock_ultra_max_7b06', 'locked') or repeat.index >= 2 or not is_state('binary_sensor.lock_ultra_max_7b06', 'off') or not is_state('alarm_control_panel.home', 'armed_away') }}"
+        "value_template": "{{ is_state('lock.lock_ultra_max_7b06', 'locked') or repeat.index >= 2 or not is_state('binary_sensor.house_front_door', 'off') or not is_state('alarm_control_panel.home', 'armed_away') }}"
        }
       ]
      }
@@ -93,7 +93,7 @@
   {
    "variables": {
     "lock_state": "{{ states('lock.lock_ultra_max_7b06') }}",
-    "door_state": "{{ 'open' if is_state('binary_sensor.lock_ultra_max_7b06', 'on') or is_state('binary_sensor.evo192_zone_entrance_door_open', 'on') else ('closed' if is_state('binary_sensor.lock_ultra_max_7b06', 'off') else 'unknown') }}"
+    "door_state": "{{ 'open' if is_state('binary_sensor.house_front_door', 'on') else ('closed' if is_state('binary_sensor.house_front_door', 'off') else 'unknown') }}"
    }
   },
   {
