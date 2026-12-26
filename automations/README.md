@@ -122,6 +122,12 @@ note held the queued run, so a disarm right after an Away restored nothing for a
 it is the way in to the keypad. Coming back (Disarmed, Home or Night) restores exactly the rooms
 that were paused. Climate is not here: the climate loop already has its own away band.
 
+## `climate-stop-ac-at-once.json`
+
+Night AC switched off at night, or Sleeping here on, sends OFF to that room's AC directly, re-sent twice while
+it still runs. Only where HA controls the climate. Why the climate loop alone was too slow:
+`docs/climate-control-design.md`, v6.17.
+
 ## `house-front-door-away.json`
 
 The front door is a zone of the EVO192 panel, but the Alarmo → EVO sync is still disabled, so

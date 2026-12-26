@@ -386,6 +386,19 @@
   },
   {
    "domain": "template",
+   "title": "House front door",
+   "options": {
+    "additional_options": {
+     "availability": "{{ states('binary_sensor.evo192_zone_entrance_door_open') in ['on', 'off'] or states('binary_sensor.lock_ultra_max_7b06') in ['on', 'off'] }}"
+    },
+    "device_class": "door",
+    "name": "House front door",
+    "state": "{% set z = states('binary_sensor.evo192_zone_entrance_door_open') %}{{ (z if z in ['on', 'off'] else states('binary_sensor.lock_ultra_max_7b06')) == 'on' }}",
+    "template_type": "binary_sensor"
+   }
+  },
+  {
+   "domain": "template",
    "title": "Any safety alarm",
    "options": {
     "device_class": "safety",

@@ -48,6 +48,12 @@ legend on (lint C37), or its header names only the first line.
 under *Automation*: the room's `input_boolean.sleeping_*` as a full-width tile. Other `input_boolean`
 rules on the page exclude it. Rooms without a toggle show nothing there (`show_empty: false`).
 
+**Status (2026-12-26, lint C56).** Every room page opens with a *Status* heading: a badge for each window, door,
+leak, smoke, CO and gas sensor in the area, found by device class, coloured when open or alarming. Tap for details.
+A new sensor shows by itself; a room with none shows no heading. Windows are Tado's open-window detection
+(a temperature drop), not contacts. The front door is `binary_sensor.house_front_door`: the alarm panel's contact, with
+the lock's own only while the panel is unreachable, because the lock's stuck at "open" for hours that day.
+
 ## Rules the generators use
 
 - **Metered socket:** a device with a switch and its own power sensor (not Powercalc) and no climate

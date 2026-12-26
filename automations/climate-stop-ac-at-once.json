@@ -1,0 +1,152 @@
+{
+ "id": "1798400000001",
+ "alias": "Climate — stop the AC at once",
+ "description": "2026-12-26 (operator: guests have only the room page, 'if the ac blasts cold or hot air in their face they dont have a way to turn it off'). Switching a room's Night AC off at night, or Sleeping here on, sends OFF to its AC there and then. The climate loop alone could wait: up to 14 min when it had commanded the unit less than climate_command_settle ago, 2 h under a person's hold, 1 h with the breaker tripped. Sent up to three times, 20 s apart, while the unit still runs and the toggle still says stop, which also covers a loop run that was already under way. Sleeping here with Night AC on at night is left to the loop. Only where HA controls the climate (Automatic climate and the room's HA control both on; operator, same day): otherwise the toggles touch neither heating nor cooling. A safety run (heating below climate_away_min, cooling above climate_away_max) is not stopped. A person's hold on the AC ends with the stop. The command is stamped like the loop's own, so it is not read as a person at the remote. Tests: tests/climate/cases.py (stop now). Design: docs/climate-control-design.md, v6.17.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "input_boolean.climate_ac_night_living_room",
+    "input_boolean.climate_ac_night_office",
+    "input_boolean.climate_ac_night_bedroom",
+    "input_boolean.climate_ac_night_kid1",
+    "input_boolean.climate_ac_night_kid2"
+   ],
+   "from": "on",
+   "to": "off",
+   "id": "night_ac"
+  },
+  {
+   "trigger": "state",
+   "entity_id": [
+    "input_boolean.sleeping_living_room",
+    "input_boolean.sleeping_office",
+    "input_boolean.sleeping_bedroom",
+    "input_boolean.sleeping_kid1",
+    "input_boolean.sleeping_kid2"
+   ],
+   "from": "off",
+   "to": "on",
+   "id": "sleep"
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "variables": {
+    "room": "{{ trigger.entity_id | regex_replace('^input_boolean\\.(climate_ac_night|sleeping)_', '') }}",
+    "ac": "{{ area_entities(area_id(trigger.entity_id)) | select('match', '^climate\\..+_ac$') | first | default('') }}",
+    "night": "{% set a = states('alarm_control_panel.home') %}{{ a == 'armed_night' or (a in ['unavailable', 'unknown'] and is_state('schedule.climate_night','on')) }}",
+    "safety_on": "{{ is_state('input_boolean.climate_safety_always', 'on') }}",
+    "away_min": "{{ states('input_number.climate_away_min') | float(18) }}",
+    "away_max": "{{ states('input_number.climate_away_max') | float(30) }}"
+   }
+  },
+  {
+   "variables": {
+    "night_ac": "input_boolean.climate_ac_night_{{ room }}",
+    "temp": "{{ states('sensor.climate_temp_' ~ room) | float(-999) }}",
+    "ha_control": "{{ is_state('input_boolean.climate_auto', 'on') and is_state('input_boolean.climate_room_' ~ room, 'on') }}",
+    "unit": "{{ states(ac) }}",
+    "hold": "input_datetime.climate_manual_until_{{ room }}"
+   }
+  },
+  {
+   "variables": {
+    "wanted": "{{ night and not is_state(night_ac, 'on') }}",
+    "wanted_sleep": "{{ is_state(trigger.entity_id, 'on') and not (night and is_state(night_ac, 'on')) }}",
+    "safety": "{{ safety_on and temp > -900 and ((temp < away_min and unit == 'heat') or (temp > away_max and unit == 'cool')) }}",
+    "end_hold": "{{ states('input_select.climate_hold_reason_' ~ room) == 'external' and (state_attr(hold, 'timestamp') | float(0)) > now().timestamp() }}"
+   }
+  },
+  {
+   "variables": {
+    "stop": "{{ ac != '' and ha_control and not safety and (wanted if trigger.id == 'night_ac' else wanted_sleep) }}"
+   }
+  },
+  {
+   "condition": "template",
+   "value_template": "{{ stop }}"
+  },
+  {
+   "repeat": {
+    "count": 3,
+    "sequence": [
+     {
+      "variables": {
+       "running": "{{ states(ac) not in ['off', 'unavailable', 'unknown'] }}",
+       "ha_control": "{{ is_state('input_boolean.climate_auto', 'on') and is_state('input_boolean.climate_room_' ~ room, 'on') }}"
+      }
+     },
+     {
+      "variables": {
+       "still": "{{ running and ha_control and (not is_state(night_ac, 'on') if trigger.id == 'night_ac' else is_state(trigger.entity_id, 'on')) }}"
+      }
+     },
+     {
+      "if": [
+       {
+        "condition": "template",
+        "value_template": "{{ still }}"
+       }
+      ],
+      "then": [
+       {
+        "action": "input_datetime.set_datetime",
+        "target": {
+         "entity_id": "input_datetime.climate_cmd_{{ room }}"
+        },
+        "data": {
+         "datetime": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+        }
+       },
+       {
+        "action": "climate.set_hvac_mode",
+        "target": {
+         "entity_id": "{{ ac }}"
+        },
+        "data": {
+         "hvac_mode": "off"
+        },
+        "continue_on_error": true
+       }
+      ]
+     },
+     {
+      "if": [
+       {
+        "condition": "template",
+        "value_template": "{{ repeat.first and end_hold }}"
+       }
+      ],
+      "then": [
+       {
+        "action": "input_datetime.set_datetime",
+        "target": {
+         "entity_id": "{{ hold }}"
+        },
+        "data": {
+         "datetime": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+        }
+       },
+       {
+        "action": "input_select.select_option",
+        "target": {
+         "entity_id": "input_select.climate_hold_reason_{{ room }}"
+        },
+        "data": {
+         "option": "none"
+        }
+       }
+      ]
+     },
+     {
+      "delay": "00:00:20"
+     }
+    ]
+   }
+  }
+ ],
+ "mode": "parallel",
+ "max": 10
+}

@@ -2266,8 +2266,30 @@ A(case("AC at night: a heating AC stops at the target", "mode", "off", acn({"tem
        finding="stop edge 21.0, from above"))
 A(case("AC at night: the night target, not a boost band", "mode", "heat", acn({"temp": 20.4, "boost": 1.5}),
        finding="0.6 behind: the day boost rule would leave it to the radiator"))
-A(case("AC at night: Sleeping here still stops it", "mode", "off", acn({"temp": 20.0, "sleeping": True}),
-       finding="the opt-in lifts the radiator rule only"))
+# 2026-12-26 operator: Sleeping here turns the AC off "unless night ac is enabled and its required to run
+# by automation logic". Replaces the 2026-12-06 rule (the toggle outranked the opt-in). Only at night, and
+# never for the warm-up or the filter: by day and at the morning edge the 2026-11-27 blast must not return.
+_SN = "2026-12-26 operator: Night AC keeps working under Sleeping here"
+A(case("sleeping with Night AC: a room behind its night target heats", "mode", "heat",
+       acn({"temp": 20.4, "sleeping": True}), finding=_SN))
+A(case("sleeping with Night AC: a room inside the deadband stays off", "mode", "off",
+       acn({"temp": 20.6, "sleeping": True}), finding=_SN + " - only when needed"))
+A(case("sleeping without Night AC: the same room stays off", "mode", "off",
+       acn({"temp": 20.4, "sleeping": True, "ac_night": False}), finding="twin: crosses only the opt-in"))
+A(case("sleeping without Night AC: a room without a radiator stays off", "mode", "off",
+       acn({"temp": 20.4, "sleeping": True, "ac_night": False, "has_rad": False}),
+       finding="awake it would heat; the 18 C floor still holds"))
+A(case("sleeping with Night AC: by day the AC stays off", "mode", "off",
+       acn({"temp": 18.5, "target": 22.0, "night": False, "sleeping": True}),
+       finding="2026-11-27: the 06:00 blast; Night AC is for the night"))
+A(case("sleeping with Night AC: the morning warm-up does not blow", "mode", "off",
+       acn({"temp": 20.0, "target": 22.0, "preheat": True, "sleeping": True}),
+       finding="the warm-up is the 06:00 blast 45 minutes early"))
+A(case("sleeping: the air filter reads off", "filter_on", "False", {"sleeping": True},
+       subs={"is_state(r.filter, 'on')": "true", "is_state(r.sleep, 'on')": "true"},
+       finding="with Night AC on, the filter would heat past the target all night"))
+A(case("awake: the air filter reads its toggle", "filter_on", "True", {},
+       subs={"is_state(r.filter, 'on')": "true", "is_state(r.sleep, 'on')": "false"}, finding="twin"))
 A(case("AC at night: Away still stops it", "mode", "off", acn({"temp": 20.0, "away": True}),
        finding="the house is empty"))
 A(case("AC at night: an open window still stops it", "mode", "off", acn({"temp": 20.0, "window_open": True}),
@@ -2310,9 +2332,10 @@ A(case("night: the air-filter toggle still runs the unit in cooling", "mode", "c
        cooln({"temp": 23.0, "filter_on": True}), finding="the filter is an opt-in of its own"))
 A(case("night: the air-filter fan still runs in shoulder season", "mode", "fan_only",
        cooln({"house": "shoulder", "temp": 22.0, "filter_on": True}), finding="the filter is an opt-in of its own"))
-A(case("night cooling: Sleeping here still stops an opted-in room", "mode", "off",
-       cooln({"temp": 26.0, "ac_night": True, "sleeping": True}),
-       finding="operator 2026-12-06: unless someone is sleeping here"))
+A(case("sleeping with Night AC: a hot room cools", "mode", "cool",
+       cooln({"temp": 26.0, "ac_night": True, "sleeping": True}), finding=_SN))
+A(case("sleeping without Night AC: the same hot room does not cool", "mode", "off",
+       cooln({"temp": 26.0, "sleeping": True}), finding="twin: crosses only the opt-in"))
 A(case("night: Away dry is not gated by the opt-in", "mode", "dry",
        cooln({"temp": 24.0, "dry_needed": True, "away": True}), finding="Away means the house is empty"))
 A(case("night cooling: a room without a radiator needs the opt-in to cool", "mode", "off",
@@ -3222,6 +3245,57 @@ A(sl("woken at home: nothing handed to Away", "handoff", "[]",
      finding="the case above crosses only Away"))
 A(sl("Away is the alarm's armed_away", "away_now", "True", subs={ALARM: "'armed_away'"}))
 A(sl("Night is not Away", "away_now", "False", subs={ALARM: "'armed_night'"}))
+
+# 2026-12-26 operator: pressing "Sleeping here" prepares the room: lights off, media off, a hold on the AC
+# ended. Only a real press (off -> on): a restart restoring the toggle must not switch a night lamp off.
+_PF = "2026-12-26 operator: the button prepares the room for sleep"
+
+
+def pressed(frm, to, tid="toggle"):
+    return {"trigger": {"id": tid, "entity_id": "input_boolean.sleeping_office",
+                        "from_state": {"state": frm}, "to_state": {"state": to}}}
+
+
+A(sl("a press prepares the room", "prepare", "True", given=pressed("off", "on"), finding=_PF))
+A(sl("clearing the toggle prepares nothing", "prepare", "False", given=pressed("on", "off"), finding=_PF))
+A(sl("a toggle restored after a restart prepares nothing", "prepare", "False",
+     given=pressed("unavailable", "on"), finding="a night lamp must survive a restart"))
+A(sl("presence lighting coming back on prepares nothing", "prepare", "False",
+     given=pressed("off", "on", "switch"), finding="Away's return must not switch a sleeper's lamp off"))
+A(sl("the room's lights are its Magic Areas group", "lights_off",
+     "['light.magic_areas_light_groups_office_all_lights']",
+     given={"prepare": True, "in_room": ["light.magic_areas_light_groups_office_all_lights",
+            "light.magic_areas_light_groups_office_accent_lights", "light.rack_switch_led", "light.office_main"]},
+     finding="the group leaves out switch and camera LEDs"))
+A(sl("no press, no lights off", "lights_off", "[]",
+     given={"prepare": False, "in_room": ["light.magic_areas_light_groups_office_all_lights"]}, finding="twin"))
+# [entity, state, supported_features]: 256 = can be switched off, 4096 = can be stopped
+_MP = [["media_player.tv", "playing", 134540], ["media_player.tv_idle", "idle", 134540],
+       ["media_player.tv_off", "off", 134540], ["media_player.tv_gone", "unavailable", 134540],
+       ["media_player.echo", "playing", 8320575], ["media_player.echo_paused", "paused", 8320575],
+       ["media_player.echo_idle", "idle", 8320575]]
+A(sl("a player that can be switched off is switched off", "media_off", "['media_player.tv', 'media_player.tv_idle']",
+     given={"prepare": True, "players": _MP}, finding=_PF + "; a TV showing its menu is on too"))
+A(sl("a speaker that cannot be switched off is stopped", "media_stop", "['media_player.echo']",
+     given={"prepare": True, "players": _MP}, finding=_PF + "; a paused one is silent and keeps its place"))
+A(sl("no press, no media stopped", "media_stop", "[]",
+     given={"prepare": False, "players": _MP}, finding="twin"))
+A(sl("no press, no media switched off", "media_off", "[]",
+     given={"prepare": False, "players": _MP}, finding="twin"))
+_HR = "states('input_select.climate_hold_reason_' ~ room)"
+_HT = "state_attr(hold, 'timestamp')"
+_HOLD = "input_datetime.climate_manual_until_office"
+A(sl("a person's live hold on the AC is ended", "end_hold", "True", given={"prepare": True, "ha_control": True, "room": "office", "hold": _HOLD},
+     subs={_HR: "'external'", _HT: "2000", "now().timestamp()": "1000"},
+     finding="the AC goes off on a press, also when a person had started it earlier"))
+A(sl("an expired hold is left alone", "end_hold", "False", given={"prepare": True, "ha_control": True, "room": "office", "hold": _HOLD},
+     subs={_HR: "'external'", _HT: "900", "now().timestamp()": "1000"}, finding="twin"))
+A(sl("a unit that switched itself off keeps its hold", "end_hold", "False",
+     given={"prepare": True, "ha_control": True, "room": "office", "hold": _HOLD},
+     subs={_HR: "'standdown'", _HT: "2000", "now().timestamp()": "1000"},
+     finding="ending it could START the AC in the sleeper's room"))
+A(sl("no press, no hold ended", "end_hold", "False", given={"prepare": False, "ha_control": True, "room": "office", "hold": _HOLD},
+     subs={_HR: "'external'", _HT: "2000", "now().timestamp()": "1000"}, finding="twin"))
 
 
 # ---------------------------------------------------------------- everyone left: arm Away? (2026-10-14)
@@ -5722,3 +5796,98 @@ A(_bp("buttons survive",
       "{'message': 'M', 'data': {'tag': 't', 'actions': [{'action': 'X', 'title': 'Not us'}]}, 'title': 'T'}",
       {"title": "T", "message": "M", "data": {"tag": "t", "actions": [{"action": "X", "title": "Not us"}]}},
       "2026-12-25: the arm offer and the welcome-home note are answered from the push"))
+
+_HC = "2026-12-26 operator: if HA doesn't control climate, Night AC and Sleeping here do nothing to it"
+A(sl("HA not in control: a hold on the AC is not touched", "end_hold", "False",
+     given={"prepare": True, "ha_control": False, "room": "office", "hold": _HOLD},
+     subs={_HR: "'external'", _HT: "2000", "now().timestamp()": "1000"}, finding=_HC))
+_AUTO = "is_state('input_boolean.climate_auto', 'on')"
+_ROOM = "is_state('input_boolean.climate_room_' ~ room, 'on')"
+for _who, _aid in (("sleeping lights", SLEEPL), ("stop now", "1798400000001")):
+    for _a, _r, _w in (("true", "true", "True"), ("false", "true", "False"), ("true", "false", "False")):
+        A(dict(name="%s: HA control with automatic climate %s, room %s" % (_who, _a, _r), automation=_aid,
+               expr="ha_control", expect=_w, given={"room": "office"}, subs={_AUTO: _a, _ROOM: _r}, finding=_HC))
+
+
+# ---------------------------------------------------------------- the front door's one contact (2026-12-26)
+# Operator: room pages show open doors. The lock's own contact said "open" for three hours on 2026-12-26
+# (19:53 to past 23:00) with the door shut and locked; the alarm panel's contact had closed after 15 s. The
+# panel's contact decides; the lock's stands in only while the panel is unreachable.
+def _fd(name, expect, zone, lock, key="House front door"):
+    subs = {"states('binary_sensor.evo192_zone_entrance_door_open')": "'%s'" % zone,
+            "states('binary_sensor.lock_ultra_max_7b06')": "'%s'" % lock}
+    A(sensor_case("front door: " + name, expect, subs, finding="2026-12-26: a stale lock contact", sensor=key))
+
+
+_fd("the lock's contact stuck open does not open a shut door", "False", "off", "on")
+_fd("the panel's contact opens it", "True", "on", "off")
+_fd("panel unreachable: the lock's contact stands in, open", "True", "unavailable", "on")
+_fd("panel unreachable: the lock's contact stands in, shut", "False", "unknown", "off")
+_fd("one contact is enough", "True", "unavailable", "off", "House front door::availability")
+_fd("no contact at all is not 'closed'", "False", "unavailable", "unknown", "House front door::availability")
+
+
+# ---------------------------------------------------------------- stop the AC at once (2026-12-26)
+# Operator: guests have only the room page. Switching Night AC off at night, with the AC running, must stop it
+# there and then. The loop does not: inside the settle window (240 s after its last command, i.e. just when
+# the AC started blowing) it waits for a later tick, and a hold or a tripped breaker makes it wait hours.
+STOP = "1798400000001"
+
+
+def _st(name, expr, expect, given=None, subs=None, finding="2026-12-26 operator: a guest must be able to stop it"):
+    A(dict(name="stop now: " + name, automation=STOP, expr=expr, expect=expect,
+           given=given or {}, subs=subs or {}, finding=finding))
+
+
+_NA = "is_state(night_ac, 'on')"
+_st("Night AC switched off at night", "wanted", "True", {"trigger": {"id": "night_ac"}, "night": True, "night_ac": "x"},
+    {_NA: "false"})
+_st("Night AC switched off by day is no stop", "wanted", "False",
+    {"trigger": {"id": "night_ac"}, "night": False, "night_ac": "x"}, {_NA: "false"},
+    finding="by day the AC runs under the day rule")
+_st("Night AC switched back on cancels it", "wanted", "False",
+    {"trigger": {"id": "night_ac"}, "night": True, "night_ac": "x"}, {_NA: "true"}, finding="the resend must not fight a person")
+_SL = "is_state(trigger.entity_id, 'on')"
+_st("Sleeping here without Night AC", "wanted_sleep", "True", {"night": True, "night_ac": "x",
+    "trigger": {"id": "sleep", "entity_id": "x"}}, {_NA: "false", _SL: "true"})
+_st("Sleeping here with Night AC leaves it to the loop", "wanted_sleep", "False", {"night": True, "night_ac": "x",
+    "trigger": {"id": "sleep", "entity_id": "x"}}, {_NA: "true", _SL: "true"})
+_st("Sleeping here by day stops it, Night AC or not", "wanted_sleep", "True", {"night": False, "night_ac": "x",
+    "trigger": {"id": "sleep", "entity_id": "x"}}, {_NA: "true", _SL: "true"}, finding="a nap")
+_st("Sleeping here switched off again cancels it", "wanted_sleep", "False", {"night": True, "night_ac": "x",
+    "trigger": {"id": "sleep", "entity_id": "x"}}, {_NA: "false", _SL: "false"})
+_SF = dict(safety_on=True, away_min=18.0, away_max=30.0)
+_st("a freezing room is not stopped", "safety", "True", dict(_SF, temp=17.0, unit="heat"), finding="the loop would start it again")
+_st("a room the AC itself chilled below the band is stopped", "safety", "False", dict(_SF, temp=17.0, unit="cool"),
+    finding="companion review 2026-12-26 F2: cold air in the face is exactly the complaint")
+_st("a room the AC itself overheated is stopped", "safety", "False", dict(_SF, temp=31.0, unit="heat"),
+    finding="companion review 2026-12-26 F2")
+_st("an ordinary room is not a safety case", "safety", "False", dict(_SF, temp=19.0, unit="heat"))
+_st("an overheated room is not stopped", "safety", "True", dict(_SF, temp=31.0, unit="cool"))
+_st("an unknown temperature still stops", "safety", "False", dict(_SF, temp=-999.0, unit="heat"),
+    finding="without a reading there is no safety run to protect")
+_st("the safety master off protects nothing", "safety", "False", dict(_SF, temp=17.0, unit="heat", safety_on=False))
+_GO = dict(ac="climate.x", ha_control=True, safety=False, wanted=True, wanted_sleep=False, trigger={"id": "night_ac"})
+_st("Night AC off sends the stop", "stop", "True", _GO)
+_st("HA not in control: nothing is sent", "stop", "False", dict(_GO, ha_control=False), finding=_HC)
+_st("a safety run is not stopped", "stop", "False", dict(_GO, safety=True))
+_st("a room without an AC sends nothing", "stop", "False", dict(_GO, ac=""))
+_st("Sleeping here reads its own rule", "stop", "False", dict(_GO, trigger={"id": "sleep"}))
+_st("Sleeping here sends the stop", "stop", "True", dict(_GO, trigger={"id": "sleep"}, wanted=False, wanted_sleep=True))
+for _s, _w in (("heat", "True"), ("cool", "True"), ("dry", "True"), ("fan_only", "True"), ("off", "False"),
+               ("unavailable", "False")):
+    _st("a unit in %s" % _s, "running", _w, {"ac": "climate.x"}, {"states(ac)": "'%s'" % _s})
+_NG = {"trigger": {"id": "night_ac", "entity_id": "x"}, "night_ac": "x", "running": True, "ha_control": True}
+_SG = {"trigger": {"id": "sleep", "entity_id": "x"}, "night_ac": "x", "running": True, "ha_control": True}
+_st("still blowing: sent again", "still", "True", _NG, {_NA: "false", _SL: "true"})
+_st("the unit is off: nothing more is sent", "still", "False", dict(_NG, running=False), {_NA: "false", _SL: "true"})
+_st("switched back on between sends: nothing more is sent", "still", "False", _NG, {_NA: "true", _SL: "true"})
+_st("sleeper still asleep, still blowing: sent again", "still", "True", _SG, {_NA: "false", _SL: "true"})
+_st("Sleeping here cleared between sends: nothing more is sent", "still", "False", _SG, {_NA: "false", _SL: "false"})
+_st("HA control switched off between sends: nothing more is sent", "still", "False", dict(_NG, ha_control=False),
+    {_NA: "false", _SL: "true"}, finding="companion review 2026-12-26 F6")
+_EH = {"room": "office", "hold": _HOLD}
+_st("a person's hold is ended with the stop", "end_hold", "True", _EH, {_HR: "'external'", _HT: "2000", "now().timestamp()": "1000"},
+    finding="companion review 2026-12-26 F9: else the loop leaves the room alone for up to 2 h")
+_st("a stand-down keeps its hold", "end_hold", "False", _EH, {_HR: "'stood_down'", _HT: "2000", "now().timestamp()": "1000"})
+_st("an expired hold is left alone", "end_hold", "False", _EH, {_HR: "'external'", _HT: "500", "now().timestamp()": "1000"})

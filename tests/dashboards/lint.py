@@ -337,6 +337,12 @@ Checks, each one written because something it catches actually shipped:
                          never folded, never conditional, one across. Operator, 2026-12-22:
                          they watch for a child waking up and for who is at the door.
   C55 one-look           every page, admin included, but the rollback view wears the House theme.
+  C56 status-line       every room page opens with a "Status" heading whose badges are the room's
+                         windows, doors, leak, smoke, CO and gas sensors, found by device class in
+                         the area - a new sensor shows by itself. Each one is on exactly one page,
+                         coloured by its state, and nothing else rides along (no printer lids, no
+                         appliance "problem" flags). Operator, 2026-12-26: "open window, open doors
+                         and other type of statuses in room pages".
 """
 
 import io
@@ -471,6 +477,7 @@ RESOURCE_SLUG = {
 }
 
 
+STATUS_CLASSES = ("window", "door", "opening", "garage_door", "moisture", "smoke", "carbon_monoxide", "gas")
 SLEEPING_RE = "/^input_boolean\\.sleeping_/"
 
 def load(name):
@@ -1298,6 +1305,9 @@ def main():
                             continue
                         if env_rule(r):
                             continue
+                        if r.get("domain") == "binary_sensor" and (r.get("attributes") or {}).get(
+                                "device_class") in STATUS_CLASSES:  # C56: the room's windows and alarms
+                            continue
                         # A rule that names its entities by an entity_id pattern asked for them
                         # (C51: the room's humidity line, sensor.climate_humidity_line_<room>).
                         if r.get("entity_id"):
@@ -1948,6 +1958,8 @@ def main():
                         and v.get("path") != "home-classic" and not is_floor_page(v)):
                     continue
                 first = ((v.get("sections") or [{}])[0].get("cards") or [])
+                if first and (first[0].get("card") or {}).get("heading") == "Status":  # C56 owns it
+                    first = first[1:]
                 heading = first[0].get("card", {}).get("heading") if first else None
                 second = first[1] if len(first) > 1 else {}
                 inc = (second.get("filter") or {}).get("include") or []
@@ -1967,6 +1979,39 @@ def main():
                             misplaced.append("%s: %s can show a sleeping toggle a second time" % (v.get("path"), path))
             if misplaced:
                 fail("C48", "%s: a room's Sleeping here is not on top, or shows twice" % label, misplaced)
+
+        # C56 - each room page opens with the room's windows, doors and alarms.
+        if label == "lovelace":
+            bad, shown_on = [], {}
+            names_ = {a["id"]: a["name"] for a in _store("core.area_registry", "areas")}
+            status = [e for e in registry_entities() if e["domain"] == "binary_sensor" and e["area"]
+                      and e["device_class"] in STATUS_CLASSES and not e["hidden_by"]
+                      and not e["entity_category"] and "not_on_room_pages" not in e["labels"]]
+            rooms_ = [v for v in views if v.get("subview") and v.get("back_path") == "/lovelace/home"
+                      and v.get("path") != "home-classic" and not is_floor_page(v)]
+            for v in rooms_:
+                top = (((v.get("sections") or [{}])[0].get("cards") or [{}])[0])
+                if (top.get("card") or {}).get("heading") != "Status" or top.get("card_param") != "badges":
+                    bad.append("%s: does not open with the Status heading" % v.get("path"))
+                    continue
+                f = top.get("filter") or {}
+                for r in f.get("include") or []:
+                    if (r.get("attributes") or {}).get("device_class") not in STATUS_CLASSES:
+                        bad.append("%s: a Status rule is not one status class: %r" % (v.get("path"), r))
+                    if (r.get("options") or {}).get("color") != "state":
+                        bad.append("%s: a Status badge does not change colour with its state" % v.get("path"))
+                for e in status:
+                    if any(rule_matches(r, e, names_) for r in f.get("include") or []) and not any(
+                            rule_matches(r, e, names_) for r in f.get("exclude") or []):
+                        shown_on.setdefault(e["entity_id"], []).append(v.get("path"))
+            on_page = {(r.get("area")) for v in rooms_ for _, c in cards(v)
+                       for r in ((c.get("filter") or {}).get("include") or [])}
+            for e in status:
+                n = shown_on.get(e["entity_id"], [])
+                if e["area"] in on_page and len(n) != 1:
+                    bad.append("%s: on %d room pages' Status %s" % (e["entity_id"], len(n), n))
+            if bad:
+                fail("C56", "%s: a room page does not show its windows, doors and alarms" % label, bad)
 
         # C49 - room shortcut badges on Home: a real page, one user, a real area, once each.
         if label == "lovelace":

@@ -118,6 +118,7 @@ NIGHT_CONSUMERS = (
     ("adaptive lighting", "1790200000001", "sleep_on"),
     ("lights", "sensor", "Lighting night"),
     ("bedroom purifier", "1792300000001", "night"),
+    ("stop the AC", "1798400000001", "night"),
 )
 NIGHT_HELPER = "binary_sensor.lighting_night"
 
