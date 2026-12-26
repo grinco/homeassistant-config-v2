@@ -161,7 +161,7 @@
      "badges": [
       {
        "type": "entity",
-       "entity": "binary_sensor.lock_ultra_max_7b06",
+       "entity": "binary_sensor.house_front_door",
        "name": "Door",
        "show_state": true,
        "color": "amber"
@@ -254,7 +254,8 @@
        "card_param": "cards",
        "show_empty": false,
        "exclude": [
-        "binary_sensor.home_door_motion"
+        "binary_sensor.home_door_motion",
+        "binary_sensor.lock_ultra_max_7b06"
        ],
        "filter": {
         "template": "\n{%- set ma = integration_entities('magic_areas') -%}\n{%- set ex = config.get('exclude', []) -%}\n{%- set word = {'motion': 'Motion', 'occupancy': 'Motion', 'moisture': 'Leak', 'door': 'Door', 'window': 'Window', 'opening': 'Opening', 'garage_door': 'Garage door', 'smoke': 'Smoke', 'gas': 'Gas', 'carbon_monoxide': 'CO', 'safety': 'Safety', 'tamper': 'Tamper', 'vibration': 'Vibration'} -%}\n{%- set ns = namespace(l=[]) -%}\n{%- for s in states.binary_sensor | selectattr('attributes.device_class','defined') | selectattr('attributes.device_class','in', word.keys() | list) -%}\n{%- if s.entity_id not in ex and s.entity_id not in ma and area_id(s.entity_id) and not is_hidden_entity(s.entity_id) -%}\n{%- set dev = device_id(s.entity_id) -%}\n{%- set dn = (device_attr(dev, 'name_by_user') or device_attr(dev, 'name') or '') if dev else '' -%}\n{%- set ns.l = ns.l + [{'entity': s.entity_id, 'area': area_name(s.entity_id), 'aid': area_id(s.entity_id), 'dev': dn, 'name': s.name, 'w': word[s.attributes.device_class], 'evo': s.entity_id.startswith('binary_sensor.evo192_zone_')}] -%}\n{%- endif -%}\n{%- endfor -%}\n{%- set out = namespace(l=[]) -%}\n{%- set clr = namespace(l=[]) -%}\n{%- for area in ns.l | map(attribute='area') | unique | sort -%}\n{%- set items = ns.l | selectattr('area', 'eq', area) | list -%}\n{%- set shown = config.get('names', {}).get(items[0].aid) or area -%}\n{%- set busy = config.get('show_all') or (items | map(attribute='entity') | select('is_state', ['on', 'unavailable', 'unknown']) | list) -%}\n{%- set strip = '(?i)(' ~ area ~ '|' ~ area | replace(' ', '') ~ '|' ~ shown ~ '|zone|open|presence|occupancy|moisture|water|motion)' -%}\n{%- set evos = items | selectattr('evo') | list | count -%}\n{%- set tiles = namespace(l=[]) -%}\n{%- for c in items -%}\n{%- if c.evo -%}\n{%- set raw = c.dev | regex_replace(strip, '') if evos > 1 else '' -%}\n{%- set fallback = 'Alarm zone' -%}\n{%- elif items | selectattr('w', 'eq', c.w) | list | count > 1 -%}\n{%- set raw = (c.name | replace(c.dev, '')) if (items | selectattr('dev', 'eq', c.dev) | list | count) > 1 else c.dev -%}\n{%- set raw = raw | regex_replace(strip, '') -%}\n{%- set fallback = c.w -%}\n{%- else -%}\n{%- set raw = '' -%}\n{%- set fallback = c.w -%}\n{%- endif -%}\n{%- set n = raw | regex_replace('\\\\s+', ' ') | trim -%}\n{%- set n = 'Whole room' if n | lower == 'area' else n -%}\n{%- set n = (n[:1] | upper ~ n[1:]) if n else fallback -%}\n{%- set tiles.l = tiles.l + [{'type': 'custom:button-card', 'template': 'vg_stat', 'entity': c.entity, 'name': n}] -%}\n{%- endfor -%}\n{%- if busy -%}{%- set out.l = out.l + [{'type': 'heading', 'heading': shown, 'heading_style': 'subtitle'}, {'type': 'grid', 'columns': 2, 'square': false, 'cards': tiles.l | sort(attribute='name')}] -%}{%- else -%}{%- set clr.l = clr.l + [area] -%}{%- endif -%}\n{%- endfor -%}\n{{ ([{'type': 'markdown', 'text_only': true, 'content': '<ha-icon icon=\"mdi:check-circle-outline\"></ha-icon> **All clear** in ' ~ (clr.l | count) ~ (' other' if out.l else '') ~ (' room' if (clr.l | count) == 1 else ' rooms')}] if clr.l else []) + out.l }}\n"

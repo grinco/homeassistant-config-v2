@@ -3166,6 +3166,12 @@ A(away("the note names what is open", "open_now", "['Bedroom window']",
            _bs("binary_sensor.door", "off", "door"),
            _bs("binary_sensor.pir", "on", "motion"),
            _bs("binary_sensor.gone", "unavailable", "window"))}))
+A(away("the note ignores the lock's own contact", "open_now", "['House front door']",
+       subs={ALL_BS: _house(dict(_bs("binary_sensor.lock_ultra_max_7b06", "on", "door"), attributes={
+           "device_class": "door", "friendly_name": "Lock"}),
+           dict(_bs("binary_sensor.house_front_door", "on", "door"), attributes={
+               "device_class": "door", "friendly_name": "House front door"}))},
+       finding="2026-12-27 operator: the wired sensor wins when they disagree"))
 
 
 # ---------------------------------------------------------------- sleeping: presence lighting (2026-11-27)

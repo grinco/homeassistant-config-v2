@@ -1,7 +1,7 @@
 {
  "id": "1792000000001",
  "alias": "House — front door while away",
- "description": "Issue #7 (2026-10-20). The front door is an EVO192 zone, but the Alarmo -> EVO sync is disabled, so arming Away from Home Assistant leaves the panel disarmed and the door unwatched. When the SwitchBot lock unlocks or jams (the door may then not be locked), or the door opens (the lock's own contact or the EVO entrance zone), while the house is armed Away and no tracked phone is home, both adults are told (a phone at home means someone is back: review 2026-10-20). Queued, so an unlock and the door opening a second later are both said; the shared tag keeps one note on the phone. Not when the panel itself is armed Away: it raises its own alarm. Notify only; it actuates nothing.",
+ "description": "Issue #7 (2026-10-20). The front door is an EVO192 zone, but the Alarmo -> EVO sync is disabled, so arming Away from Home Assistant leaves the panel disarmed and the door unwatched. When the SwitchBot lock unlocks or jams (the door may then not be locked), or the door opens (the EVO entrance zone alone, 2026-12-27, operator: the wired contact wins; the lock's sticks at open. Not binary_sensor.house_front_door, which falls back to the lock's contact while the panel is offline and would report a stuck one as the door opening. No 'from': a panel that comes back with the door open is told), while the house is armed Away and no tracked phone is home, both adults are told (a phone at home means someone is back: review 2026-10-20). Queued, so an unlock and the door opening a second later are both said; the shared tag keeps one note on the phone. Not when the panel itself is armed Away: it raises its own alarm. Notify only; it actuates nothing.",
  "triggers": [
   {
    "trigger": "state",
@@ -17,11 +17,7 @@
   },
   {
    "trigger": "state",
-   "entity_id": [
-    "binary_sensor.lock_ultra_max_7b06",
-    "binary_sensor.evo192_zone_entrance_door_open"
-   ],
-   "from": "off",
+   "entity_id": "binary_sensor.evo192_zone_entrance_door_open",
    "to": "on",
    "id": "door"
   }

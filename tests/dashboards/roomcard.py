@@ -185,6 +185,18 @@ CASES = [
          room=room([ent("light.room_bulb", "hue"), ent("binary_sensor.leak")],
                    [st("light.room_bulb", "on"), st("binary_sensor.leak", "on", device_class="moisture")]),
          starts="<b", say=["Water leak"]),
+    dict(name="a contact labelled off the room pages opens nothing",
+         finding="2026-12-27 operator: the lock's stuck contact said open while the wired one said closed",
+         room=room([ent("binary_sensor.lock_contact", labels=["not_on_room_pages"]), ent("binary_sensor.front_door")],
+                   [st("binary_sensor.lock_contact", "on", device_class="door"),
+                    st("binary_sensor.front_door", "off", device_class="door")]),
+         info={"open": []}, never=["pen"]),
+    dict(name="the wired contact still says open",
+         finding="2026-12-27: the guard must not hide the real door",
+         room=room([ent("binary_sensor.lock_contact", labels=["not_on_room_pages"]), ent("binary_sensor.front_door")],
+                   [st("binary_sensor.lock_contact", "off", device_class="door"),
+                    st("binary_sensor.front_door", "on", device_class="door")]),
+         info={"open": ["door"]}, say=["pen"]),
 ]
 
 RUNNER = """

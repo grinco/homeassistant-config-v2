@@ -1,7 +1,7 @@
 {
  "id": "1790500000001",
  "alias": "House — away",
- "description": "Operator 2026-10-13/14: leaving = Away, and Away turns the house's automations off. On Away: presence lighting (each room's Magic Areas light_control) is paused - only the rooms where it was on, remembered in input_text.house_away_paused so a restart loses nothing - then every indoor light and media player is switched off, and both adults get one note naming anything still open. The corridor keeps its presence lighting: it is the way in to the keypad. Coming back (Disarmed, Home or Night) restores exactly the rooms that were paused. Climate is not here: the climate loop already drops to its away band after 30 min of Away. Tests: tests/climate/cases.py (away). Review 2026-10-14: M1 - an alarm or entry delay ending back in Away does not run the sequence again. 2026-11-14 (operator: no waits): the note is sent at once, no longer a minute later. The wait held the queued run: a disarm right after an Away left the rooms unrestored for a minute, and the house came home dark. M2 (an Away cancelled within the minute sends no note) is retracted with it. The 'still on' list went with the wait: read at once it would list the lights just switched off, so the note says they were switched off, not that they are off.",
+ "description": "Operator 2026-10-13/14: leaving = Away, and Away turns the house's automations off. On Away: presence lighting (each room's Magic Areas light_control) is paused - only the rooms where it was on, remembered in input_text.house_away_paused so a restart loses nothing - then every indoor light and media player is switched off, and both adults get one note naming anything still open. The corridor keeps its presence lighting: it is the way in to the keypad. Coming back (Disarmed, Home or Night) restores exactly the rooms that were paused. Climate is not here: the climate loop already drops to its away band after 30 min of Away. Tests: tests/climate/cases.py (away). Review 2026-10-14: M1 - an alarm or entry delay ending back in Away does not run the sequence again. 2026-11-14 (operator: no waits): the note is sent at once, no longer a minute later. The wait held the queued run: a disarm right after an Away left the rooms unrestored for a minute, and the house came home dark. M2 (an Away cancelled within the minute sends no note) is retracted with it. The 'still on' list went with the wait: read at once it would list the lights just switched off, so the note says they were switched off, not that they are off. The front door is named from binary_sensor.house_front_door, never from the lock's own contact (2026-12-27, operator: the wired sensor wins when they disagree).",
  "triggers": [
   {
    "trigger": "state",
@@ -98,7 +98,7 @@
       },
       {
        "variables": {
-        "open_now": "{{ states.binary_sensor | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'in', ['door', 'window', 'opening', 'garage_door']) | selectattr('state', 'eq', 'on') | map(attribute='attributes.friendly_name') | list }}"
+        "open_now": "{{ states.binary_sensor | rejectattr('entity_id', 'eq', 'binary_sensor.lock_ultra_max_7b06') | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'in', ['door', 'window', 'opening', 'garage_door']) | selectattr('state', 'eq', 'on') | map(attribute='attributes.friendly_name') | list }}"
        }
       },
       {

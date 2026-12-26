@@ -585,6 +585,8 @@ BUGS = [
   lambda t: t.replace(" and a in ['disarmed', 'armed_home', 'armed_night']", ""), "1790500000001"),
  ("away: an unavailable helper restores a room called unavailable", "expr2", "stored",
   lambda t: t.replace("['unknown', 'unavailable', 'none', '']", "['']"), "1790500000001"),
+ ("away: the note trusts the lock's own contact", "expr2", "open_now",
+  lambda t: t.replace("rejectattr('entity_id', 'eq', 'binary_sensor.lock_ultra_max_7b06') | ", ""), "1790500000001"),
  ("away: the note counts closed doors", "expr2", "open_now",
   lambda t: t.replace(" | selectattr('state', 'eq', 'on')", ""), "1790500000001"),
  ("away: a leak alarm ending back in Away re-runs the sequence", "expr2", "act",

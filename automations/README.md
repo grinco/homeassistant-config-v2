@@ -133,7 +133,7 @@ it still runs. Only where HA controls the climate. Why the climate loop alone wa
 The front door is a zone of the EVO192 panel, but the Alarmo → EVO sync is still disabled, so
 arming Away from Home Assistant (the everyone-left offer) leaves the panel disarmed and nothing
 watching the door. This tells both adults, time-sensitive, when the SwitchBot lock unlocks or jams (a
-jammed lock may have left the door unlocked) or the door opens (the lock's own contact or the panel's entrance zone) while the house is armed Away.
+jammed lock may have left the door unlocked) or the door opens (the panel's wired contact alone since 2026-12-27; the lock's sticks at open) while the house is armed Away.
 It stays quiet when the panel itself is armed Away, because the panel raises its own alarm, and
 while a tracked phone is home: someone coming back opens the door before disarming, and that
 was the commonest trigger by far (review 2026-10-20). An
