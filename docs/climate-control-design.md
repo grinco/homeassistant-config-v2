@@ -3729,3 +3729,38 @@ shows its setpoint in the history next to its mode change.
 **Traces (2026-12-21, #184).** The automation keeps 30 traces (`trace: stored_traces: 30`) instead of
 HA's default 5. It runs on the 10-minute tick and on every room-sensor change, so five traces covered a
 few minutes: the short-run setpoint bug (v6.15) could not be traced and was reconstructed from history.
+
+## v6.16 — the radiators get the first hour after night (2026-12-26)
+
+**Observed.** Night ended at 06:00:00. The bedroom's target went from 21 to 22, the room was at 20.8
+(its own meter; the AC's whole-degree probe said 22), so it was 1.2 °C behind against a boost
+threshold of 1.0. The AC started at 06:00:03, with the room's morning warm-up OFF. The radiator had
+been told its day target in the same seconds and had had no chance to act on it. Operator: "give the
+radiators a chance to warm the air up before judging if AC help is needed".
+
+**The rule.** `radiator_first = not night and the room's warm-up is off and night was last seen less
+than 60 min ago`. While it is true, the day boost of a room with a working radiator does not START. A
+unit already heating carries on to its usual hand-back: a room with Night AC is handed over warm, not
+cut off. After the hour the boost threshold applies as before.
+
+**The toggle now says one thing.** Warm-up on: the AC warms the room before 06:00 without waiting for
+the boost threshold (0.5 °C behind starts it, and it runs to the day target), and may boost straight
+after. Warm-up off: the radiator goes first. The warm-up is heating only; pre-cooling a room (the
+office, in summer) is an operator idea for later, not built.
+
+**Why a stamp and not the alarm's `last_changed`.** That also moves on a restart, on coming home from
+Away (a cold house, where the boost is wanted) and on home → disarmed. So the loop writes
+`input_datetime.climate_night_seen` on every run at night. It is written before the edge, so the run
+AT the edge already sees it; a stamp made at the edge would race that run.
+
+**Failure directions.**
+- *Waits when it should not*: a room far behind at 06:00 stays cool for up to an hour. The safety
+  floor, the air-filter toggle and a room whose valve cannot heat are not held back.
+- *Does not wait when it should*: a missing, unreadable or future stamp means no wait, which is the
+  behaviour before this change.
+- The stamp is as old as the last run at night, normally up to 10 min, so the wait is 50–60 min.
+- A manual night by day (a nap) also ends with the hour's wait. Its target jumps the same way.
+
+Tests: `cases.py` *first hour: …*; `mutate.py` *first hour: …*; `wiring.py` `night_seen_stamp` checks
+the stamp is written at night only, before the rooms, and cannot stop the loop. Not covered by a test:
+the live edge itself, to be read from the next morning's history.

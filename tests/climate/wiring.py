@@ -2755,7 +2755,68 @@ def mould_line_selftest():
             wrong.append("%s: expected %s, got %s" % (name, "a problem" if should_fail else "none", got or "none"))
     return wrong
 
+NIGHT_SEEN = "input_datetime.climate_night_seen"
+
+
+def night_seen_stamp(auto=None):
+    """The climate loop stamps "night last seen" on every run at night, before any room is decided.
+
+    2026-12-26: `radiator_first` measures the hour after night from this helper. If the stamp is
+    not written, or not only at night, the rule is silently dead or never ends, and run.py cannot
+    see it: it tests expressions, not actions. The step must also not stop the loop when it fails.
+    Returns a list of problems.
+    """
+    if auto is None:
+        auto = _load_autos().get(harness.AUTOMATION_ID)
+    acts = (auto or {}).get("actions") or []
+    hits = [(i, a) for i, a in enumerate(acts) if "if" in a and NIGHT_SEEN in repr(a.get("then"))]
+    if len(hits) != 1:
+        return ["%d top-level steps stamp %s, expected 1" % (len(hits), NIGHT_SEEN)]
+    at, step = hits[0]
+    out = []
+    cond = _as_list(step["if"])
+    text = [c.get("value_template") if isinstance(c, dict) else c for c in cond]
+    if [str(t).replace(" ", "") for t in text] != ["{{night}}"]:
+        out.append("the stamp's condition is %r, expected only {{ night }}" % text)
+    calls = [c for c in step["then"] if NIGHT_SEEN in repr(c)]
+    if len(calls) != 1 or calls[0].get("action") != "input_datetime.set_datetime":
+        out.append("the stamp is not a single input_datetime.set_datetime")
+    else:
+        if "now()" not in repr(calls[0].get("data")):
+            out.append("the stamp does not write now()")
+        if calls[0].get("continue_on_error") is not True:
+            out.append("a failed stamp would stop the whole climate loop")
+    if any("repeat" in a for a in acts[:at]):
+        out.append("the stamp comes after the room loop")
+    return out
+
+
+def night_seen_stamp_selftest():
+    def auto(cond="{{ night }}", coe=True, value="{{ now().timestamp() }}", first=True):
+        step = {"if": [{"condition": "template", "value_template": cond}],
+                "then": [{"action": "input_datetime.set_datetime", "continue_on_error": coe,
+                          "target": {"entity_id": NIGHT_SEEN}, "data": {"timestamp": value}}]}
+        loop = {"repeat": {}}
+        return {"actions": [step, loop] if first else [loop, step]}
+    bad = []
+    if night_seen_stamp(auto()):
+        bad.append("a correct stamp is reported")
+    for name, a in (("missing", {"actions": []}), ("by day", auto(cond="{{ true }}")),
+                    ("stops the loop", auto(coe=False)), ("constant", auto(value="0")),
+                    ("after the loop", auto(first=False))):
+        if not night_seen_stamp(a):
+            bad.append("a broken stamp passes: %s" % name)
+    return bad
+
+
 def main():
+    ns = ["self-test: " + w for w in night_seen_stamp_selftest()] + night_seen_stamp()
+    for p in ns:
+        print("  NIGHT STAMP    %s" % p)
+    if ns:
+        return 1
+    print("  the climate loop stamps the night it sees, so the hour after it can be measured")
+
     for w in digest_meters_selftest():
         print("  SELF-TEST      digest_meters: %s" % w)
         return 1
