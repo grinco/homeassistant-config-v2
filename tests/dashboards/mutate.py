@@ -1391,6 +1391,30 @@ def m_status_colourless(d):
     return "C56"
 
 
+def m_raw_door_badge(d):
+    """2026-12-27: Security's Door badge reads the lock's own contact again."""
+    doc = _cfg(d, LOV)
+    for s in _room(doc, "security")["sections"]:
+        for c in s["cards"]:
+            for b in c.get("badges") or []:
+                if b.get("entity") == "binary_sensor.house_front_door":
+                    b["entity"] = "binary_sensor.lock_ultra_max_7b06"
+    _save(d, LOV, doc)
+    return "C57"
+
+
+def m_raw_door_listed(d):
+    """2026-12-27: Security's sensor list shows the lock's own contact again."""
+    doc = _cfg(d, LOV)
+    for s in _room(doc, "security")["sections"]:
+        for x in s["cards"]:
+            for c in x.get("cards") or []:
+                if "binary_sensor.lock_ultra_max_7b06" in (c.get("exclude") or []):
+                    c["exclude"].remove("binary_sensor.lock_ultra_max_7b06")
+    _save(d, LOV, doc)
+    return "C57"
+
+
 def _room_badges(doc):
     home = _room(doc, "home")
     return [b for b in home.get("badges") or [] if (b.get("entity") or "").startswith("input_text.room_")]
@@ -1529,6 +1553,8 @@ MUTATIONS = [
     ("Status forgets the windows", m_status_no_windows),
     ("Status lists appliance problems", m_status_problems),
     ("Status badges without a state colour", m_status_colourless),
+    ("Security's Door badge reads the lock", m_raw_door_badge),
+    ("Security lists the lock's own contact", m_raw_door_listed),
     ("sleeping toggle below occupancy", m_sleeping_below_occupancy),
     ("sleeping toggle back in the Climate grid", m_sleeping_back_in_climate),
     ("room shortcut opens no page", m_room_badge_dead_page),

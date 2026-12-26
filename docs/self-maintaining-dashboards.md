@@ -52,7 +52,9 @@ rules on the page exclude it. Rooms without a toggle show nothing there (`show_e
 leak, smoke, CO and gas sensor in the area, found by device class, coloured when open or alarming. Tap for details.
 A new sensor shows by itself; a room with none shows no heading. Windows are Tado's open-window detection
 (a temperature drop), not contacts. The front door is `binary_sensor.house_front_door`: the alarm panel's contact, with
-the lock's own only while the panel is unreachable, because the lock's stuck at "open" for hours that day.
+the lock's own only while the panel is unreachable, because the lock's stuck at "open" for hours that day. The wired contact wins everywhere (operator,
+2026-12-27): the Home room card skips binary sensors labelled `not_on_room_pages`, and lint C57 fails a card
+that reads the lock's own contact. While the panel is offline a stuck lock contact can still show as open.
 
 ## Rules the generators use
 

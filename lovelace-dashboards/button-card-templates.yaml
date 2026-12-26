@@ -175,14 +175,15 @@ button_card_templates:
         \ === 'drying') r.act.dry = 1; else if (ha === 'fan') r.act.fan = 1; }\n    else { var M = {heat:\
         \ 'heat', cool: 'cool', dry: 'dry', fan_only: 'fan', auto: 'auto', heat_cool: 'auto'}; if (M[s.state])\
         \ r.act[M[s.state]] = 1; }\n  } else if (dom === 'binary_sensor') {\n    if (e.platform === 'magic_areas'\
-        \ && dc === 'occupancy') r.pres = id;\n    else if (['moisture', 'smoke', 'gas', 'carbon_monoxide',\
-        \ 'safety'].indexOf(dc) >= 0 && s.state === 'on') r.alerts.push(dc);\n    else if (['window',\
-        \ 'door', 'opening', 'garage_door'].indexOf(dc) >= 0 && s.state === 'on') r.open.push(dc);\n \
-        \ } else if (dom === 'sensor' && lab.indexOf('on_room_page') >= 0) {\n    if (dc === 'temperature')\
-        \ r.temp = id; else if (dc === 'humidity') r.hum = id; else if (dc === 'carbon_dioxide') r.co2\
-        \ = id;\n  }\n}\nvar pr = r.pres ? states[r.pres] : null;\nvar ps = pr ? (pr.attributes.presence_sensors\
-        \ || []).filter(function (x) { return x.indexOf('binary_sensor.') === 0; }) : [];\nr.here = ps.length\
-        \ && pr.state === 'on' ? 1 : ps.length && pr.state === 'off' ? 0 : null;\nreturn r;\n]]]"
+        \ && dc === 'occupancy') r.pres = id;\n    else if (lab.indexOf('not_on_room_pages') >= 0) continue;\n\
+        \    else if (['moisture', 'smoke', 'gas', 'carbon_monoxide', 'safety'].indexOf(dc) >= 0 && s.state\
+        \ === 'on') r.alerts.push(dc);\n    else if (['window', 'door', 'opening', 'garage_door'].indexOf(dc)\
+        \ >= 0 && s.state === 'on') r.open.push(dc);\n  } else if (dom === 'sensor' && lab.indexOf('on_room_page')\
+        \ >= 0) {\n    if (dc === 'temperature') r.temp = id; else if (dc === 'humidity') r.hum = id;\
+        \ else if (dc === 'carbon_dioxide') r.co2 = id;\n  }\n}\nvar pr = r.pres ? states[r.pres] : null;\n\
+        var ps = pr ? (pr.attributes.presence_sensors || []).filter(function (x) { return x.indexOf('binary_sensor.')\
+        \ === 0; }) : [];\nr.here = ps.length && pr.state === 'on' ? 1 : ps.length && pr.state === 'off'\
+        \ ? 0 : null;\nreturn r;\n]]]"
     show_icon: false
     show_name: true
     show_state: false

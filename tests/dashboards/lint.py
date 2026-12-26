@@ -343,6 +343,9 @@ Checks, each one written because something it catches actually shipped:
                          coloured by its state, and nothing else rides along (no printer lids, no
                          appliance "problem" flags). Operator, 2026-12-26: "open window, open doors
                          and other type of statuses in room pages".
+  C57 wired-door         no card reads the lock's own door contact, which sticks at open: they read
+                         binary_sensor.house_front_door, and Security's sensor list leaves the raw
+                         one out. Operator, 2026-12-27: the wired sensor wins when they disagree.
 """
 
 import io
@@ -2012,6 +2015,17 @@ def main():
                     bad.append("%s: on %d room pages' Status %s" % (e["entity_id"], len(n), n))
             if bad:
                 fail("C56", "%s: a room page does not show its windows, doors and alarms" % label, bad)
+
+        # C57 - the front door is the wired contact.
+        if label == "lovelace":
+            raw_ = "binary_sensor.lock_ultra_max_7b06"
+            reads = sorted({v.get("path") for v in views for _, c in cards(v)
+                            for x in [c] + list(c.get("badges") or []) if x.get("entity") == raw_})
+            lists = [c for v in views for _, c in cards(v) if "'garage_door': 'Garage door'" in str(
+                (c.get("filter") or {}).get("template"))]
+            reads += ["Security's sensor list" for c in lists if raw_ not in (c.get("exclude") or [])]
+            if reads:
+                fail("C57", "%s: the front door is read from the lock's own contact" % label, reads)
 
         # C49 - room shortcut badges on Home: a real page, one user, a real area, once each.
         if label == "lovelace":

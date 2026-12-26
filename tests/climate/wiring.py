@@ -2829,6 +2829,23 @@ def night_seen_stamp_selftest():
     return bad
 
 
+def raw_door_contact(autos):
+    """2026-12-27: the lock's own contact sticks at open. Automations ask binary_sensor.house_front_door
+    (wired contact first); only a template that rejects the raw one may name it."""
+    raw = "binary_sensor.lock_ultra_max_7b06"
+    allowed = "rejectattr('entity_id', 'eq', '%s')" % raw
+    return [str(a.get("id")) for a in autos
+            if re.search(re.escape(raw) + r"(?![a-z0-9_])", str(a).replace("\'", "'").replace(allowed, ""))]
+
+
+def away_door_trigger(autos):
+    """2026-12-27: the while-away note listens to the wired contact itself. The helper flips to the lock's
+    stuck contact whenever the panel drops out, which would be told as the door opening."""
+    want = {"trigger": "state", "entity_id": "binary_sensor.evo192_zone_entrance_door_open", "to": "on", "id": "door"}
+    return [t for a in autos if str(a.get("id")) == "1792000000001" for t in a.get("triggers") or []
+            if t.get("id") == "door"] == [want]
+
+
 def main():
     ns = ["self-test: " + w for w in night_seen_stamp_selftest()] + night_seen_stamp() + night_seen_helper()
     for p in ns:
@@ -2871,6 +2888,18 @@ def main():
         print("\nEvery metered socket belongs on the Energy dashboard (Settings > Dashboards > Energy).")
         return 1
     print("  every metered socket is on the Energy dashboard")
+
+    raw = raw_door_contact(harness.live_automations())
+    if raw_door_contact([{"id": "x", "entity_id": "binary_sensor.lock_ultra_max_7b06"}]) != ["x"]:
+        raw.append("self-test: the check no longer sees a raw read")
+    for a in raw:
+        print("  RAW CONTACT     %s reads the lock's own contact, not binary_sensor.house_front_door" % a)
+    if raw:
+        return 1
+    print("  no automation reads the lock's own door contact")
+    if not away_door_trigger(harness.live_automations()):
+        print("  AWAY DOOR       the while-away note does not listen to the wired contact alone")
+        return 1
 
     stray, gone = night_copies()
     for where, key in stray:
