@@ -3760,6 +3760,9 @@ AT the edge already sees it; a stamp made at the edge would race that run.
   behaviour before this change.
 - The stamp is as old as the last run at night, normally up to 10 min, so the wait is 50–60 min.
 - A manual night by day (a nap) also ends with the hour's wait. Its target jumps the same way.
+- An Away night leaves no stamp (the alarm is not `armed_night`), so coming home is not held back.
+- A room with Night AC whose unit is OFF at the edge waits like any other: the rule follows the
+  warm-up toggle only. Turn that room's warm-up on if the hour proves too long for its radiator.
 
 Tests: `cases.py` *first hour: …*; `mutate.py` *first hour: …*; `wiring.py` `night_seen_stamp` checks
 the stamp is written at night only, before the rooms, and cannot stop the loop. Not covered by a test:

@@ -2747,6 +2747,14 @@ A(case("first hour: the AC does not start a day boost", "mode", "off",
        rad({"temp": 20.0, "radiator_first": True}), finding=_RF))
 A(case("first hour over: the same room gets its boost", "mode", "heat",
        rad({"temp": 20.0, "radiator_first": False}), finding=_RF))
+# The incident's own numbers (review #200 F8): 1.2 behind, with the live boost of 1.0.
+A(case("first hour: the bedroom of 2026-12-26 is left to its radiator", "mode", "off",
+       rad({"temp": 20.8, "boost": 1.0, "radiator_first": True}), finding=_RF))
+A(case("first hour over: the bedroom of 2026-12-26 gets its boost", "mode", "heat",
+       rad({"temp": 20.8, "boost": 1.0, "radiator_first": False}), finding=_RF))
+A(case("first hour: a room far behind waits too, down to the safety floor", "mode", "off",
+       rad({"temp": 18.1, "radiator_first": True}),
+       finding="review #200 F1, accepted: the floor (18 here) bounds how cold the wait can be"))
 A(case("first hour: a unit already heating is not cut off", "mode", "heat",
        rad({"temp": 21.0, "now_mode": "heat", "radiator_first": True}),
        finding="a room with Night AC hands over warm: the rule holds back a start, not a run"))
@@ -2770,6 +2778,7 @@ A(rf("first hour: 20 min after night, warm-up off", "True"))
 A(rf("first hour: the very edge, night seen seconds ago", "True", ago=5.0,
      finding="2026-12-26: the AC started 3 s after the edge"))
 A(rf("first hour: 59 min after night still waits", "True", ago=3540.0))
+A(rf("first hour: exactly 60 min after night is over", "False", ago=3600.0, finding="review #200 F10"))
 A(rf("first hour: 61 min after night is over", "False", ago=3660.0))
 A(rf("first hour: a room with its warm-up on does not wait", "False", preheat="true",
      finding="2026-12-26 operator: warm-up on means the AC helps"))

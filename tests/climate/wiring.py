@@ -2791,6 +2791,21 @@ def night_seen_stamp(auto=None):
     return out
 
 
+def night_seen_helper(items=None):
+    """The stamp's helper exists and keeps a time: date-only, it reads midnight and the hour after
+    night is never seen (review #200 F5). Returns a list of problems."""
+    if items is None:
+        path = os.path.join(os.path.dirname(harness.ENTRIES), "input_datetime")
+        with io.open(path, encoding="utf-8") as fh:
+            items = json.load(fh)["data"]["items"]
+    hit = [i for i in items if "input_datetime." + str(i.get("id")) == NIGHT_SEEN]
+    if not hit:
+        return ["%s does not exist" % NIGHT_SEEN]
+    if not (hit[0].get("has_date") and hit[0].get("has_time")):
+        return ["%s must hold a date and a time" % NIGHT_SEEN]
+    return []
+
+
 def night_seen_stamp_selftest():
     def auto(cond="{{ night }}", coe=True, value="{{ now().timestamp() }}", first=True):
         step = {"if": [{"condition": "template", "value_template": cond}],
@@ -2806,11 +2821,16 @@ def night_seen_stamp_selftest():
                     ("after the loop", auto(first=False))):
         if not night_seen_stamp(a):
             bad.append("a broken stamp passes: %s" % name)
+    good = {"id": "climate_night_seen", "has_date": True, "has_time": True}
+    if night_seen_helper([good]):
+        bad.append("a correct helper is reported")
+    if not night_seen_helper([]) or not night_seen_helper([dict(good, has_time=False)]):
+        bad.append("a missing or date-only helper passes")
     return bad
 
 
 def main():
-    ns = ["self-test: " + w for w in night_seen_stamp_selftest()] + night_seen_stamp()
+    ns = ["self-test: " + w for w in night_seen_stamp_selftest()] + night_seen_stamp() + night_seen_helper()
     for p in ns:
         print("  NIGHT STAMP    %s" % p)
     if ns:
