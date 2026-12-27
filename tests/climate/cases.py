@@ -2888,9 +2888,13 @@ OP = "2026-10-13 operator: one automation syncs both ways"
 # of the panel except that it is not in Away; a panel disarmed or in a keypad Stay satisfies them.
 # An explicit Disarm on Alarmo still disarms the panel.
 AWAY_ONLY = "2026-10-15 operator: sync only Away; everything else is disarm (Stay went off on arming)"
+# Operator, 2026-12-27: the panel's Stay is set up, so Home and Night put the panel in Stay and the
+# keypad shows the house mode. A keypad disarm still leaves Home and Night alone. A panel that will
+# not take Stay never changes the house mode.
+SHOWS = "2026-12-27 operator: the panel shows Home and Night as Stay"
 # Alarmo moved (the HA interface, the night schedule, a leak).
-A(plan("Home on Alarmo leaves a disarmed panel alone", "none", "alarmo", "armed_home", "disarmed",
-       prev="disarmed", finding=AWAY_ONLY))
+A(plan("Home on Alarmo shows on a disarmed panel as Stay", "show_stay", "alarmo", "armed_home",
+       "disarmed", prev="disarmed", finding=SHOWS))
 A(plan("Away with an exit delay arms the panel at once", "arm_panel", "alarmo", "arming",
        "armed_home", a_next="armed_away", finding="the panel runs its own exit delay"))
 A(plan("the panel's own echo is not sent back", "none", "alarmo", "armed_night", "armed_night",
@@ -2952,8 +2956,8 @@ A(plan("Alarmo arming toward the panel's state is left alone", "none", "evo", "a
 
 A(sync("what Alarmo is arming toward is what it wants", "want", "armed_away",
        dict(a_now="arming", a_next="armed_away"), "Alarmo's state is 'arming' during an exit delay"))
-A(sync("Night is disarm on the panel", "panel_cmd", "disarm", dict(want="armed_night"), AWAY_ONLY))
-A(sync("Home is disarm on the panel", "panel_cmd", "disarm", dict(want="armed_home"), AWAY_ONLY))
+A(sync("Night is Stay on the panel", "panel_cmd", "arm_stay", dict(want="armed_night"), SHOWS))
+A(sync("Home is Stay on the panel", "panel_cmd", "arm_stay", dict(want="armed_home"), SHOWS))
 A(sync("Away is a full arm", "panel_cmd", "arm", dict(want="armed_away"), OP))
 A(sync("Disarm is disarm", "panel_cmd", "disarm", dict(want="disarmed"), OP))
 A(sync("a keypad Night arms Alarmo night", "follow_mode", "night", dict(e_now="armed_night"), OP))
@@ -3028,6 +3032,22 @@ A(retry("no retry once the panel has moved", "False", "armed_away",
 A(retry("no retry when the panel left the old mode some other way", "False", "armed_away",
         "someone disarmed at the keypad meanwhile", e="'disarmed'"))
 
+
+# 2026-12-27: leaving Away disarms first (the entry delay is running), then shows Stay.
+def stay_after(name, expect, want, finding, done="true"):
+    return sync(name, "stay_after", expect, dict(want=want), finding, subs={WAIT_DONE: done})
+
+
+A(stay_after("Home after Away: disarmed first, then Stay", "True", "armed_home", SHOWS))
+A(stay_after("Night after Away: disarmed first, then Stay", "True", "armed_night", SHOWS))
+A(stay_after("an explicit Disarm is not followed by Stay", "False", "disarmed", SHOWS))
+A(stay_after("no Stay over a panel that did not disarm", "False", "armed_home",
+             "the adults are told instead", done="false"))
+A(sync("a panel still arming is stopped before it is armed Away", "restart", "True",
+       dict(e_before="arming"), "2026-12-27: it may be arming to Stay, and does not say"))
+A(sync("a settled panel is not disarmed on the way to Away", "restart", "False",
+       dict(e_before="armed_home"), "no needless window with the alarm off"))
+
 # Review 2026-10-13 (companion): F2 - a disarm asked for while the panel is offline must not be
 # undone; the house honours it and the adults are told to use the keypad. F7 - a restart with PAI
 # still reconnecting must not touch Alarmo.
@@ -3051,8 +3071,24 @@ A(plan("22:00 Night does not touch a panel already in Stay", "none", "alarmo", "
        "armed_home", prev="armed_home", finding=NIGHT))
 A(plan("a panel in Stay does not pull a Night house back to Home", "none", "evo", "armed_night",
        "armed_home", finding=NIGHT + " - the echo that would undo night every evening"))
-A(plan("Night over a disarmed panel leaves it disarmed", "none", "alarmo", "armed_night",
-       "disarmed", prev="armed_home", finding=AWAY_ONLY))
+A(plan("Night over a disarmed panel shows as Stay", "show_stay", "alarmo", "armed_night",
+       "disarmed", prev="armed_home", finding=SHOWS))
+A(plan("a keypad disarm leaves a Home house alone", "none", "evo", "armed_home", "disarmed",
+       finding=SHOWS + "; the house mode ends in the house"))
+A(plan("a restart does not put a disarmed panel in Stay", "none", "start", "armed_night",
+       "disarmed", prev="none", finding=SHOWS + "; someone may have disarmed it at the keypad"))
+# Stay has an exit delay of up to a minute, so the house can now change its mind while the panel is
+# still arming. The panel does not say WHAT it is arming to; a house that changed later wins.
+A(plan("Away while the panel is still arming to Stay is sent", "arm_panel", "alarmo", "arming",
+       "arming", prev="armed_home", a_next="armed_away",
+       finding="2026-12-27: Home then Away within a minute ended in Stay, and pulled the house Home"))
+A(plan("Home while the panel is still arming to Away cancels it", "disarm_panel", "alarmo",
+       "armed_home", "arming", prev="arming",
+       finding="2026-12-27: a cancelled Away armed the panel over people at home"))
+A(plan("Night while the panel is still arming cancels it", "disarm_panel", "alarmo",
+       "armed_night", "arming", prev="armed_home", finding=SHOWS + "; Stay follows the disarm"))
+A(plan("a triggered panel is silenced by Home", "disarm_panel", "alarmo", "armed_home",
+       "triggered", prev="disarmed", finding="unchanged by " + SHOWS))
 A(plan("Stay on the keypad from Disarmed is Home", "arm_alarmo", "evo", "disarmed", "armed_home",
        finding="Stay alone does not mean night"))
 A(plan("06:00 Home over a panel in Stay is a no-op", "none", "alarmo", "armed_home", "armed_home",
