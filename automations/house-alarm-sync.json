@@ -1,7 +1,7 @@
 {
  "id": "1790400000001",
  "alias": "House — alarm sync (Alarmo ⇄ EVO192)",
- "description": "Keeps the virtual alarm (Alarmo, alarm_control_panel.home) and the physical Paradox EVO192 (PAI) in step, both ways (2026-10-13, operator). Away only (operator 2026-10-15, after the first live run: Stay went off seconds after arming). Away = Away; Home and Night ask only that the panel is not in Away, so a disarmed panel or a keypad Stay satisfies them (ok_states) and the panel is disarmed only when the house leaves Away. An explicit Disarm still disarms the panel. Revisit Home/Night = Stay once the panel's Stay zones are set up. Commands go straight to PAI's control topic (PAI's entity sends arm_sleep, which an EVO does not have). If the panel does not arm, Alarmo is put back where the panel is and both adults are told WHY. Alarmo triggered (a leak) sends the panel an emergency panic; the panel going off triggers Alarmo. The physical panel is the truth after a restart. Queued, and every run re-reads live state, so its own echoes find nothing to do. Tests: tests/climate/cases.py (alarm sync). A disarm asked for while the panel is offline is honoured (review 2026-10-13 F2). Alarmo has no codes: if a disarm code is ever set in Alarmo, every alarm_disarm here needs it (review F10), or Alarmo will stay armed over a disarmed panel. A panel arm reported straight from disarmed, without the exit delay ('arming'), is not followed. On 2026-11-14 PAI reported Away for 10 s right after a keypad disarm, and the house went dark. No timer: the operator asked for no waits. Every real arm seen so far passed through 'arming' (2026-10-15 keypad Stay, 2026-11-14 Away). The ignored arm is written to the logbook, and it is not reconciled later: if PAI ever drops the 'arming' report of a real arm, the house stays in its mode while the panel guards, until the next panel change (review 2026-11-14 F1/F2/F4). A panel coming back from unavailable already armed is still followed: the panel is the truth after a reconnect (F3, accepted).",
+ "description": "Keeps the virtual alarm (Alarmo, alarm_control_panel.home) and the physical Paradox EVO192 (PAI) in step, both ways (2026-10-13, operator). Away = Away. Home and Night = Stay (operator 2026-12-27): the panel shows the house mode as Stay. A keypad disarm leaves Home and Night alone (ok_states). Leaving Away disarms the panel first, then shows Stay. If the panel does not take Stay, the logbook says so and the house mode stays. An explicit Disarm disarms the panel. The panel does not say what it is arming to, so when the house changes during its exit delay it is disarmed and armed again. Commands go straight to PAI's control topic (PAI's entity sends arm_sleep, which an EVO does not have). If the panel does not arm, Alarmo is put back where the panel is and both adults are told WHY. Alarmo triggered (a leak) sends the panel an emergency panic; the panel going off triggers Alarmo. The physical panel is the truth after a restart. Queued, and every run re-reads live state, so its own echoes find nothing to do. Tests: tests/climate/cases.py (alarm sync). A disarm asked for while the panel is offline is honoured (review 2026-10-13 F2). Alarmo has no codes: if a disarm code is ever set in Alarmo, every alarm_disarm here needs it (review F10), or Alarmo will stay armed over a disarmed panel. A panel arm reported straight from disarmed, without the exit delay ('arming'), is not followed. On 2026-11-14 PAI reported Away for 10 s right after a keypad disarm, and the house went dark. No timer: the operator asked for no waits. Every real arm seen so far passed through 'arming' (2026-10-15 keypad Stay, 2026-11-14 Away). The ignored arm is written to the logbook, and it is not reconciled later: if PAI ever drops the 'arming' report of a real arm, the house stays in its mode while the panel guards, until the next panel change (review 2026-11-14 F1/F2/F4). A panel coming back from unavailable already armed is still followed: the panel is the truth after a reconnect (F3, accepted).",
  "triggers": [
   {
    "trigger": "state",
@@ -69,8 +69,8 @@
   },
   {
    "variables": {
-    "plan": "{% set modes = ['armed_home', 'armed_away', 'armed_night'] %}{% set ok = ['disarmed', 'armed_home', 'armed_night'] if want in ['armed_home', 'armed_night'] else [want] %}{% if src == 'alarmo' %}{% if want not in modes + ['disarmed', 'triggered'] %}none{% elif prev == 'triggered' and want in modes %}none{% elif e_now in ok or (want in modes and e_now == 'arming') %}none{% elif e_now in ['unavailable', 'unknown'] %}{{ 'fail' if want == 'armed_away' else ('disarm_offline' if want == 'disarmed' or prev == 'armed_away' else 'none') }}{% elif want == 'triggered' %}panic{% elif want == 'armed_away' %}arm_panel{% else %}disarm_panel{% endif %}{% elif e_now not in modes + ['disarmed', 'triggered'] %}none{% elif e_now in ok %}none{% elif a_now == 'triggered' and e_now in modes %}none{% elif e_now == 'triggered' %}trigger_alarmo{% elif e_now in modes and prev == 'disarmed' %}blip{% elif e_now == 'disarmed' %}disarm_alarmo{% else %}arm_alarmo{% endif %}",
-    "panel_cmd": "{{ {'armed_home': 'disarm', 'armed_away': 'arm', 'armed_night': 'disarm', 'disarmed': 'disarm'}.get(want, 'none') }}",
+    "plan": "{% set modes = ['armed_home', 'armed_away', 'armed_night'] %}{% set ok = ['disarmed', 'armed_home', 'armed_night'] if want in ['armed_home', 'armed_night'] else [want] %}{% if src == 'alarmo' %}{% if want not in modes + ['disarmed', 'triggered'] %}none{% elif prev == 'triggered' and want in modes %}none{% elif e_now in ok and e_now != 'disarmed' or e_now == want or (e_now == 'arming' and prev == 'arming' and a_now == 'armed_away') %}none{% elif e_now in ['unavailable', 'unknown'] %}{{ 'fail' if want == 'armed_away' else ('disarm_offline' if want == 'disarmed' or prev == 'armed_away' else 'none') }}{% elif want == 'triggered' %}panic{% elif want == 'armed_away' %}arm_panel{% elif e_now == 'disarmed' %}show_stay{% else %}disarm_panel{% endif %}{% elif e_now not in modes + ['disarmed', 'triggered'] %}none{% elif e_now in ok %}none{% elif a_now == 'triggered' and e_now in modes %}none{% elif e_now == 'triggered' %}trigger_alarmo{% elif e_now in modes and prev == 'disarmed' %}blip{% elif e_now == 'disarmed' %}disarm_alarmo{% else %}arm_alarmo{% endif %}",
+    "panel_cmd": "{{ {'armed_home': 'arm_stay', 'armed_away': 'arm', 'armed_night': 'arm_stay', 'disarmed': 'disarm'}.get(want, 'none') }}",
     "follow_mode": "{{ {'armed_home': 'home', 'armed_away': 'away', 'armed_night': 'night'}.get(e_now, 'none') }}",
     "e_before": "{{ e_now }}",
     "label": "{{ {'armed_home': 'Home', 'armed_away': 'Away', 'armed_night': 'Night', 'disarmed': 'Disarmed'}.get(want, want) }}",
@@ -87,6 +87,34 @@
       }
      ],
      "sequence": [
+      {
+       "variables": {
+        "restart": "{{ e_before == 'arming' }}"
+       }
+      },
+      {
+       "if": [
+        {
+         "alias": "Still arming, perhaps to Stay: stop that first",
+         "condition": "template",
+         "value_template": "{{ restart }}"
+        }
+       ],
+       "then": [
+        {
+         "action": "mqtt.publish",
+         "data": {
+          "topic": "paradox/control/partitions/Paradox_Alarm",
+          "payload": "disarm"
+         }
+        },
+        {
+         "wait_template": "{{ is_state('alarm_control_panel.evo192_partition_paradox_alarm', 'disarmed') }}",
+         "timeout": "00:00:15",
+         "continue_on_timeout": true
+        }
+       ]
+      },
       {
        "alias": "Command the panel",
        "action": "mqtt.publish",
@@ -240,6 +268,47 @@
      "conditions": [
       {
        "condition": "template",
+       "value_template": "{{ plan == 'show_stay' }}"
+      }
+     ],
+     "sequence": [
+      {
+       "alias": "Show the mode on the panel: Stay",
+       "action": "mqtt.publish",
+       "data": {
+        "topic": "paradox/control/partitions/Paradox_Alarm",
+        "payload": "{{ panel_cmd }}"
+       }
+      },
+      {
+       "wait_template": "{{ states('alarm_control_panel.evo192_partition_paradox_alarm') in ['arming', 'armed_home', 'armed_night'] }}",
+       "timeout": "00:00:20",
+       "continue_on_timeout": true
+      },
+      {
+       "if": [
+        {
+         "condition": "template",
+         "value_template": "{{ not wait.completed }}"
+        }
+       ],
+       "then": [
+        {
+         "action": "logbook.log",
+         "data": {
+          "name": "Alarm sync",
+          "entity_id": "alarm_control_panel.evo192_partition_paradox_alarm",
+          "message": "the panel did not take Stay for {{ label }}; the house mode is unchanged"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "template",
        "value_template": "{{ plan == 'disarm_panel' }}"
       }
      ],
@@ -255,6 +324,11 @@
        "wait_template": "{{ is_state('alarm_control_panel.evo192_partition_paradox_alarm', 'disarmed') }}",
        "timeout": "00:00:20",
        "continue_on_timeout": true
+      },
+      {
+       "variables": {
+        "stay_after": "{{ wait.completed and want in ['armed_home', 'armed_night'] }}"
+       }
       },
       {
        "if": [
@@ -301,6 +375,47 @@
           }
          },
          "continue_on_error": true
+        }
+       ]
+      },
+      {
+       "if": [
+        {
+         "condition": "template",
+         "value_template": "{{ stay_after }}"
+        }
+       ],
+       "then": [
+        {
+         "alias": "Show the mode on the panel: Stay",
+         "action": "mqtt.publish",
+         "data": {
+          "topic": "paradox/control/partitions/Paradox_Alarm",
+          "payload": "{{ panel_cmd }}"
+         }
+        },
+        {
+         "wait_template": "{{ states('alarm_control_panel.evo192_partition_paradox_alarm') in ['arming', 'armed_home', 'armed_night'] }}",
+         "timeout": "00:00:20",
+         "continue_on_timeout": true
+        },
+        {
+         "if": [
+          {
+           "condition": "template",
+           "value_template": "{{ not wait.completed }}"
+          }
+         ],
+         "then": [
+          {
+           "action": "logbook.log",
+           "data": {
+            "name": "Alarm sync",
+            "entity_id": "alarm_control_panel.evo192_partition_paradox_alarm",
+            "message": "the panel did not take Stay for {{ label }}; the house mode is unchanged"
+           }
+          }
+         ]
         }
        ]
       }

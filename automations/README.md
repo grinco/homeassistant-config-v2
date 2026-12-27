@@ -96,8 +96,11 @@ lights on, the health risk, yesterday's energy) and derives nothing (`docs/house
 
 Keeps Alarmo (`alarm_control_panel.home`) and the Paradox EVO192 panel (through the Paradox Alarm
 Interface add-on over MQTT) in step, both ways, so the house can be armed from Home Assistant or
-the keypad. Home and Night both map to Stay on the panel, because night is a house mode rather than
-a different level of protection, and Away maps to Away. When the panel refuses to arm, Alarmo is put
+the keypad. Home and Night both show as Stay on the panel (since 2026-12-27; from 2026-10-15 to then only
+Away was carried), because night is a house mode, and Away maps to Away. A keypad disarm leaves Home and
+Night alone. Leaving Away disarms the panel first and then shows Stay. A panel that does not take Stay is
+written to the logbook and the house mode stays. The panel does not say what it is arming to, so when the
+house changes during its exit delay it is disarmed and armed again. When the panel refuses Away, Alarmo is put
 back where the panel is and both adults are told why: open zones, a trouble, or the panel being
 offline. An Alarmo trigger (leak sensors, once they are added) sends the panel a panic.
 
@@ -108,8 +111,7 @@ disagrees with the house is written to the logbook and is not reconciled later. 
 if PAI ever drops an armed report for a moment (armed, disarmed, armed): the house follows the
 disarm and ignores the return. A panel coming back from offline already armed is still followed.
 
-It is **disabled** on the instance until a supervised first run at the keypad. The panic mapping in
-particular is untested against the panel. The notification targets are neutral placeholders.
+It has been live since 2026-11-14. The panic mapping is untested against the panel. The notification targets are neutral placeholders.
 
 ## `house-away.json`
 
