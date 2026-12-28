@@ -1,10 +1,12 @@
-// Four small cards for the main dashboard (docs/self-maintaining-dashboards.md, "Redesign 2026-12").
+// Five small cards for the main dashboard (docs/self-maintaining-dashboards.md, "Redesign 2026-12").
 // house-tabs   one tab per floor on a phone, all floors side by side when there is width.
 //              Which tab is open is remembered by the browser, never shared with other phones.
 // house-light  a light as one button: tap toggles, slide sets the brightness, hold opens details.
 //              `size: big` is the same thing as a room-sized tile.
 // house-climate  a room in one row: its temperature in a ring, its target with - and +, one switch.
 // house-bars   who is using power now, largest first.
+// house-access  who is signed in and from where (Access Guard); asked for as the person looking,
+//              held only while the page is open. No sensor carries it: every account reads sensors.
 (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -329,11 +331,125 @@
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
   }
 
+  const ORIGIN = { home: ['mdi:home', 'Home'], 'home via internet': ['mdi:home-export-outline', 'Home, over the internet'], tailscale: ['mdi:vpn', 'Tailscale'], 'add-on': ['mdi:puzzle', 'App on this server'], internet: ['mdi:earth', 'Internet'], 'no address': ['mdi:help-network-outline', 'Address unknown'], 'never used': ['mdi:sleep', ''] };
+  const DOING = { light: 'mdi:lightbulb', switch: 'mdi:toggle-switch', climate: 'mdi:thermostat', cover: 'mdi:window-shutter', media_player: 'mdi:play-circle', lock: 'mdi:lock', alarm_control_panel: 'mdi:shield-home', access_guard: 'mdi:logout', script: 'mdi:script-text', automation: 'mdi:robot', scene: 'mdi:palette', fan: 'mdi:fan', vacuum: 'mdi:robot-vacuum' };
+  const since = (iso) => {
+    const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (!Number.isFinite(min)) return '';
+    return min < 1 ? 'just now' : min < 60 ? min + ' min ago' : min < 2880 ? Math.round(min / 60) + ' h ago' : Math.round(min / 1440) + ' days ago';
+  };
+  class HouseAccess extends HTMLElement {
+    setConfig(config) {
+      this._config = config;
+      this._ask = null; this._error = '';
+      if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `<style>
+        :host{display:block;container-type:inline-size;font:15px/1.3 var(--ha-font-family-body);color:var(--primary-text-color)}
+        .page{display:grid;gap:22px 16px;grid-template-columns:minmax(0,1fr);align-items:start}
+        @container (min-width: 760px){.page{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
+        h2{font:600 18px/1.2 var(--ha-font-family-heading);margin:0 2px 8px}
+        .box{border-radius:var(--ha-card-border-radius,14px);background:var(--ha-card-background);padding:4px 0}
+        .row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:2px 12px;min-height:52px;box-sizing:border-box;padding:6px 8px 6px 14px}
+        ha-icon{--mdc-icon-size:22px;color:var(--secondary-text-color)}
+        .on ha-icon{color:var(--house-green)} .far ha-icon,.warn ha-icon{color:var(--house-heat)}
+        .n{font-weight:600;overflow-wrap:anywhere} .s{display:block;font-size:13px;color:var(--secondary-text-color);overflow-wrap:anywhere}
+        .q{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;padding-bottom:4px}
+        .q span{flex:1 1 100%} .q .no{margin-left:auto}
+        button{font:600 14px/1 var(--ha-font-family-body);min-height:44px;padding:0 14px;border:0;border-radius:11px;background:var(--house-well);color:var(--primary-text-color);cursor:pointer}
+        button.do{background:var(--error-color,#c62828);color:#fff}
+        button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:-2px}
+        .none{padding:14px;color:var(--secondary-text-color)}
+        .src{font-size:12px;color:var(--secondary-text-color);margin:8px 2px 0} .src a{color:inherit}
+        </style><div class="page"></div>`;
+      this.shadowRoot.querySelector('.page').onclick = (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        const row = b.closest('.row'), key = row.dataset.login || row.dataset.ban;
+        if (b.className === 'do') this._act(row.dataset.login ? ['sign_out', { handle: key }] : ['unban', { ip: key }]);
+        else { this._ask = b.className === 'ask' ? key : null; this._render(key); }
+      };
+    }
+    set hass(hass) {
+      const first = !this._hass;
+      this._hass = hass;
+      if (first && this.isConnected) this._start();
+    }
+    connectedCallback() { if (this._hass) this._start(); }
+    // Names and addresses are not kept once the page is left.
+    disconnectedCallback() {
+      clearInterval(this._timer); this._timer = null; this._run = (this._run || 0) + 1;
+      this._data = null; this._ask = null; this._error = '';
+      if (this.shadowRoot) this.shadowRoot.querySelector('.page').innerHTML = '';
+    }
+    _start() {
+      clearInterval(this._timer);
+      this._timer = setInterval(() => { if (!document.hidden) this._load(); }, 30000);
+      this._load();
+    }
+    _call(service, data) {
+      return this._hass.callWS({ type: 'call_service', domain: 'access_guard', service, service_data: data, ...(service === 'get_details' ? { return_response: true } : {}) });
+    }
+    async _load(keep) {
+      const h = this._hass, run = (this._run = (this._run || 0) + 1);
+      // Access Guard refuses such an account by itself; this only spares it an error.
+      const cannot = !h.user || !h.user.is_admin ? 'Only administrators can see who is signed in.'
+        : !(h.services && h.services.access_guard && h.services.access_guard.get_details) ? 'Access Guard 0.4.0 or newer is not running.' : '';
+      if (cannot) { this._data = null; this._error = cannot; this._render(); return; }
+      let data = null, error = '';
+      try { data = (await this._call('get_details', {})).response; } catch (e) { error = 'Could not read the logins: ' + ((e && e.message) || 'no answer') + '.'; }
+      if (run !== this._run) return;      // left the page, or a newer read is on its way
+      if (data) this._data = data;
+      if (!keep || error) this._error = error;
+      this._render();
+    }
+    async _act([service, data]) {
+      if (this._busy) return;      // the button stays under the finger until the answer comes
+      this._busy = true; this._ask = null;
+      let error = '';
+      try { await this._call(service, data); } catch (e) { error = (service === 'unban' ? 'Not unbanned: ' : 'Not signed out: ') + ((e && e.message) || 'no answer') + '.'; }
+      this._busy = false;
+      if (!this.isConnected) return;
+      this._error = error;
+      await this._load(true);
+    }
+    _row(r) {
+      const asked = r.key && this._ask === r.key;
+      return `<div class="row ${r.cls || ''}"${r.key ? ` data-${r.kind}="${esc(r.key)}"` : ''}><ha-icon icon="${r.icon}"></ha-icon><div><span class="n">${esc(r.name)}</span><span class="s">${esc(r.sub.filter(Boolean).join(', '))}</span></div>`
+        + (r.key && !asked ? `<button class="ask" aria-label="${esc(r.verb + ': ' + r.name)}">${r.verb}</button>` : '<span></span>')
+        + (asked ? `<div class="q"><span>${esc(r.ask)}</span><button class="no">Cancel</button><button class="do">${r.verb}</button></div>` : '') + '</div>';
+    }
+    _render(focus) {
+      const page = this.shadowRoot.querySelector('.page'), d = this._data, S = this._hass.states;
+      const none = (t) => `<div class="none">${t}</div>`;
+      const box = (title, rows, empty, cls, after) => `<section class="${cls || ''}"><h2>${title}</h2><div class="box">${rows.length ? rows.map((r) => this._row(r)).join('') : none(empty)}</div>${after || ''}</section>`;
+      const error = this._error ? `<div class="box wide" role="alert">${none(esc(this._error))}</div>` : '';
+      if (!d) { page.innerHTML = error; return; }
+      const where = (r) => [(ORIGIN[r.origin] || ['', r.origin])[1], r.country, r.ip];
+      const logins = [...(d.sessions || [])].sort((a, b) => String(b.last_used || '').localeCompare(String(a.last_used || ''))).map((r) => ({
+        kind: 'login', key: r.handle, verb: 'Sign out', icon: (ORIGIN[r.origin] || ['mdi:account'])[0], cls: r.origin === 'internet' ? 'far' : r.active ? 'on' : '',
+        name: r.user + ', ' + r.client, sub: [r.active ? 'Connected now' : r.last_used ? 'Used ' + since(r.last_used) : 'Never used', ...where(r)],
+        ask: 'Ends this login only. ' + r.user + ' can sign in again.' }));
+      const bans = (d.bans || []).map((b) => ({ kind: 'ban', key: b.ip, verb: 'Unban', icon: 'mdi:shield-lock', cls: b.origin === 'internet' ? 'far' : '', name: b.ip,
+        sub: [...where(b).slice(0, 2), 'banned ' + since(b.banned_at)], ask: 'This address can try to sign in again.' }));
+      const alerts = (d.alerts || []).map((a) => ({ icon: 'mdi:alert-outline', cls: 'warn', name: a.message, sub: [since(a.at)] }));
+      const names = (t) => (t || '').split(', ').map((id) => (S[id] && S[id].attributes.friendly_name) || id).join(', ');
+      const did = (d.activity || []).map((a) => { const [dom, act] = String(a.action).split('.'); return { icon: DOING[dom] || 'mdi:gesture-tap', name: a.who + ', ' + (dom + ' ' + act).replace(/_/g, ' '), sub: [names(a.target), since(a.t)] }; });
+      const mfa = (d.admins_without_mfa || []).map((u) => ({ icon: 'mdi:shield-alert-outline', cls: 'warn', name: u.user, sub: ['Administrator who signs in with a password alone'] }));
+      page.innerHTML = error + (mfa.length ? box('No second factor', mfa, '', 'wide') : '')
+        + box('Logins', logins, 'Nobody is signed in.', '', '<p class="src">Countries by <a href="https://db-ip.com" target="_blank" rel="noreferrer">DB-IP</a></p>')
+        + `<div style="display:grid;gap:22px">${box('Alerts', alerts, 'No alerts.')}${box('Banned addresses', bans, 'No banned addresses.')}${box('Recent activity', did, 'Nothing yet.')}</div>`;
+      if (focus) { const row = [...page.querySelectorAll('.row')].find((r) => (r.dataset.login || r.dataset.ban) === focus), b = row && row.querySelector('.no, .ask'); if (b) b.focus(); }
+    }
+    getCardSize() { return 12; }
+    getGridOptions() { return { columns: 'full', rows: 'auto' }; }
+  }
+
   const def = (n, c) => { if (!customElements.get(n)) customElements.define(n, c); };
   def('house-tabs', HouseTabs);
   def('house-light', HouseLight);
   def('house-climate', HouseClimate);
   def('house-bars', HouseBars);
+  def('house-access', HouseAccess);
 
   // card-mod styles only cards created after it has loaded. On a slow start Home draws first, and
   // the weather card stays without its picture until the next reload. Ask those cards to redraw.
