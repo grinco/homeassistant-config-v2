@@ -477,6 +477,7 @@ RESOURCE_SLUG = {
     "house-light": "house/house-cards.js",
     "house-climate": "house/house-cards.js",
     "house-bars": "house/house-cards.js",
+    "house-access": "house/house-cards.js",
 }
 
 

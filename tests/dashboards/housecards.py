@@ -130,6 +130,70 @@ def main():
         pg.wait_for_timeout(50)
         case("with width both floors show", pg.evaluate(shown), [True, True])
 
+        # Who is signed in (2026-12-28, Access Guard 0.4.0): read from the action as the person looking,
+        # never from a sensor, which every account can read.
+        ACCESS = """(answer, opts = {}) => {
+          document.body.innerHTML = ''; window.ws = []; window.answer = answer; window.refuse = opts.refuse;
+          window.el = document.createElement('house-access'); el.style.cssText = 'display:block;width:' + (opts.width || 360) + 'px';
+          el.setConfig({}); document.body.append(el);
+          el.hass = {user: {is_admin: opts.admin !== false}, states: {'light.a': {attributes: {friendly_name: 'Lamp'}}},
+            services: opts.old ? {access_guard: {}} : {access_guard: {get_details: {}}},
+            callWS: (m) => { ws.push(m); return m.service === window.refuse ? Promise.reject({message: 'Pat is not an administrator'}) : Promise.resolve({response: window.answer}); }};
+        }"""
+        now = pg.evaluate("Date.now()")
+        ago = lambda m: pg.evaluate("t => new Date(t).toISOString()", now - m * 60000)
+        login = lambda h, active, **k: dict({"handle": h, "user": "Pat", "client": "iOS app", "origin": "home", "ip": "192.0.2.7",
+                                             "country": None, "created": ago(9000), "last_used": ago(5 if active else 3000), "active": active}, **k)
+        full = {"sessions": [login("aaaaaaaaaaaa", False, client="browser: old"), login("bbbbbbbbbbbb", True, origin="internet", country="CZ")],
+                "bans": [{"ip": "203.0.113.9", "banned_at": ago(120), "origin": "internet", "country": "NL"}],
+                "activity": [{"t": ago(3), "who": "Pat", "action": "light.turn_on", "target": "light.a"}],
+                "alerts": [{"at": ago(60), "message": "Pat used <b>iOS</b>", "kind": "new_country"}], "admins_without_mfa": [{"user": "Sam", "user_id": "u"}]}
+        empty = {"sessions": [], "bans": [], "activity": [], "alerts": [], "admins_without_mfa": []}
+
+        def access(answer, **opts):
+            pg.evaluate("([f, a, o]) => eval('(' + f + ')')(a, o)", [ACCESS, answer, opts])
+            pg.wait_for_timeout(60)
+
+        sent = lambda: [[m["service"], m.get("service_data")] for m in pg.evaluate("ws") if m["service"] != "get_details"]
+        body = lambda: " ".join(pg.evaluate("el.shadowRoot.querySelector('.page').innerText").split())
+        press = lambda sel: (pg.evaluate("s => el.shadowRoot.querySelector(s).click()", sel), pg.wait_for_timeout(60))
+        access(full)
+        case("the page asks Access Guard once, as the person looking", pg.evaluate("ws"),
+             [{"type": "call_service", "domain": "access_guard", "service": "get_details", "service_data": {}, "return_response": True}])
+        case("connected logins come first", pg.evaluate("[...el.shadowRoot.querySelectorAll('[data-login]')].map(e => e.dataset.login)"), ["bbbbbbbbbbbb", "aaaaaaaaaaaa"])
+        case("a login says where it is from", "Internet, CZ, 192.0.2.7" in body(), True)
+        case("an action names the thing, not its id", "Lamp" in body() and "light.a" not in body(), True)
+        case("an administrator without a second factor is named", "Sam" in body(), True)
+        case("text from a login is never markup", pg.evaluate("el.shadowRoot.querySelector('.page b')"), None)
+        press("[data-login=aaaaaaaaaaaa] .ask")
+        case("the first tap on Sign out only asks", sent(), [])
+        pg.evaluate("el._load()"); pg.wait_for_timeout(60)
+        case("a refresh does not take the question away", pg.evaluate("!!el.shadowRoot.querySelector('[data-login=aaaaaaaaaaaa] .do')"), True)
+        press("[data-login=aaaaaaaaaaaa] .do")
+        case("the second ends that login and no other", sent(), [["sign_out", {"handle": "aaaaaaaaaaaa"}]])
+        case("... and the list is read again", pg.evaluate("ws[ws.length - 1].service"), "get_details")
+        access(full)
+        press("[data-ban] .ask"); press("[data-ban] .no")
+        case("Cancel lifts no ban and takes the question away", [sent(), pg.evaluate("!el.shadowRoot.querySelector('.do')")], [[], True])
+        press("[data-ban] .ask"); press("[data-ban] .do")
+        case("a ban is lifted after the question", sent(), [["unban", {"ip": "203.0.113.9"}]])
+        access(full, refuse="sign_out")
+        press("[data-login=aaaaaaaaaaaa] .ask"); press("[data-login=aaaaaaaaaaaa] .do")
+        case("a refused sign-out says why", "Pat is not an administrator" in body(), True)
+        access(full, admin=False)
+        case("an account that is not an administrator is not even asked for", [pg.evaluate("ws.length"), body()], [0, "Only administrators can see who is signed in."])
+        access(full, old=True)
+        case("without the action the page says what is missing", [pg.evaluate("ws.length"), body()], [0, "Access Guard 0.4.0 or newer is not running."])
+        access(full, refuse="get_details")
+        case("a failed read shows the reason, not an empty house", "Pat is not an administrator" in body() and "Nobody" not in body(), True)
+        access(empty)
+        case("an empty answer says so", all(t in body() for t in ("Nobody is signed in.", "No banned addresses.", "No alerts.")), True)
+        access(full)
+        pg.evaluate("window.answer = {...answer, sessions: []}; el._load(); el.remove()"); pg.wait_for_timeout(60)
+        case("leaving the page forgets what it showed", pg.evaluate("[el._data, el._timer, el.shadowRoot.querySelector('.page').innerText]"), [None, None, ""])
+        access(full, width=360)
+        case("nothing sticks out on a phone", pg.evaluate("el.shadowRoot.querySelector('.page').scrollWidth <= 360"), True)
+
         # Three cards drawn before card-mod loaded: one wants styling, one never did, and one
         # already has it. Home's weather card stayed bare on 3 of 5 loads (2026-12-22).
         pg.evaluate("""() => {

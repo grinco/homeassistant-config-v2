@@ -589,7 +589,7 @@ never folded away and never behind a condition. The household looks at them many
 **Climate and Energy** show what is read daily; history, filters and per-device detail are folded.
 
 **Own cards.** `lovelace-dashboards/house-cards.js` holds `house-tabs`, `house-light`,
-`house-climate` and `house-bars`. They exist because no installed card does a slide-to-dim button
+`house-climate`, `house-bars` and `house-access` (docs/access-view.md). They exist because no installed card does a slide-to-dim button
 with a safe scroll, or a target with minus and plus that sends one call after the last tap.
 `tests/dashboards/housecards.py` drives them in a browser.
 
