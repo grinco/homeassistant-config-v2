@@ -379,7 +379,7 @@
     disconnectedCallback() {
       clearInterval(this._timer); this._timer = null; this._run = (this._run || 0) + 1;
       this._data = null; this._ask = null; this._error = '';
-      this.shadowRoot.querySelector('.page').innerHTML = '';
+      if (this.shadowRoot) this.shadowRoot.querySelector('.page').innerHTML = '';
     }
     _start() {
       clearInterval(this._timer);
@@ -403,9 +403,11 @@
       this._render();
     }
     async _act([service, data]) {
-      this._ask = null;
+      if (this._busy) return;      // the button stays under the finger until the answer comes
+      this._busy = true; this._ask = null;
       let error = '';
       try { await this._call(service, data); } catch (e) { error = (service === 'unban' ? 'Not unbanned: ' : 'Not signed out: ') + ((e && e.message) || 'no answer') + '.'; }
+      this._busy = false;
       if (!this.isConnected) return;
       this._error = error;
       await this._load(true);

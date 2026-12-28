@@ -8,7 +8,8 @@ Since 0.4.0 (2026-12-28) there are **no sensors**: every Home Assistant account 
 so names and addresses were readable by the whole house. The page is one card of our own,
 `house-access` in `lovelace-dashboards/house-cards.js`, which asks `access_guard.get_details` as the
 person looking. Access Guard refuses anyone but an administrator; hiding the page is not what
-protects it. The card holds the answer only while the page is open and stores nothing.
+protects it. The card holds the answer only while the page is open and stores nothing;
+the two pushes below still carry names and addresses to the phones they go to.
 
 | Part | Source |
 |---|---|
@@ -21,7 +22,8 @@ protects it. The card holds the answer only while the page is open and stores no
 | alert push | the integration's own notify option, to one adult's phone only, so an alert about one login carries *Sign out this login* (a tap is accepted only for a button the integration sent itself, so a fan-out automation could not carry it). The 0.2.0 fan-out automation to both adults was deleted on 2026-10-28 |
 
 The page reads again every 30 seconds while it is in front, and after each action. The recorder
-leaves out the four `access_guard_*` events, which carry the same addresses.
+leaves out `access_guard_new_login`, `access_guard_login_removed`, `access_guard_anomaly` and
+`access_guard_unbanned`, which carry the same addresses.
 Tests: `tests/dashboards/housecards.py`.
 
 Options: the country file is `/config/tools/geo/dbip-country-lite.csv.gz` (DB-IP Lite, offline;
