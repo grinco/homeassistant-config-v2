@@ -315,6 +315,14 @@ BUGS = [
   "1792300000001"),
  ("bedroom purifier: no cooldown after a manual stop", "expr2", "act",
   lambda t: t.replace(" and not manual_cooldown", ""), "1792300000001"),
+ # 2026-12-30: a switch-off holds whoever owned the run.
+ ("bedroom purifier: only our own run's switch-off holds", "expr2", "act",
+  lambda t: t.replace("(owned or person_off)", "owned"), "1792300000001"),
+ ("bedroom purifier: a dropout counts as a switch-off", "expr2", "person_off",
+  lambda t: t.replace("trigger.from_state.state == 'on'", "trigger.from_state.state != 'off'"),
+  "1792300000001"),
+ ("bedroom purifier: any entity's on to off counts", "expr2", "person_off",
+  lambda t: t.replace("trigger.entity_id == 'fan.ac2889_10' and ", ""), "1792300000001"),
  # CO2 additions
  ("health risk: CO2 check dropped", "sensor", "Climate health risk",
   lambda t: t.replace("{% if c >= 1400 %}{% set ns.risk = true %}{% endif %}", "")),

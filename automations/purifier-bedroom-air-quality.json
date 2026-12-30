@@ -1,7 +1,7 @@
 {
  "id": "1792300000001",
  "alias": "Purifier — bedroom air quality by day",
- "description": "v1 (2026-10-31). By DAY (night = alarm armed_night; schedule.climate_night only while the alarm itself is unavailable/unknown) starts fan.ac2889_10 when the 5-min mean PM2.5 OR allergen index is above 2.5. Stops a run IT started only when BOTH are clear: PM2.5 <= 2 AND allergen <= 1 - one clean reading never ends a run the other still needs. At night it is OFF whoever started the run (operator 2026-11-07); by day it never stops a run a person started. A person switching our run off releases it and blocks auto-starts for 60 min. Unreachable is not off. Means are statistics helpers sensor.bedroom_purifier_*_mean (the raw readings jump 1->5 every 30 s). Design: docs/purifier-automation-design.md §9.",
+ "description": "v2 (2026-12-30). By DAY (night = alarm armed_night; schedule.climate_night only while the alarm itself is unavailable/unknown) starts fan.ac2889_10 when the 5-min mean PM2.5 OR allergen index is above 2.5. Stops a run IT started only when BOTH are clear: PM2.5 <= 2 AND allergen <= 1 - one clean reading never ends a run the other still needs. At night it is OFF whoever started the run (operator 2026-11-07); by day it never stops a run a person started. A person switching it off, whoever started the run, blocks auto-starts for 60 min. After a start the run settles 45 s, so the device's stale off is not read as a person. Unreachable is not off. Means are statistics helpers sensor.bedroom_purifier_*_mean (the raw readings jump 1->5 every 30 s). Design: docs/purifier-automation-design.md §9.",
  "triggers": [
   {
    "trigger": "state",
@@ -42,7 +42,8 @@
     "allergen": "{{ states('sensor.bedroom_purifier_allergen_mean') | float(-1) }}",
     "fan": "{{ states('fan.ac2889_10') }}",
     "owned": "{{ is_state('input_boolean.bedroom_purifier_auto_run','on') }}",
-    "stop_ts": "{{ as_timestamp(states('input_datetime.bedroom_purifier_manual_stop'), 0) }}"
+    "stop_ts": "{{ as_timestamp(states('input_datetime.bedroom_purifier_manual_stop'), 0) }}",
+    "person_off": "{{ trigger.entity_id == 'fan.ac2889_10' and trigger.from_state.state == 'on' and trigger.to_state.state == 'off' }}"
    }
   },
   {
@@ -54,7 +55,7 @@
   },
   {
    "variables": {
-    "act": "{% if owned and fan == 'off' %}released{% elif night and fan == 'on' %}stop{% elif owned and (night or clear) %}stop{% elif not owned and fan == 'off' and not night and dirty and not manual_cooldown %}start{% else %}none{% endif %}"
+    "act": "{% if fan == 'off' and (owned or person_off) %}released{% elif night and fan == 'on' %}stop{% elif owned and (night or clear) %}stop{% elif not owned and fan == 'off' and not night and dirty and not manual_cooldown %}start{% else %}none{% endif %}"
    }
   },
   {
@@ -106,6 +107,12 @@
           "entity_id": "input_boolean.bedroom_purifier_auto_run"
          }
         }
+       ],
+       "else": [
+        {
+         "alias": "Settle: 0.3 s after a start the device echoes a stale off, corrected at the next 30 s poll; mode single drops both",
+         "delay": "00:00:45"
+        }
        ]
       }
      ]
@@ -152,7 +159,7 @@
      ]
     },
     {
-     "alias": "Released: a person switched our run off",
+     "alias": "Released: a person switched it off",
      "conditions": [
       {
        "condition": "template",
