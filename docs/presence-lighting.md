@@ -231,7 +231,8 @@ starts dark / not-dark. The hallway has no darkness check and no slider.
 - **Beam Lights belong to the living room** (operator: they hang between the two rooms and the
   living-room side is used more): living-room accent group, states occupied/extended. The kitchen's
   dark-only accent group is Kitchen Top alone.
-- **Workarea follows the counter.** It left the kitchen task group; the counter automation turns it
+- **Workarea follows the counter.** It left the kitchen task group (it is back in it since
+  2026-10-21, `occupied` + `sleep`, so Magic Areas drives it too); the counter automation turns it
   on with FP2 zone 6 or kitchen motion and off once both have been clear for 5 minutes.
   Since 2026-12-31 it does nothing, on or off, while Kitchen Light Control is off
   (`automations/kitchen-workarea.json`). The operator had turned that switch off to keep the kitchen

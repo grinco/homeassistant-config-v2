@@ -1951,6 +1951,9 @@ def presence_autos_obey_light_control_selftest():
                         ("a disabled condition", [dict(gate, enabled=False)])):
         if not run(conds):
             wrong.append("%s passes" % name)
+    nested = {"alias": "a", "conditions": [], "actions": [{"choose": [{"conditions": [gate], "sequence": []}]}]}
+    if not presence_autos_obey_light_control({"1": nested}, {"1": "switch.x"}):
+        wrong.append("a condition inside one branch passes")
     if not presence_autos_obey_light_control({}, {"1": "switch.x"}):
         wrong.append("a missing automation passes")
     return wrong
