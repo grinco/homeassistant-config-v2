@@ -113,6 +113,12 @@ disarm and ignores the return. A panel coming back from offline already armed is
 
 It has been live since 2026-11-14. The panic mapping is untested against the panel. The notification targets are neutral placeholders.
 
+## `kitchen-workarea.json`
+
+Switches the workarea light with presence at the counter: on when someone is there, off after 5
+minutes with nobody. Does nothing while Kitchen Light Control is off. See
+`docs/presence-lighting.md`.
+
 ## `house-away.json`
 
 Leaving means arming Away, and Away turns the house's automations off (2026-10-14). Each room's
