@@ -352,12 +352,6 @@ while the hot water is off: at 18:30, an adult runs the children's water tonight
 the flush does not replace the warning on the phone. `tests/climate/wiring.py` checks the times,
 their trigger ids, the days, the off-guard, one push per trigger and the distinct tags. Reasoning: `docs/hot-water.md`.
 
-## `house-hot-water-by-hand.json`
-
-A tank set by hand (a temperature, or off) goes back to its Tado schedule after
-`climate_manual_hold_hours`, like a valve or an AC touched by hand. Checked every 15 minutes. HA's own
-Away pause and 65 °C hold (`house-hot-water-away.json`) are left alone. Reasoning: `docs/hot-water.md`.
-
 ## Pushes kept in HA, and the arm offer answered both ways (2026-11-24)
 
 - `house-push-mirror.json`: every `notify.mobile_app_*` call is copied to a persistent notification

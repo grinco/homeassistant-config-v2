@@ -1906,51 +1906,62 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 
 
 
-HOT_WATER_BACK_ID = "1798700000001"
-
-
-def hot_water_override_ends(auto=None):
+def hot_water_override_ends(autos=None):
     """A tank set by hand must go back to its schedule by itself (2026-12-30: 55 C held for 31 h).
 
-    cases.py decides WHEN; this checks that the decision is reached and acted on. The check must run
-    on a clock: nothing changes state when a hold runs out. One command, because Tado's free tier is
-    about 100 calls a day. Reads the LIVE automation unless given one. Returns a list of problems.
+    cases.py decides WHEN; this checks the decision is reached and acted on: a branch of the hot water
+    automation, on its 15-minute tick only (nothing changes state when a hold runs out, and the other
+    triggers fire often enough to eat Tado's ~100 calls a day). It must live in THAT automation, whose
+    runs queue: a second automation writing the tank could cancel the 65 C hold (review 2027-01-01).
+    Reads the LIVE automations unless given them. Returns a list of problems.
     """
-    if auto is None:
-        auto = _load_autos().get(HOT_WATER_BACK_ID)
-        if auto is None:
-            return ["automation %s not found" % HOT_WATER_BACK_ID]
-    problems = []
-    trig = _as_list(auto.get("triggers") or auto.get("trigger") or [])
-    if not any(t.get("trigger") == "time_pattern" and str(t.get("minutes")) == "/15" for t in trig):
-        problems.append("no 15-minute trigger: nothing else notices that a hold has run out")
-    top = _as_list(auto.get("actions") or auto.get("action") or [])
-    gate = [i for i, a in enumerate(top) if a.get("condition") == "template" and a.get("enabled", True) is True
-            and "".join(str(a.get("value_template")).split()) == "{{override_over}}"]
-    cmds = [i for i, a in enumerate(top) if a.get("action") == "water_heater.set_operation_mode"
-            and "water_heater.hot_water_hot_water" in _as_list((a.get("target") or {}).get("entity_id"))
-            and "".join(str((a.get("data") or {}).get("operation_mode")).split()) == "{{back_to}}"]
-    if len(cmds) != 1:
-        problems.append("expected one command returning the tank to back_to, found %d" % len(cmds))
-    elif not gate or gate[0] > cmds[0]:
-        problems.append("the command is not behind override_over: the tank is commanded every 15 minutes")
-    return problems
+    autos = _load_autos() if autos is None else autos
+    hw = autos.get(HOT_WATER_ID)
+    if hw is None:
+        return ["hot water automation %s not found" % HOT_WATER_ID]
+    problems = ["%s also commands the tank: one writer only" % a.get("alias", aid)
+                for aid, a in sorted(autos.items()) if aid != HOT_WATER_ID
+                and any(str(x.get("action", "")).startswith("water_heater.")
+                        for x in _walk(a.get("actions") or a.get("action") or []))]
+    if hw.get("mode") != "queued":
+        problems.append("the hot water automation is not queued: its branches can overlap")
+    ids = {t.get("id") for t in _as_list(hw.get("triggers")) if t.get("trigger") == "time_pattern"
+           and str(t.get("minutes")) == "/15"}
+    squash = lambda v: "".join(str(v).split())
+    for step in _as_list(hw.get("actions")):
+        for br in _as_list(step.get("choose") or []):
+            conds = [c for c in _as_list(br.get("conditions")) if c.get("enabled", True) is True]
+            if not any(squash(c.get("value_template")) == "{{override_over}}" for c in conds):
+                continue
+            if not any(c.get("condition") == "trigger" and c.get("id") is not None
+                       and set(_as_list(c["id"])) <= ids for c in conds):
+                problems.append("the by-hand branch is not limited to the 15-minute tick")
+            if not any(a.get("action") == "water_heater.set_operation_mode"
+                       and squash((a.get("data") or {}).get("operation_mode")) == "{{back_to}}"
+                       for a in _as_list(br.get("sequence"))):
+                problems.append("the by-hand branch does not return the tank to back_to")
+            return problems
+    return problems + ["no branch ends a tank set by hand"]
 
 
 def hot_water_override_ends_selftest():
     gate = {"condition": "template", "value_template": "{{ override_over }}"}
-    cmd = {"action": "water_heater.set_operation_mode",
-           "target": {"entity_id": "water_heater.hot_water_hot_water"}, "data": {"operation_mode": "{{ back_to }}"}}
-    clock = {"trigger": "time_pattern", "minutes": "/15"}
-    run = lambda trig, acts: hot_water_override_ends({"triggers": trig, "actions": acts})
-    wrong = []
-    if run([clock], [gate, cmd]):
-        wrong.append("a working automation is reported")
-    for name, trig, acts in (("no clock", [], [gate, cmd]), ("no command", [clock], [gate]),
-                             ("no gate", [clock], [cmd]), ("a gate after the command", [clock], [cmd, gate]),
-                             ("a disabled gate", [clock], [dict(gate, enabled=False), cmd]),
-                             ("a fixed mode", [clock], [gate, dict(cmd, data={"operation_mode": "heat"})])):
-        if not run(trig, acts):
+    tick = {"condition": "trigger", "id": "tick"}
+    cmd = {"action": "water_heater.set_operation_mode", "data": {"operation_mode": "{{ back_to }}"}}
+
+    def run(conds=(gate, tick), seq=(cmd,), mode="queued", tid="tick", extra=None):
+        hw = {"mode": mode, "triggers": [{"trigger": "time_pattern", "minutes": "/15", "id": tid}],
+              "actions": [{"choose": [{"conditions": list(conds), "sequence": list(seq)}]}]}
+        return hot_water_override_ends(dict({HOT_WATER_ID: hw}, **(extra or {})))
+
+    wrong = ["a working automation is reported"] if run() else []
+    for name, kw in (("no tick", dict(conds=[gate])), ("no gate", dict(conds=[tick])),
+                     ("a disabled gate", dict(conds=[dict(gate, enabled=False), tick])),
+                     ("a tick id no trigger has", dict(tid="other")), ("no command", dict(seq=[])),
+                     ("a fixed mode", dict(seq=[dict(cmd, data={"operation_mode": "heat"})])),
+                     ("overlapping runs", dict(mode="parallel")),
+                     ("a second writer", dict(extra={"2": {"alias": "b", "actions": [cmd]}}))):
+        if not run(**kw):
             wrong.append("%s passes" % name)
     return wrong
 
