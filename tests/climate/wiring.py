@@ -1906,6 +1906,55 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 
 
 
+HOT_WATER_BACK_ID = "1798700000001"
+
+
+def hot_water_override_ends(auto=None):
+    """A tank set by hand must go back to its schedule by itself (2026-12-30: 55 C held for 31 h).
+
+    cases.py decides WHEN; this checks that the decision is reached and acted on. The check must run
+    on a clock: nothing changes state when a hold runs out. One command, because Tado's free tier is
+    about 100 calls a day. Reads the LIVE automation unless given one. Returns a list of problems.
+    """
+    if auto is None:
+        auto = _load_autos().get(HOT_WATER_BACK_ID)
+        if auto is None:
+            return ["automation %s not found" % HOT_WATER_BACK_ID]
+    problems = []
+    trig = _as_list(auto.get("triggers") or auto.get("trigger") or [])
+    if not any(t.get("trigger") == "time_pattern" and str(t.get("minutes")) == "/15" for t in trig):
+        problems.append("no 15-minute trigger: nothing else notices that a hold has run out")
+    top = _as_list(auto.get("actions") or auto.get("action") or [])
+    gate = [i for i, a in enumerate(top) if a.get("condition") == "template" and a.get("enabled", True) is True
+            and "".join(str(a.get("value_template")).split()) == "{{override_over}}"]
+    cmds = [i for i, a in enumerate(top) if a.get("action") == "water_heater.set_operation_mode"
+            and "water_heater.hot_water_hot_water" in _as_list((a.get("target") or {}).get("entity_id"))
+            and "".join(str((a.get("data") or {}).get("operation_mode")).split()) == "{{back_to}}"]
+    if len(cmds) != 1:
+        problems.append("expected one command returning the tank to back_to, found %d" % len(cmds))
+    elif not gate or gate[0] > cmds[0]:
+        problems.append("the command is not behind override_over: the tank is commanded every 15 minutes")
+    return problems
+
+
+def hot_water_override_ends_selftest():
+    gate = {"condition": "template", "value_template": "{{ override_over }}"}
+    cmd = {"action": "water_heater.set_operation_mode",
+           "target": {"entity_id": "water_heater.hot_water_hot_water"}, "data": {"operation_mode": "{{ back_to }}"}}
+    clock = {"trigger": "time_pattern", "minutes": "/15"}
+    run = lambda trig, acts: hot_water_override_ends({"triggers": trig, "actions": acts})
+    wrong = []
+    if run([clock], [gate, cmd]):
+        wrong.append("a working automation is reported")
+    for name, trig, acts in (("no clock", [], [gate, cmd]), ("no command", [clock], [gate]),
+                             ("no gate", [clock], [cmd]), ("a gate after the command", [clock], [cmd, gate]),
+                             ("a disabled gate", [clock], [dict(gate, enabled=False), cmd]),
+                             ("a fixed mode", [clock], [gate, dict(cmd, data={"operation_mode": "heat"})])):
+        if not run(trig, acts):
+            wrong.append("%s passes" % name)
+    return wrong
+
+
 # Automations that switch a light by presence beside Magic Areas, and the room switch each must obey.
 LIGHT_CONTROL_GATED = {"1791800129188": "switch.magic_areas_light_groups_kitchen_light_control"}
 
@@ -3161,6 +3210,13 @@ def main():
     if hw_problems:
         return 1
     print("  the hot-water shock after a long pause lasts long enough to disinfect")
+
+    hb = ["self-test: " + w for w in hot_water_override_ends_selftest()] or hot_water_override_ends()
+    for p in hb:
+        print("  HOT WATER       %s" % p)
+    if hb:
+        return 1
+    print("  a hot-water tank set by hand goes back to its schedule after the manual hold")
 
     bp = ["self-test: " + w for w in both_phones_selftest()] or both_phones()
     for p in bp:

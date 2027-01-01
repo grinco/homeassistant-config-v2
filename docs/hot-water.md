@@ -148,7 +148,7 @@ The 65 °C hold after a long Away pause (below) pushes the same warning.
 Operator: the tank kept itself hot for an empty flat. `automations/house-hot-water-away.json`:
 
 - **Off** after 6 h of Away (`input_datetime.climate_away_since`), only if the tank runs its Tado
-  schedule (`auto`); a tank set by hand is never touched. `input_boolean.house_hot_water_paused`
+  schedule (`auto`); this rule never touches a tank set by hand (since 2027-01-01 that ends by itself, below). `input_boolean.house_hot_water_paused`
   records that HA did it and `input_datetime.house_hot_water_paused_at` when.
 - **Back to `auto`** when the alarm leaves Away, the arrival pre-heat starts, or the nearest tracked
   person heads home within 15 km (Proximity; also outside the heating season, when the pre-heat does
@@ -185,6 +185,31 @@ the pause flag is already off (review round 3, 2026-11-26: F1 to F3 checked agai
 with no hold; `wiring.py` fails if a `delay` or a wait follows the hot step, if the stamp is under 2 h, if the
 hold flag is not turned on before the 65 °C command, or if any of the three release triggers is missing.
 Not covered: the `heat` check in the release branch and Tado accepting the calls.
+
+## Set by hand, then back to the schedule (2027-01-01)
+
+Operator: "I want any manual override to go back to auto", as the valves and the ACs do. On 2026-12-30 at
+19:50 the tank was set by hand to 60 °C, then 55 °C. The zone's overlay is "until ended by user" (chosen on
+2026-12-11 so that a Tado home/away flip cannot cancel HA's own pause or 65 °C hold), so it stayed at 55 °C
+for 31 hours, through the overnight off and the 50 °C day block. It would also have blocked the next hot cycle.
+
+`automations/house-hot-water-by-hand.json`, every 15 minutes: a tank in `heat` or `off` that nobody changed
+for `input_number.climate_manual_hold_hours` (2 h, the same slider as the climate hold) goes back to `auto`.
+
+- **The hold counts from the last change** HA saw of the mode or the setpoint, so a second adjustment gets its
+  own two hours. It ends at the first quarter hour after that. Tado is polled slowly, so a change made in the
+  Tado app starts its hold when HA first sees it.
+- **Off counts too.** A tank left off by hand misses the hot cycle and sits lukewarm.
+- **HA's own states are not overrides:** the Away pause (`house_hot_water_paused`) and the 65 °C hold
+  (`house_hot_water_hot_hold`). If someone heats the tank by hand during an Away pause, it goes back to `off`,
+  not to the schedule: the flat is still empty, and the pause flag stays for the return.
+- **Accepted:** a Home Assistant restart starts the hold again (at most two hours more). A timer set in the
+  Tado app for longer than the hold is cut at the hold. If Tado refuses the command it is retried every 15 minutes,
+  each retry one call of the daily quota.
+
+Cases straddle the hold by one second and cover both modes, a lost slider, the pause and the 65 °C hold;
+`wiring.py` checks the clock trigger, the single command and its gate. Not covered by a test: Tado accepting
+the command from this automation.
 
 ## Where this departs from the hygiene guidance (2026-11-26)
 
