@@ -1906,6 +1906,119 @@ def desk_lamps_outside_ma_groups(entries_path=None, automations_path=None):
 
 
 
+def hot_water_override_ends(autos=None):
+    """A tank set by hand must go back to its schedule by itself (2026-12-30: 55 C held for 31 h).
+
+    cases.py decides WHEN; this checks the decision is reached and acted on: a branch of the hot water
+    automation, on its 15-minute tick only (nothing changes state when a hold runs out, and the other
+    triggers fire often enough to eat Tado's ~100 calls a day). It must live in THAT automation, whose
+    runs queue: a second automation writing the tank could cancel the 65 C hold (review 2027-01-01).
+    Reads the LIVE automations unless given them. Returns a list of problems.
+    """
+    autos = _load_autos() if autos is None else autos
+    hw = autos.get(HOT_WATER_ID)
+    if hw is None:
+        return ["hot water automation %s not found" % HOT_WATER_ID]
+    problems = ["%s also commands the tank: one writer only" % a.get("alias", aid)
+                for aid, a in sorted(autos.items()) if aid != HOT_WATER_ID
+                and any(str(x.get("action", "")).startswith("water_heater.")
+                        for x in _walk(a.get("actions") or a.get("action") or []))]
+    if hw.get("mode") != "queued":
+        problems.append("the hot water automation is not queued: its branches can overlap")
+    ids = {t.get("id") for t in _as_list(hw.get("triggers")) if t.get("trigger") == "time_pattern"
+           and str(t.get("minutes")) == "/15"}
+    squash = lambda v: "".join(str(v).split())
+    for step in _as_list(hw.get("actions")):
+        for br in _as_list(step.get("choose") or []):
+            conds = [c for c in _as_list(br.get("conditions")) if c.get("enabled", True) is True]
+            if not any(squash(c.get("value_template")) == "{{override_over}}" for c in conds):
+                continue
+            if not any(c.get("condition") == "trigger" and c.get("id") is not None
+                       and set(_as_list(c["id"])) <= ids for c in conds):
+                problems.append("the by-hand branch is not limited to the 15-minute tick")
+            if not any(a.get("action") == "water_heater.set_operation_mode"
+                       and squash((a.get("data") or {}).get("operation_mode")) == "{{back_to}}"
+                       for a in _as_list(br.get("sequence"))):
+                problems.append("the by-hand branch does not return the tank to back_to")
+            return problems
+    return problems + ["no branch ends a tank set by hand"]
+
+
+def hot_water_override_ends_selftest():
+    gate = {"condition": "template", "value_template": "{{ override_over }}"}
+    tick = {"condition": "trigger", "id": "tick"}
+    cmd = {"action": "water_heater.set_operation_mode", "data": {"operation_mode": "{{ back_to }}"}}
+
+    def run(conds=(gate, tick), seq=(cmd,), mode="queued", tid="tick", extra=None):
+        hw = {"mode": mode, "triggers": [{"trigger": "time_pattern", "minutes": "/15", "id": tid}],
+              "actions": [{"choose": [{"conditions": list(conds), "sequence": list(seq)}]}]}
+        return hot_water_override_ends(dict({HOT_WATER_ID: hw}, **(extra or {})))
+
+    wrong = ["a working automation is reported"] if run() else []
+    for name, kw in (("no tick", dict(conds=[gate])), ("no gate", dict(conds=[tick])),
+                     ("a disabled gate", dict(conds=[dict(gate, enabled=False), tick])),
+                     ("a tick id no trigger has", dict(tid="other")), ("no command", dict(seq=[])),
+                     ("a fixed mode", dict(seq=[dict(cmd, data={"operation_mode": "heat"})])),
+                     ("overlapping runs", dict(mode="parallel")),
+                     ("a second writer", dict(extra={"2": {"alias": "b", "actions": [cmd]}}))):
+        if not run(**kw):
+            wrong.append("%s passes" % name)
+    return wrong
+
+
+# Automations that switch a light by presence beside Magic Areas, and the room switch each must obey.
+LIGHT_CONTROL_GATED = {"1791800129188": "switch.magic_areas_light_groups_kitchen_light_control"}
+
+
+def presence_autos_obey_light_control(autos=None, expect=None):
+    """A presence automation beside Magic Areas does nothing while its room's light control is off.
+
+    2026-12-31: the operator turned Kitchen Light Control off to keep the lights as set. The counter
+    automation did not read that switch and switched the workarea off twice. The condition must be
+    top-level, so it stops both on and off, and require `on`, so an unavailable switch stops it too.
+    Reads the LIVE automations. Returns a list of problems.
+    """
+    expect = LIGHT_CONTROL_GATED if expect is None else expect
+    if autos is None:
+        try:
+            autos = _load_autos()
+        except Exception as exc:
+            return ["cannot read the live automations: %s" % exc]
+    problems = []
+    for aid, switch in sorted(expect.items()):
+        auto = autos.get(aid)
+        if auto is None:
+            problems.append("automation %s not found" % aid)
+            continue
+        conds = _as_list(auto.get("conditions") or auto.get("condition") or [])
+        if not any(isinstance(c, dict) and c.get("condition") == "state" and c.get("enabled", True) is True
+                   and _as_list(c.get("entity_id")) == [switch] and _as_list(c.get("state")) == ["on"]
+                   and "attribute" not in c for c in conds):
+            problems.append("%s ignores %s: it would switch the light while the room's light control "
+                            "is off" % (auto.get("alias", aid), switch))
+    return problems
+
+
+def presence_autos_obey_light_control_selftest():
+    gate = {"condition": "state", "entity_id": "switch.x", "state": "on"}
+    run = lambda conds: presence_autos_obey_light_control(
+        {"1": {"alias": "a", "conditions": conds}}, {"1": "switch.x"})
+    wrong = []
+    if run([gate]):
+        wrong.append("a gated automation is reported")
+    for name, conds in (("no condition", []), ("the wrong state", [dict(gate, state="off")]),
+                        ("another switch", [dict(gate, entity_id="switch.y")]),
+                        ("a disabled condition", [dict(gate, enabled=False)])):
+        if not run(conds):
+            wrong.append("%s passes" % name)
+    nested = {"alias": "a", "conditions": [], "actions": [{"choose": [{"conditions": [gate], "sequence": []}]}]}
+    if not presence_autos_obey_light_control({"1": nested}, {"1": "switch.x"}):
+        wrong.append("a condition inside one branch passes")
+    if not presence_autos_obey_light_control({}, {"1": "switch.x"}):
+        wrong.append("a missing automation passes")
+    return wrong
+
+
 # Lights presence must switch on, with the Magic Areas states they must light in. Source:
 # docs/presence-lighting.md, the area table and "The FP2 replaced; Office Main had stopped switching
 # on". Groups with no states are deliberate elsewhere (see that section), so this is a list, not a rule.
@@ -2983,6 +3096,14 @@ def main():
         return 1
     print("  the desk lamps are in no Magic Areas category group; self-switched lights are excluded")
 
+    lc = (["self-test: " + w for w in presence_autos_obey_light_control_selftest()]
+          or presence_autos_obey_light_control())
+    for p in lc:
+        print("  LIGHT CONTROL   %s" % p)
+    if lc:
+        return 1
+    print("  the kitchen counter automation obeys the room's light control")
+
     mp = ["self-test: " + w for w in ma_local_patches_selftest()] or ma_local_patches()
     for p in mp: print("  MA PATCH       %s" % p)
     if mp:
@@ -3100,6 +3221,13 @@ def main():
     if hw_problems:
         return 1
     print("  the hot-water shock after a long pause lasts long enough to disinfect")
+
+    hb = ["self-test: " + w for w in hot_water_override_ends_selftest()] or hot_water_override_ends()
+    for p in hb:
+        print("  HOT WATER       %s" % p)
+    if hb:
+        return 1
+    print("  a hot-water tank set by hand goes back to its schedule after the manual hold")
 
     bp = ["self-test: " + w for w in both_phones_selftest()] or both_phones()
     for p in bp:

@@ -1,0 +1,92 @@
+{
+ "id": "1791800129188",
+ "alias": "Kitchen workarea follows the counter",
+ "description": "Operator 2026-10-14: the Workarea light reacts only to someone at the counter. On when the FP2 worktop zone (6) or the kitchen motion sensor sees someone; off once both have been clear for 5 minutes. Deliberately NOT the kitchen area state, the dining-table sensor or FP2 zone 5 - Workarea was removed from Magic Areas' task group the same day for that reason. Magic Areas still turns it off when the whole kitchen clears. Operator 2026-12-31: does nothing, on or off, while Kitchen Light Control is off, so the kitchen stays as it was set by hand.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.living_room_livingroom_fp2_presence_sensor_6",
+    "binary_sensor.kitchen_motion_occupancy"
+   ],
+   "from": "off",
+   "to": "on",
+   "id": "near"
+  },
+  {
+   "trigger": "state",
+   "entity_id": [
+    "binary_sensor.living_room_livingroom_fp2_presence_sensor_6",
+    "binary_sensor.kitchen_motion_occupancy"
+   ],
+   "to": "off",
+   "for": "00:05:00",
+   "id": "gone"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "state",
+   "entity_id": "switch.magic_areas_light_groups_kitchen_light_control",
+   "state": "on"
+  }
+ ],
+ "actions": [
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "near"
+      },
+      {
+       "condition": "state",
+       "entity_id": "light.h1ab2_2",
+       "state": "off"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.h1ab2_2"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "gone"
+      },
+      {
+       "condition": "state",
+       "entity_id": [
+        "binary_sensor.living_room_livingroom_fp2_presence_sensor_6",
+        "binary_sensor.kitchen_motion_occupancy"
+       ],
+       "state": "off",
+       "for": "00:05:00"
+      },
+      {
+       "condition": "state",
+       "entity_id": "light.h1ab2_2",
+       "state": "on"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "light.turn_off",
+       "target": {
+        "entity_id": "light.h1ab2_2"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "mode": "single"
+}

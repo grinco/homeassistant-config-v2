@@ -5360,6 +5360,55 @@ A(dhw_rel("a hold missed during a restart is ended late", "True", left="-5400",
 A(dhw_rel("no hold, nothing to end", "False", hold="false", left="-5400",
           finding="an old stamp alone never touches the tank"))
 
+# A tank set by hand goes back by itself (operator 2027-01-01). On 2026-12-30 19:50 it was set to 60,
+# then 55 C; Tado keeps a manual change "until ended by user", so it held for 31 hours, skipped the
+# overnight off and the 50 C day block, and would have skipped the next 65 C cycle. Same rule as a
+# valve or an AC touched by hand: it wins for climate_manual_hold_hours, then HA takes it back.
+D_HEAT = "is_state('water_heater.hot_water_hot_water', 'heat')"
+D_OFF = "is_state('water_heater.hot_water_hot_water', 'off')"
+D_TOUCHED = "as_timestamp(states.water_heater.hot_water_hot_water.last_updated, 0)"
+D_HOURS = "states('input_number.climate_manual_hold_hours')"
+
+
+def dhw_back(name, expect, mode="heat", age="7200", hours="'2.0'", paused="false", hold="false", finding=""):
+    subs = {"now().timestamp()": "1000000", D_HEAT: str(mode == "heat").lower(),
+            D_OFF: str(mode == "off").lower(), D_TOUCHED: str(1000000 - int(age)), D_HOURS: hours,
+            D_PAUSED: paused, D_HOLD: hold}
+    return dict(name="hot water by hand: " + name, automation=DHW, expr="override_over", expect=expect,
+                given={}, subs=subs, finding=finding)
+
+
+A(dhw_back("a temperature set by hand ends after the hold", "True", finding="2026-12-30: 55 C held for 31 h"))
+A(dhw_back("one second short of the hold it still wins", "False", age="7199", finding="the hold from below"))
+A(dhw_back("switched off by hand ends too", "True", mode="off",
+           finding="a tank left off also misses the 65 C cycle"))
+A(dhw_back("switched off by hand holds first", "False", mode="off", age="7199"))
+A(dhw_back("a refused command is not repeated at the next tick", "False", age="8100",
+           finding="review 2027-01-01: 96 retries a day is the whole Tado quota"))
+A(dhw_back("the last second of the first quarter hour still acts", "True", age="8099",
+           finding="ticks are 15 min apart, so one always lands here"))
+A(dhw_back("a refused command is retried an hour on", "True", age="10800", finding="retried, never given up"))
+A(dhw_back("the schedule is not an override", "False", mode="auto", age="90000"))
+A(dhw_back("the hold is the climate one", "False", age="7200", hours="'3.0'",
+           finding="one slider for valves, AC and the tank"))
+A(dhw_back("a lost slider means two hours, not none", "False", age="3600", hours="'unavailable'"))
+A(dhw_back("a lost slider still ends it", "True", hours="'unavailable'", finding="never held for good"))
+A(dhw_back("the Away pause is ours, not a hand", "False", mode="off", age="90000", paused="true",
+           finding="the tank stays off for the whole trip"))
+A(dhw_back("heated by hand during an Away pause ends", "True", paused="true",
+           finding="otherwise it heats an empty flat until the return"))
+A(dhw_back("the 65 C hold after a trip is ours", "False", hold="true", age="7200",
+           finding="its own stamp ends it; cutting it short fails the disinfection"))
+
+
+def dhw_back_to(name, expect, paused):
+    return dict(name="hot water by hand: " + name, automation=DHW, expr="back_to", expect=expect,
+                given={}, subs={D_PAUSED: paused}, finding="")
+
+
+A(dhw_back_to("goes back to the Tado schedule", "auto", "false"))
+A(dhw_back_to("during an Away pause it goes back to off", "off", "true"))
+
 
 # 2026-11-28 phone room fingerprint (promoted 29.11): Bermuda names the nearest proxy, and five rooms
 # have none, so it calls the bedroom "Closet" and both bathrooms "Corridor". The matcher reads the
