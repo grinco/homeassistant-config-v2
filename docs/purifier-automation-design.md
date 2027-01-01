@@ -482,6 +482,43 @@ is claimed **before** commanding (the §7.4 lesson) and released only once the f
 - `unavailable` is not off: an owned fan that is unreachable is still stopped; an idle fan
   that is unreachable is not started.
 
+**v2 (2026-12-30): the first switch-off did not hold.** Operator: "when i turn off the air purifier
+in the bedroom first time it always turns on again, then turns off for the second time". Two faults,
+one hiding behind the other, both read from the recorder:
+
+1. *A false release.* 0.05-0.3 s after our start reports `on`, the integration writes a stale `off`
+   and corrects it at the next poll, 29.6 s later (seen on 27, 28, 29 and 30 December). The start run
+   had already finished, so that `off` read as a person: ownership was dropped and the hour stamped.
+   The fan then ran on, owned by nobody, and by day was never stopped on clean air.
+2. *A switch-off we did not own set no hold.* With the hour from the morning long expired, the
+   evening switch-off (20:09:10) found dirty air, no owner and no cooldown, and the fan was
+   restarted in the same second. The second switch-off, now of an owned run, held.
+
+What changed:
+
+- `person_off` is the trigger itself: this fan going `on` -> `off`. `act` releases, and stamps the
+  hour, when the fan is off and it was either ours **or** just switched off. A return from
+  `unavailable` is not a switch-off. Our own stop does not count: its `off` arrives while the stop
+  run is still active, and `mode: single` drops it.
+- After a start the run stays active for 45 s (one and a half polls), so the stale `off` and its
+  correction are dropped the same way. A person who switches it off inside that window is still
+  honoured: ownership stays claimed with the fan off, so the next run releases it and stamps the hour.
+
+Not tested: the 45 s settle, which is step order (see 9.6).
+
+Review `review-20261230-2a3d`, and what was decided:
+
+- *Our own stop's `off` could land after its run ended and stamp an hour.* Disputed: the stop run ends
+  only once the fan reads `off`, or after 2 min with ownership kept. The recorder shows ownership
+  released 4-9 ms after the `off`, by the same run.
+- *Judge the echo by how long the fan was `on`, not by a settle.* Not enough: ignoring that one
+  trigger leaves "ours and off" for the next reading, seconds later, which releases it all the same.
+  45 s rests on four mornings of one device. If the poll slows down, fault 1 returns, but fault 2 stays fixed.
+- *A restart inside the settle orphans the claim.* Disputed: HA start is a trigger, and so is every 10th minute.
+- **Accepted:** a night edge inside the settle is acted on at the next run, at most 10 min later (as 9.7,
+  row 2.3). A switch-off during a dropout (`on` -> `unavailable` -> `off`) of a run we do not own sets no
+  hold. A stale echo after a *person's* start stamps an hour without auto-starts.
+
 ### 9.4 Why means, not raw readings
 
 The raw readings move 1 → 5 → 1 within 30 s while the unit cleans (history, 2026-10-31 17:41-17:46).
@@ -507,7 +544,8 @@ reading never starts a run and never ends one (night still does).
 including the named case and its mirror; `act` covers start, night, person's run, our run,
 unreachable, released, and cooldown; plus the shared night truth table. `mutate.py` has seven
 mutations (OR at the stop, PM-only start, unknown counted as clear, starting at night, stopping
-a person's run, an unreachable run left on, no cooldown); all are caught.
+a person's run, an unreachable run left on, no cooldown); all are caught. v2 adds three (only our own
+run's switch-off holds, a dropout counts as one, any entity's on to off counts).
 
 **Not tested:** the sequencing (claim → command → confirm → release), the waits, and the
 statistics helpers' windowing. As with §5, the harness has no step order.

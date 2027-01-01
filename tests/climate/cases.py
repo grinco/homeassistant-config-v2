@@ -1261,7 +1261,7 @@ A(bp_air("an unknown reading never stops it", "clear", "False", -1.0, 1.0,
 
 def bp_act(name, expect, finding, **kw):
     g = dict(owned=False, fan="off", night=False, dirty=False, clear=False,
-             manual_cooldown=False)
+             manual_cooldown=False, person_off=False)
     g.update(kw)
     return bp(name, "act", expect, g, finding=finding)
 
@@ -1298,6 +1298,34 @@ A(bp_act("an unreachable idle fan is not started", "none",
          "only start what is known to be off", fan="unavailable", dirty=True))
 A(bp_act("a running fan is not 'started' again", "none",
          "fan on and not ours: a person's run", fan="on", dirty=True))
+
+# 2026-12-30 (operator): "when i turn off the air purifier in the bedroom first time it always turns
+# on again". Only an OWNED run stamped the cooldown, so switching off a run we did not own (a
+# person's, or ours after a false release) in dirty air restarted it in the same second.
+BP_OFF = "operator 2026-12-30: the first switch-off was undone at once"
+A(bp_act("switching off a run that is not ours holds too", "released", BP_OFF,
+         dirty=True, person_off=True))
+A(bp_act("an idle fan nobody just switched off still starts", "start",
+         "the mirror: the hold must not swallow a normal start", dirty=True))
+A(bp_act("a fan already back on is not released", "none",
+         "the state now decides, not the trigger that woke us", fan="on", dirty=True, person_off=True))
+
+
+def bp_off(name, expect, entity, was, now, finding):
+    return bp(name, "person_off", expect, subs={
+        "trigger.entity_id": repr(entity), "trigger.from_state.state": repr(was),
+        "trigger.to_state.state": repr(now)}, finding=finding)
+
+
+BP_FAN = "fan.ac2889_10"
+A(bp_off("on to off is a switch-off", "True", BP_FAN, "on", "off", BP_OFF))
+A(bp_off("coming back from unreachable as off is not a switch-off", "False", BP_FAN,
+         "unavailable", "off", "unreachable is not on: a dropout must not cost an hour"))
+A(bp_off("switching it on is not a switch-off", "False", BP_FAN, "off", "on", "direction"))
+A(bp_off("dropping off the network is not a switch-off", "False", BP_FAN, "on", "unavailable",
+         "unreachable is not off"))
+A(bp_off("another entity going on to off is not a switch-off", "False",
+         "schedule.climate_night", "on", "off", "the night schedule also reads on/off"))
 
 # Cooldown: real epochs (see the corridor F4 note about toy timestamps and the 2000 sentinel).
 BP_STOP = 1792300000.0
